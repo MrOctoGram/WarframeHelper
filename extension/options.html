@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>WarframeHelper Bridge</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; min-width: 340px; max-width: 520px; color: #1d1d1f; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #bbb; border-radius: 6px; }
+    small { color: #666; }
+    .row { display: flex; gap: 8px; margin-top: 14px; }
+    button { padding: 7px 12px; font: inherit; border-radius: 6px; border: 1px solid #888; background: #f4f4f4; cursor: pointer; }
+    button.primary { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+    #status { margin-top: 12px; white-space: pre-line; }
+  </style>
+</head>
+<body>
+  <h1>WarframeHelper Bridge</h1>
+  <label for="playerId">Warframe-Account-ID</label>
+  <input id="playerId" placeholder="24 Zeichen, gid-Cookie von warframe.com" autocomplete="off">
+
+  <label for="repo">GitHub-Repo</label>
+  <input id="repo" placeholder="MrOctoGram/WarframeHelper">
+
+  <label for="githubToken">GitHub-Token <small>(optional, für den Handy-Stand)</small></label>
+  <input id="githubToken" type="password" placeholder="github_pat_…" autocomplete="off">
+  <small>Fein eingeschränktes Token: nur dieses Repo, „Contents: Read and write“. Bleibt lokal in Chrome gespeichert.</small>
+
+  <div class="row">
+    <button id="save" class="primary">Speichern</button>
+    <button id="test">Jetzt abrufen &amp; testen</button>
+  </div>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

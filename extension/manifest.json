@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "WarframeHelper Bridge",
+  "version": "1.0.0",
+  "description": "Holt dein Warframe-Profil live für die WarframeHelper-App und sichert den Stand auf GitHub fürs Handy.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://api.warframe.com/*", "https://api.github.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://mroctogram.github.io/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "options_page": "options.html",
+  "action": { "default_title": "WarframeHelper Bridge", "default_popup": "options.html" }
+}
