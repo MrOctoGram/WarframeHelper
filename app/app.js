@@ -507,7 +507,24 @@
   function partsOf(i) { return state.farm?.[i.id]?.parts || []; }
   // Bauteile, die erst als Blaupause kommen und in der Schmiede gebaut werden müssen
   // (Warframe-Teile, Necramech/Archwing, Nicht-Prime-Waffenteile). Prime-Waffenteile sind gleich fertig.
-  const canBp = (i, p) => p.part !== "Blueprint" && (i.frame || !i.prime || ["Necramechs", "Archwing"].includes(i.group));
+  // Bauteil kommt als Blaupause: laut Rezeptdaten (craft), sonst Faustregel für ältere Daten
+  const canBp = (i, p) => p.part !== "Blueprint" && (state.resWhere ? !!p.craft : (i.frame || !i.prime || ["Necramechs", "Archwing"].includes(i.group)));
+  // Was kostet es, die noch offenen Bauteil-Blaupausen zu bauen?
+  function craftNeeds(i, p) {
+    if (!p.craft) return null;
+    const n = Math.min(bpCount(i.id, p), Math.max(0, (p.count || 1) - builtCount(i.id, p)));
+    if (!n) return null;
+    const res = (p.craft.res || []).map((r) => { const c = r.c * n, have = resCount(r.n); return { ...r, c, have, ok: have >= c }; });
+    return { n, res, bc: (p.craft.bc || 0) * n, bt: p.craft.bt, missing: res.filter((r) => !r.ok) };
+  }
+  const resWhereHtml = (n, max = 2) => { const w = state.resWhere?.[n]; return w?.length ? w.slice(0, max).map((o) => linkify(o.text) + (o.tip ? ` <span class="muted">· mit ${escapeHtml(o.tip)}</span>` : "")).join("<br>") : `<a href="https://wiki.warframe.com/w/${encodeURIComponent(n.replace(/ /g, "_"))}" target="_blank" rel="noopener">Fundort im Wiki</a>`; };
+  function craftHtml(i, p) {
+    const cn = craftNeeds(i, p);
+    if (!cn) return "";
+    return `<div class="craft"><div class="m">${cn.missing.length ? "Zum Bauen fehlt noch:" : "Kannst du sofort bauen:"} ${fmt(cn.bc)} Credits · ${fmtDur(cn.bt)}${cn.n > 1 ? ` · für ${cn.n} Stück` : ""}</div>
+      <ul class="cres">${cn.res.map((r) => `<li class="${r.ok ? "ok" : "miss"}"><b>${r.ok ? "✓ " : ""}${escapeHtml(r.de)}</b> <span class="muted">${fmt(r.c)} nötig, hast ${fmt(r.have)}</span>${r.ok ? "" : `<div class="m">${resWhereHtml(r.n, 1)}</div>`}</li>`).join("")}</ul>
+      <div class="m"><a href="#/parts?res">Bestand ändern</a></div></div>`;
+  }
   const bpCount = (id, p) => Math.min(state.parts.bp?.[partKey(id, p.part)] || 0, partCount(id, p));
   const builtCount = (id, p) => partCount(id, p) - bpCount(id, p);
   function setBp(key, n) {
@@ -648,10 +665,12 @@
       const need = {};
       for (const i of state.items) {
         if (statusMap[i.id].status !== "missing" || !inGroup(i)) continue;
-        for (const r of buildNeeds(i).res) { const x = (need[r.n] ||= { n: r.n, de: r.de, total: 0, items: [] }); x.total += r.c; x.items.push(i); }
+        const add = (r) => { const x = (need[r.n] ||= { n: r.n, de: r.de, total: 0, items: [] }); x.total += r.c; if (!x.items.includes(i)) x.items.push(i); };
+        buildNeeds(i).res.forEach(add);
+        for (const p of partsOf(i)) craftNeeds(i, p)?.res.forEach(add);
       }
       const rows = Object.values(need).filter((x) => !q || x.de.toLowerCase().includes(q) || x.n.toLowerCase().includes(q)).sort((a, b) => b.items.length - a.items.length);
-      $("#parts-summary").innerHTML = `<div class="m">Ressourcen, die deine fehlenden Items zum Bauen brauchen (nur der Haupt-Bauplan, Teile-Baupläne kennt die Datenquelle nicht). Trag ein, was du hast, dann prüft der Plan, was du sofort bauen kannst.</div>`;
+      $("#parts-summary").innerHTML = `<div class="m">Ressourcen, die deine fehlenden Items zum Bauen brauchen (Haupt-Blaupause und deine noch nicht gebauten Bauteil-Blaupausen). Trag ein, was du hast, dann prüft der Plan, was du sofort bauen kannst.</div>`;
       box.innerHTML = `<div class="reslist">${rows.map((x) => { const have = resCount(x.n);
         return `<div class="resrow${have >= x.total ? " ok" : ""}"><div><b>${escapeHtml(x.de)}</b> <span class="muted">${fmt(x.total)} für ${x.items.length} Item${x.items.length > 1 ? "s" : ""}</span><div class="m">${x.items.slice(0, 5).map(linkItem).join(", ")}${x.items.length > 5 ? " …" : ""}</div></div>${resStepper(x.n, have)}</div>`; }).join("")}</div>` || `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
@@ -986,7 +1005,7 @@
         : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
           <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
-          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p)}</div>
+          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
@@ -1000,7 +1019,7 @@
       : `<div class="builtrow"><button class="mini" data-built="${escapeHtml(id)}" data-v="1">Hab ich schon gebaut (Rang 0)</button><span class="m">Gebaute, nie benutzte Items fehlen im Profil.</span></div>`;
     const inFoundry = foundryList().find((x) => x.id === id);
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
-      : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, meist je 12 Std. in der Schmiede). Danach das Item selbst.</div>`
+      : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
     return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${market}${famHtml}${wiki}</div></div>`;
   }
@@ -1166,8 +1185,25 @@
     const readyAll0 = d.ready.filter((x) => !building.has(x.i.id)).map((x) => ({ ...x, b: buildCheck(x.i), tb: partProgress(x.i).toBuild }));
     const comps = readyAll0.filter((x) => x.tb.length);
     const readyAll = readyAll0.filter((x) => !x.tb.length);
-    if (comps.length) steps.push({ t: "Erst die Bauteile bauen", sub: `Alle Blaupausen sind da, die Bauteile müssen aber erst in die Schmiede (meist 12 Std.) · danach +${fmt(comps.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
-      comps.slice(0, 8).map((x) => `<div class="pline">${linkItem(x.i)} <span class="muted">+${fmt(x.st.open)}</span><div class="m">Bauen: ${x.tb.map((p) => escapeHtml(partDe(p))).join(", ")}</div></div>`).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
+    if (comps.length) {
+      // Pro Bauteil: sofort baubar oder was fehlt; dazu eine gemeinsame Farm-Liste
+      const farmNeed = {};
+      let canNow = 0;
+      const rows = comps.map((x) => {
+        const bits = x.tb.map((p) => {
+          const cn = craftNeeds(x.i, p);
+          if (!cn) return `${escapeHtml(partDe(p))}`;
+          for (const r of cn.res) { const f = (farmNeed[r.n] ||= { n: r.n, de: r.de, c: 0, items: new Set() }); f.c += r.c; f.items.add(x.i.name); }
+          if (!cn.missing.length) { canNow++; return `<span class="okc">✓ ${escapeHtml(partDe(p))}</span>`; }
+          return `${escapeHtml(partDe(p))}: fehlt ${cn.missing.map((r) => `${fmt(r.c - r.have)} ${escapeHtml(r.de)}`).join(", ")}`;
+        });
+        return `<div class="pline">${linkItem(x.i)} <span class="muted">+${fmt(x.st.open)}</span><div class="m">${bits.join(" · ")}</div></div>`;
+      });
+      const farm = Object.values(farmNeed).filter((f) => resCount(f.n) < f.c).sort((a, b) => b.items.size - a.items.size || a.de.localeCompare(b.de));
+      const farmHtml = farm.length ? `<div class="pline"><b>Dafür farmen</b><div class="reslist">${farm.slice(0, 12).map((f) => `<div class="resrow small miss"><div><b>${escapeHtml(f.de)}</b> <span class="muted">${fmt(f.c)} nötig, hast ${fmt(resCount(f.n))} · ${[...f.items].slice(0, 3).map(escapeHtml).join(", ")}</span><div class="m">${resWhereHtml(f.n)}</div></div></div>`).join("")}</div>${farm.length > 12 ? `<div class="m">und ${farm.length - 12} weitere</div>` : ""}</div>` : "";
+      steps.push({ t: "Erst die Bauteile bauen", sub: `Alle Blaupausen sind da · ${canNow ? `${canNow} Bauteil${canNow > 1 ? "e" : ""} sofort baubar (✓)` : "noch keins sofort baubar"} · danach +${fmt(comps.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
+        rows.slice(0, 8).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + farmHtml + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
+    }
     if (readyAll.length) {
       const pill = (x) => `<a class="pill${x.b.resOk === false || x.b.missingItems.length ? "" : " ready"}" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`;
       const ok = readyAll.filter((x) => x.b.resOk === true && !x.b.missingItems.length);
@@ -1320,7 +1356,7 @@
     const items = byId();
     const statusMap = itemStatusMap();
     const rows = b.res.map((r) => { const have = resCount(r.n); const ok = have >= r.c;
-      return `<div class="resrow${ok ? " ok" : resKnown() ? " miss" : ""}"><div><b>${escapeHtml(r.de)}</b> <span class="muted">${fmt(r.c)} nötig</span></div>${resStepper(r.n, have)}</div>`; }).join("");
+      return `<div class="resrow${ok ? " ok" : resKnown() ? " miss" : ""}"><div><b>${escapeHtml(r.de)}</b> <span class="muted">${fmt(r.c)} nötig</span>${!ok && resKnown() ? `<div class="m">${resWhereHtml(r.n)}</div>` : ""}</div>${resStepper(r.n, have)}</div>`; }).join("");
     const needs = b.needs.map((n) => { const it = items[n.id]; const st = statusMap[n.id]; return it ? `<div class="resrow${st.status !== "missing" ? " ok" : " miss"}"><div><b>${n.c}× <a href="${itemHref(n.id)}">${escapeHtml(it.name)}</a></b> <span class="muted">${st.status !== "missing" ? "hast du" : "fehlt noch"}</span></div></div>` : ""; }).join("");
     return `<h2>Bauen in der Schmiede</h2><div class="note">${b.bc ? `${fmt(b.bc)} Credits` : ""}${b.bt ? ` · Bauzeit ${fmtDur(b.bt)}` : ""}${b.res.length && !resKnown() ? `<div class="m">Deinen Ressourcen-Bestand hast du noch nicht eingetragen. Trag die Zahlen hier ein oder lass sie bei der nächsten Inventur ablesen.</div>` : ""}</div>
       <div class="reslist">${rows}${needs}</div>`;
@@ -1695,7 +1731,7 @@
     if (cached) { state.profile = { ...JSON.parse(cached), source: "cache" }; render(); }
     fetch("data/farm.json")
       .then((r) => r.json())
-      .then((d) => { state.farm = d.farm; resetIndexes(); render(); })
+      .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; resetIndexes(); render(); })
       .catch(() => {});
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});

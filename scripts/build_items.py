@@ -19,6 +19,8 @@ ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "Sentin
               "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
 EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests", "Misc"]
 WORLDSTATE = "https://registry.npmjs.org/warframe-worldstate-data/latest"
+# Offizieller Public Export (aufbereitet): enthält die Rezepte der Bauteil-Blaupausen (Chassis, Neuroptik …)
+EXPORT_PLUS = "https://registry.npmjs.org/warframe-public-export-plus/latest"
 
 # Nicht mehr erhältlich (Founder-Pakete): zählen nicht als "fehlend".
 UNOBTAINABLE = {"Excalibur Prime", "Lato Prime", "Skana Prime"}
@@ -81,6 +83,105 @@ def fetch_worldstate():
             en = next(n for n in names if n.endswith(f"/data/{key}.json"))
             de = next(n for n in names if n.endswith(f"/data/de/{key}.json"))
             out[key] = (json.load(tar.extractfile(en)), json.load(tar.extractfile(de)))
+    return out
+
+
+def fetch_export_plus():
+    """Rezepte (Ergebnis -> Zutaten) und Namen aus warframe-public-export-plus."""
+    meta = json.load(urllib.request.urlopen(EXPORT_PLUS, timeout=60))
+    with urllib.request.urlopen(meta["dist"]["tarball"], timeout=300) as r:
+        blob = r.read()
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+        rd = lambda n: json.load(tar.extractfile(f"package/{n}"))
+        recipes, resources, en, de = rd("ExportRecipes.json"), rd("ExportResources.json"), rd("dict.en.json"), rd("dict.de.json")
+    by_result = {}
+    for bp, rec in recipes.items():
+        by_result.setdefault(rec["resultType"], rec)
+    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de}
+
+
+# Ressourcen-Fundorte, die nicht in den Drop-Tabellen stehen (Planeten-Ressourcen).
+# Claudes Spielwissen; Missionstypen der Tipps per ExportRegions geprüft (Dez 2026).
+PLANET_RES = {
+    "Salvage": (["Mars", "Jupiter", "Sedna", "Kuva Fortress"], ("Elara", "Jupiter", "Survival")),
+    "Plastids": (["Phobos", "Saturn", "Uranus", "Pluto", "Eris"], ("Piscinas", "Saturn", "Survival")),
+    "Control Module": (["Europa", "Neptune", "Void"], ("Mot", "Void", "Survival")),
+    "Rubedo": (["Earth", "Lua", "Phobos", "Europa", "Pluto", "Sedna"], ("Hydron", "Sedna", "Defense")),
+    "Alloy Plate": (["Venus", "Phobos", "Ceres", "Pluto", "Sedna", "Void"], ("Hydron", "Sedna", "Defense")),
+    "Polymer Bundle": (["Mercury", "Venus", "Uranus"], ("Ophelia", "Uranus", "Survival")),
+    "Morphics": (["Mercury", "Mars", "Phobos", "Europa", "Pluto"], ("Spear", "Mars", "Defense")),
+    "Ferrite": (["Mercury", "Earth", "Lua", "Neptune", "Deimos", "Void"], ("Mot", "Void", "Survival")),
+    "Circuits": (["Venus", "Ceres", "Kuva Fortress"], ("Gabii", "Ceres", "Survival")),
+    "Neural Sensors": (["Jupiter", "Kuva Fortress"], ("Io", "Jupiter", "Defense")),
+    "Argon Crystal": (["Void"], ("Mot", "Void", "Survival")),
+    "Nano Spores": (["Saturn", "Neptune", "Eris", "Deimos"], ("Piscinas", "Saturn", "Survival")),
+    "Oxium": (["Jupiter", "Pluto"], ("Io", "Jupiter", "Defense")),
+    "Neurodes": (["Earth", "Lua", "Eris", "Deimos"], ("Zabala", "Eris", "Survival")),
+    "Cryotic": ([], ("Hieracon", "Pluto", "Excavation")),
+    "Tellurium": (["Uranus"], ("Ophelia", "Uranus", "Survival")),
+    "Gallium": (["Mars", "Uranus"], ("Ophelia", "Uranus", "Survival")),
+    "Fieldron Sample": (["Venus", "Mars", "Jupiter", "Europa", "Neptune", "Pluto"], ("Io", "Jupiter", "Defense")),
+    "Orokin Cell": (["Ceres", "Saturn"], ("Helene", "Saturn", "Defense")),
+    "Mutagen Sample": (["Deimos", "Eris"], ("Zabala", "Eris", "Survival")),
+    "Detonite Ampule": (["Mercury", "Earth", "Ceres", "Saturn", "Uranus", "Sedna", "Kuva Fortress"], ("Helene", "Saturn", "Defense")),
+    "Hexenon": (["Jupiter"], ("Io", "Jupiter", "Defense")),
+}
+EXTRA_RES = {
+    "Argon Crystal": "Zerfällt: täglich verschwindet die Hälfte, erst kurz vor dem Bauen farmen.",
+    "Nitain Extract": "Nightwave-Angebote (Cred-Shop) und Sabotage-Caches; nicht auf Planeten.",
+    "Cryotic": "Nur in Ausgrabungs-Missionen (Extraktoren).",
+    "Oxium": "Von Oxium-Ospreys bei Corpus-Missionen.",
+    "Anomaly Shard": "Sentient-Anomalie im Railjack (Veil Proxima).",
+    "Titanium": "Orbis-Tal (Fortuna): Kopfgelder, Behälter und Corpus-Gegner; auch Railjack.",
+    "Ticor Plate": "Orbis-Tal (Fortuna): Corpus-Gegner und Behälter.",
+    "Iradite": "Ebenen von Eidolon: Iradite-Formationen am Boden, oder bei Fischer Hai-Luk.",
+    "Entrati Lanthorn": "Albrecht-Labore (Deimos) und Netracells.",
+    "Voidplume Quill": "Zariman-Missionen: Voidplumes einsammeln.",
+    "Voidplume Pinion": "Zariman-Missionen: Voidplumes einsammeln.",
+    "Carbides": "Railjack-Missionen (Proxima).",
+    "Cubic Diodes": "Railjack-Missionen (Proxima).",
+    "Gallos Rods": "Railjack-Missionen (Proxima).",
+    "Isos": "Railjack-Missionen (Proxima).",
+    "Asterite": "Railjack-Missionen (Proxima).",
+    "Nullstones": "Railjack-Missionen (Proxima).",
+    "Kuva": "Kuva-Siphons und Kuva-Fluten (Kuva-Festung / Lich-Gebiete).",
+    "Eidolon Shard": "Eidolon-Jagd in den Ebenen von Eidolon (nachts).",
+    "Breath Of The Eidolon": "Eidolon-Jagd: Hydrolyst und Gantulyst (nachts).",
+    "Vainthorn": "Abyssal Zone in Duviri (Abyssal Beacon nötig), Rotation C.",
+    "Damaged Necramech Casing": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
+    "Damaged Necramech Engine": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
+    "Damaged Necramech Pod": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
+    "Damaged Necramech Weapon Pod": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
+}
+# Ressourcen-Arten nach Pfad: Angeln und Bergbau in den offenen Welten
+PATH_RES = [
+    ("/Fish/Eidolon/", "Angeln in den Ebenen von Eidolon (Cetus), oder bei Fischer Hai-Luk eintauschen."),
+    ("/Fish/Solaris/", "Angeln im Orbis-Tal (Fortuna), oder bei The Business eintauschen."),
+    ("/Fish/Deimos/", "Angeln in der Cambion-Drift (Necralisk), oder bei Daughter eintauschen."),
+    ("/Gems/Eidolon/", "Bergbau in den Ebenen von Eidolon (Cetus), danach bei Old Man Suumbaat veredeln."),
+    ("/Gems/Solaris/", "Bergbau im Orbis-Tal (Fortuna), danach bei Smokefinger veredeln."),
+    ("/Gems/Deimos/", "Bergbau in der Cambion-Drift (Necralisk), danach bei Father veredeln."),
+]
+
+
+def res_where(name, wf_res, uid=""):
+    """Fundorte einer Ressource: Planeten-Tabelle, Angeln/Bergbau, sonst Drop-Tabellen aus WFCD."""
+    out = []
+    for frag, text in PATH_RES:
+        if frag in uid:
+            return [{"text": text}]
+    if name in PLANET_RES:
+        planets, tip = PLANET_RES[name]
+        if planets:
+            out.append({"text": "Planeten: " + ", ".join(PLANET_DE.get(p, p) for p in planets)})
+        node, planet, mtype = tip
+        out.append({"text": f"Am besten: {NODE_DE.get(node, node)} ({PLANET_DE.get(planet, planet)}) – {TYPE_DE.get(mtype, mtype)}", **({"tip": tip_for({"type": mtype})} if tip_for({"type": mtype}) else {})})
+    if name in EXTRA_RES:
+        out.append({"text": EXTRA_RES[name]})
+    if not out and wf_res and wf_res.get("drops"):
+        info = farm_for_part(wf_res, {})
+        if info:  # Gegner- oder Behälternamen als "Quelle" kennzeichnen
+            out = [o if "·" in o["text"] or o["text"].startswith("Kopfgeld") else {"text": "Quelle: " + o["text"]} for o in info["options"][:2]]
     return out
 
 
@@ -255,6 +356,7 @@ def describe_rarity(chance):
 def build(out_dir):
     version, data = fetch_package()
     ws = fetch_worldstate()
+    xp = fetch_export_plus()
     de = data["de"]
     # Offizielle Missionstypen ergänzen (z. B. Defection -> Seitenwechsel)
     mt_en, mt_de = ws["missionTypes"]
@@ -272,6 +374,15 @@ def build(out_dir):
         for x in data[f]:
             resources.setdefault(x["uniqueName"], x)
     relic_index = build_relic_index(data["Relics"])
+    used_res = {}
+
+    def res_entry(uid, count):
+        r = resources.get(uid)
+        xr = xp["resources"].get(uid) or {}
+        en = (r or {}).get("name") or xp["en"].get(xr.get("name", ""), "") or part_name_from_id(uid)
+        dn = (de.get(uid) or {}).get("name") or xp["de"].get(xr.get("name", ""), "") or en
+        used_res.setdefault(en, (uid, nice(dn)))
+        return {"n": en, "de": nice(dn), "c": count}
 
     items, farm = {}, {}
     # Glossar vorab aus allen Items (für Händler- und Quest-Texte in den Farm-Hinweisen)
@@ -313,7 +424,12 @@ def build(out_dir):
                 part_de = nice((de.get(cuid) or {}).get("name") or GENERAL_DE.get(name) or name)
                 if ":" in part_de:  # 'Bonewidow: Antrieb' -> 'Antrieb'
                     part_de = part_de.split(":", 1)[1].strip()
-                parts.append({"part": name, "de": part_de, "count": c.get("itemCount", 1), **info})
+                entry = {"part": name, "de": part_de, "count": c.get("itemCount", 1), **info}
+                rec = xp["by_result"].get(cuid) if name != "Blueprint" else None
+                if rec:  # Bauteil kommt als Blaupause und muss in der Schmiede gebaut werden
+                    entry["craft"] = {"res": [res_entry(g["ItemType"], g["ItemCount"]) for g in rec.get("ingredients") or []],
+                                      "bc": rec.get("buildPrice"), "bt": rec.get("buildTime")}
+                parts.append(entry)
             # Gesamtes Item direkt als Drop (z. B. manche Waffen und Begleiter)
             if not parts and it.get("drops") and not it.get("bpCost"):
                 info = farm_for_part(it, relic_index)
@@ -331,6 +447,7 @@ def build(out_dir):
                 r = resources.get(cuid) or {}
                 en = r.get("name") or part_name_from_id(cuid)
                 res.append({"n": en, "de": nice((de.get(cuid) or {}).get("name") or en), "c": c.get("itemCount", 1)})
+                used_res.setdefault(en, (cuid, res[-1]["de"]))
             market = {}
             if it.get("bpCost"):
                 market["credits"] = it["bpCost"]
@@ -374,7 +491,12 @@ def build(out_dir):
 
     data_items = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
     write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
-    write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version}", "farm": farm})
+    where = {}
+    for en, (uid, dn) in sorted(used_res.items()):
+        w = res_where(en, resources.get(uid), uid)
+        if w:
+            where[en] = w
+    write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']}", "farm": farm, "resWhere": where})
     write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version}", "relics": relics})
     glossary = GLOSSARY_FULL
     write(f"{out_dir}/glossary-de.json", {"source": f"@wfcd/items {version} + warframe-worldstate-data", "terms": glossary})
