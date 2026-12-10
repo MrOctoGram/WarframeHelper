@@ -81,7 +81,29 @@ async function getProfile() {
   return { ok: true, fetchedAt, data, sync };
 }
 
+// Speichert die Relikt-Anzahlen aus der App als owned-relics.json auf dem Branch "data" (fürs Handy).
+async function saveRelics(content) {
+  const settings = await getSettings();
+  if (!settings.githubToken) return { ok: false, error: "Kein GitHub-Token hinterlegt" };
+  const text = JSON.stringify(content);
+  if (text.length > 200000) return { ok: false, error: "Daten zu groß" };
+  await ensureBranch(settings);
+  const existing = await gh(settings, `/contents/owned-relics.json?ref=${encodeURIComponent(settings.branch)}`);
+  const sha = existing.ok ? (await existing.json()).sha : undefined;
+  await gh(settings, "/contents/owned-relics.json", {
+    method: "PUT",
+    body: JSON.stringify({ message: "Relikt-Bestand aktualisiert", content: toBase64(text), branch: settings.branch, ...(sha ? { sha } : {}) }),
+  });
+  return { ok: true };
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === "saveRelics") {
+    saveRelics(msg.content)
+      .then(sendResponse)
+      .catch((e) => sendResponse({ ok: false, error: String(e.message || e) }));
+    return true;
+  }
   if (msg?.type !== "getProfile") return false;
   getProfile()
     .then(sendResponse)
