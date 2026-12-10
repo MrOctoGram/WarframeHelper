@@ -4,17 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>WarframeHelper</title>
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#070b12">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="WF Helper">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app/icon-180.png">
-  <link rel="stylesheet" href="app/style.css?v=12">
+  <link rel="stylesheet" href="app/style.css?v=13">
 </head>
 <body>
+  <aside class="side">
   <header class="top">
+    <a class="brand" href="#/plan" aria-label="Startseite"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l5 9-5 19-5-19z"/><path d="M4 12l7-1-1 6zM28 12l-7-1 1 6z"/><circle cx="16" cy="11" r="2.2"/></svg><span class="wordmark">Warframe<b>Helper</b></span></a>
     <div class="who">
       <div id="player" class="player">Lade …</div>
       <div id="source" class="source"></div>
@@ -28,6 +30,8 @@
     <a href="#/parts" data-view="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg><span>Teile</span></a>
     <a href="#/relics" data-view="relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 2 6.5 5.6 6.5 9.5S15.6 20.5 12 21.5C8.4 20.5 5.5 16 5.5 12S8 4.5 12 2.5z" /><path d="M12 7v10M9 10l3-3 3 3" /></svg><span>Relikte</span></a>
   </nav>
+  <section class="hud" id="hud" aria-label="Überblick"></section>
+  </aside>
 
   <main>
    <!-- Plan: Was mache ich diese Welle? -->
@@ -80,19 +84,31 @@
 
    <!-- Relikte: meine, Belohnung wählen, farmen -->
    <div id="relics-view" class="view" hidden>
-    <div class="seg seg3" id="relic-mode">
-      <button data-rm="mine" class="on">Meine</button>
-      <button data-rm="pick">Belohnung wählen</button>
-      <button data-rm="farm">Farmen</button>
+    <div class="relic-head">
+      <div class="seg seg3 modebar" id="relic-mode">
+        <button data-rm="mine" class="on">Meine Relikte</button>
+        <button data-rm="pick">Belohnung wählen</button>
+        <button data-rm="farm">Farmen</button>
+      </div>
+      <div class="eras" id="relic-eras"></div>
     </div>
     <div id="owned-view">
       <section id="owned-summary"></section>
       <section class="controls">
         <input id="owned-search" type="search" placeholder="Relikt suchen, z. B. Axi" autocomplete="off">
-        <div class="seg seg3" id="owned-filter">
-          <button data-of="current" class="on">Aktuelle + meine</button>
-          <button data-of="mine">Nur meine</button>
-          <button data-of="all">Alle</button>
+        <div class="toolrow">
+          <div class="seg seg3" id="owned-filter">
+            <button data-of="current" class="on">Aktuelle + meine</button>
+            <button data-of="mine">Nur meine</button>
+            <button data-of="all">Alle</button>
+          </div>
+          <button class="chip toggle" id="owned-need" type="button">Nur mit Teilen für mich</button>
+          <select id="owned-sort" aria-label="Sortierung">
+            <option value="era">Nach Stufe</option>
+            <option value="worth">Lohnendste zuerst</option>
+            <option value="count">Meiste im Bestand</option>
+            <option value="name">Name</option>
+          </select>
         </div>
         <div class="m" id="owned-sync"></div>
       </section>
@@ -125,7 +141,7 @@
     Profil: offizieller Warframe-Profil-Endpunkt · Inoffizielles Fan-Tool
   </footer>
 
-  <script src="app/meta.js?v=12"></script>
-  <script src="app/app.js?v=12"></script>
+  <script src="app/meta.js?v=13"></script>
+  <script src="app/app.js?v=13"></script>
 </body>
 </html>
