@@ -482,3 +482,11 @@ a.item:hover, .relic-own:hover, .relic-row:hover { border-color: rgba(217,180,10
 #parts-filter { overflow-x: auto; scrollbar-width: none; }
 #parts-filter::-webkit-scrollbar { display: none; }
 #parts-filter button { min-width: max-content; padding-left: 9px; padding-right: 9px; }
+
+/* Bauteil-Blaupausen vs. gebaute Bauteile */
+.bpline { display: flex; align-items: center; gap: 6px; flex-basis: 100%; margin-top: 4px; font-size: 13px; color: var(--muted, #9aa); }
+.bpline button { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: inherit; font-size: 15px; line-height: 1; padding: 0; cursor: pointer; }
+.bpline button:hover { border-color: var(--gold, #d4af37); }
+.bpline b { min-width: 16px; text-align: center; color: var(--text, #eee); }
+.bpline .m { margin-left: 2px; }
+.bpline span { white-space: nowrap; }
