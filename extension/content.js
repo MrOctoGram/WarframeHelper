@@ -18,6 +18,16 @@
       announce();
       return;
     }
+    if (msg.type === "saveRelics") {
+      chrome.runtime.sendMessage({ type: "saveRelics", content: msg.content }, (response) => {
+        const err = chrome.runtime.lastError;
+        window.postMessage(
+          { source: "wfh-ext", type: "saved", requestId: msg.requestId, ...(err ? { ok: false, error: err.message } : response) },
+          window.location.origin
+        );
+      });
+      return;
+    }
     if (msg.type === "getProfile") {
       chrome.runtime.sendMessage({ type: "getProfile", fresh: !!msg.fresh }, (response) => {
         const err = chrome.runtime.lastError;

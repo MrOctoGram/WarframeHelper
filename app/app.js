@@ -9,6 +9,8 @@
   const SNAPSHOT_URL = "https://raw.githubusercontent.com/MrOctoGram/WarframeHelper/data/profile.json";
   const IMG_BASE = "https://cdn.warframestat.us/img/";
   const CACHE_KEY = "wfh.profile.v1";
+  const OWNED_URL = "https://raw.githubusercontent.com/MrOctoGram/WarframeHelper/data/owned-relics.json";
+  const OWNED_KEY = "wfh.ownedRelics.v1";
   const PAGE_SIZE = 60;
 
   const $ = (sel) => document.querySelector(sel);
@@ -26,6 +28,11 @@
     view: "mastery",
     relics: null,
     relicQuery: "",
+    owned: { counts: {}, updatedAt: "" }, // Relikt-Bestand, von Hand gepflegt
+    ownedFilter: "current",
+    ownedSearch: "",
+    ownedOpen: new Set(),
+    ownedSync: "",
   };
 
   const PART_DE = { Blueprint: "Blaupause", Chassis: "Chassis", Neuroptics: "Neuroptik", Systems: "Systeme", Item: "Item", Barrel: "Lauf", Receiver: "Gehäuse", Stock: "Schaft", Blade: "Klinge", Handle: "Griff", Hilt: "Heft", Head: "Kopf", Link: "Verbindung", Grip: "Griff", String: "Sehne", Upper_Limb: "Oberer Wurfarm", Lower_Limb: "Unterer Wurfarm", Carapace: "Panzer", Cerebrum: "Großhirn"};
@@ -379,6 +386,103 @@
       : `<div class="empty">Keine aktuellen Relikte mit Teilen, die dir fehlen.</div>`;
   }
 
+
+  // ---------- Meine Relikte (Bestand von Hand) ----------
+  async function loadOwned() {
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(OWNED_KEY) || "null"); } catch {}
+    let remote = null;
+    try {
+      const res = await fetch(`${OWNED_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) remote = await res.json();
+    } catch {}
+    const pick = [local, remote].filter((x) => x && x.counts).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
+    if (pick) state.owned = pick;
+    if (state.view === "owned") renderOwned();
+  }
+
+  let saveTimer = null;
+  function setCount(name, count) {
+    const c = Math.max(0, Math.min(999, count | 0));
+    if (c) state.owned.counts[name] = c; else delete state.owned.counts[name];
+    state.owned.updatedAt = new Date().toISOString();
+    localStorage.setItem(OWNED_KEY, JSON.stringify(state.owned));
+    state.ownedSync = "Lokal gespeichert …";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(syncOwned, 2000);
+    renderOwned();
+  }
+
+  async function syncOwned() {
+    if (!(await bridgeAvailable())) {
+      state.ownedSync = "Auf diesem Gerät gespeichert. Fürs iPhone am PC mit der Erweiterung speichern.";
+      return renderOwnedStatus();
+    }
+    const requestId = String(Math.random());
+    const done = new Promise((resolve) => {
+      const onMsg = (e) => {
+        const d = e.data;
+        if (e.source !== window || d?.source !== "wfh-ext" || d.type !== "saved" || d.requestId !== requestId) return;
+        window.removeEventListener("message", onMsg);
+        resolve(d);
+      };
+      window.addEventListener("message", onMsg);
+      setTimeout(() => { window.removeEventListener("message", onMsg); resolve({ ok: false, error: "Erweiterung antwortet nicht (Version 1.1 nötig?)" }); }, 20000);
+    });
+    window.postMessage({ source: "wfh-page", type: "saveRelics", requestId, content: state.owned }, location.origin);
+    const r = await done;
+    state.ownedSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
+    renderOwnedStatus();
+  }
+
+  function renderOwnedStatus() {
+    const el = $("#owned-sync");
+    if (el) el.textContent = state.ownedSync;
+  }
+
+  function relicWorth(r, statusMap) {
+    const needed = r.rw.filter((rw) => rw.i && statusMap[rw.i]?.status === "missing");
+    return { needed, items: [...new Set(needed.map((rw) => statusMap[rw.i].item.name))], score: needed.reduce((s, rw) => s + (rw.c || 0), 0) };
+  }
+
+  function renderOwned() {
+    const box = $("#owned-list");
+    if (!state.relics || !state.profile) { box.innerHTML = `<div class="empty">Lade Relikt-Daten …</div>`; return; }
+    const statusMap = itemStatusMap();
+    const counts = state.owned.counts;
+    const q = state.ownedSearch.trim().toLowerCase();
+    let rows = Object.entries(state.relics)
+      .filter(([name, r]) =>
+        state.ownedFilter === "all" ? true : state.ownedFilter === "mine" ? counts[name] > 0 : !r.v || counts[name] > 0)
+      .filter(([name]) => !q || name.toLowerCase().includes(q))
+      .map(([name, r]) => ({ name, r, count: counts[name] || 0, ...relicWorth(r, statusMap) }));
+    rows.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "de", { numeric: true }));
+
+    // Zusammenfassung: was zuerst öffnen
+    const mine = Object.entries(counts).filter(([n]) => state.relics[n]).map(([name, count]) => ({ name, count, ...relicWorth(state.relics[name], statusMap) }));
+    const total = mine.reduce((s, x) => s + x.count, 0);
+    const openFirst = mine.filter((x) => x.needed.length).sort((a, b) => b.score - a.score).slice(0, 3);
+    $("#owned-summary").innerHTML = total
+      ? `<div class="pickbox">Zuerst öffnen: ${openFirst.length ? openFirst.map((x) => `<b>${escapeHtml(x.name)}</b> (${x.count}×)`).join(", ") : "keins deiner Relikte enthält noch fehlende Teile"}
+          <div class="m">${total} Relikte von ${mine.length} Sorten eingetragen. ${openFirst.length ? `Darin: ${escapeHtml(openFirst[0].items.join(", "))}` : "Die übrigen eignen sich für Dukaten oder Handel."}</div></div>`
+      : `<div class="m">Noch keine Relikte eingetragen. Mit + und − zählst du deinen Bestand (aus dem Spiel: Arsenal → Relikte).</div>`;
+
+    box.innerHTML = rows.slice(0, 200).map((x) => {
+      const open = state.ownedOpen.has(x.name);
+      const rewards = open
+        ? `<div class="farm">${x.r.rw.map((rw) => { const v = rewardValue(rw, statusMap); return `<div class="rw ${v.cls}"><div><b>${escapeHtml(rw.n)}</b><div class="m">${escapeHtml(v.label)}</div></div><div class="pts">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div></div>`; }).join("")}
+            <div class="m">${x.r.v ? "Im Vault: droppt aktuell nicht." : `Farmen: ${escapeHtml(x.r.best[0]?.text || "?")}${x.r.best[0]?.tip ? ` · Tipp: ${escapeHtml(x.r.best[0].tip)}` : ""}`}</div></div>`
+        : "";
+      return `<div class="item relic-own${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
+        <div class="rname">${escapeHtml(x.name)}${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
+        <div><div class="n">${x.needed.length ? `${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für dich` : "nichts mehr für Mastery"}</div>
+          <div class="m">${escapeHtml(x.items.join(", ") || x.r.rw.slice(0, 3).map((rw) => rw.n).join(", "))}</div></div>
+        <div class="stepper"><button data-step="-1" aria-label="weniger">−</button><span>${x.count}</span><button data-step="1" aria-label="mehr">+</button></div>
+        ${rewards}</div>`;
+    }).join("") || `<div class="empty">Keine Relikte für diesen Filter.</div>`;
+    renderOwnedStatus();
+  }
+
   function render() {
     renderSource();
     if (!state.profile) return;
@@ -387,6 +491,7 @@
     renderGroups(all);
     renderList(all);
     if (state.view === "relics") renderRelics();
+    if (state.view === "owned") renderOwned();
   }
 
   function escapeHtml(s) {
@@ -430,7 +535,26 @@
       document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
       $("#mastery-view").hidden = state.view !== "mastery";
       $("#relic-view").hidden = state.view !== "relics";
+      $("#owned-view").hidden = state.view !== "owned";
       render();
+    });
+    $("#owned-search").addEventListener("input", (e) => { state.ownedSearch = e.target.value; renderOwned(); });
+    $("#owned-filter").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-of]");
+      if (!b) return;
+      state.ownedFilter = b.dataset.of;
+      document.querySelectorAll("#owned-filter button").forEach((x) => x.classList.toggle("on", x === b));
+      renderOwned();
+    });
+    $("#owned-list").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-owned]");
+      if (!row) return;
+      const name = row.dataset.owned;
+      const step = e.target.closest("button[data-step]");
+      if (step) { setCount(name, (state.owned.counts[name] || 0) + Number(step.dataset.step)); return; }
+      if (e.target.closest(".farm")) return;
+      state.ownedOpen.has(name) ? state.ownedOpen.delete(name) : state.ownedOpen.add(name);
+      renderOwned();
     });
     $("#relic-input").addEventListener("input", (e) => { state.relicQuery = e.target.value; renderRelics(); });
     $("#relic-farm").addEventListener("click", (e) => {
@@ -462,8 +586,10 @@
         state.relics = d.relics;
         $("#relic-names").innerHTML = Object.keys(d.relics).sort().map((n) => `<option value="${escapeHtml(n)}">`).join("");
         if (state.view === "relics") renderRelics();
+    if (state.view === "owned") renderOwned();
       })
       .catch(() => {});
+    loadOwned();
     await loadProfile();
   }
 

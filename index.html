@@ -26,6 +26,7 @@
   <nav class="tabs" id="tabs">
     <button data-view="mastery" class="on">Mastery</button>
     <button data-view="relics">Relikte</button>
+    <button data-view="owned">Meine Relikte</button>
   </nav>
 
   <main>
@@ -65,6 +66,20 @@
     <h2>Diese Relikte lohnen sich zu farmen</h2>
     <div class="m sub">Aktuelle (nicht gevaultete) Relikte mit Teilen, die dir für Mastery fehlen. Antippen für Details.</div>
     <section id="relic-farm" class="list"></section>
+   </div>
+
+   <div id="owned-view" hidden>
+    <section id="owned-summary"></section>
+    <section class="controls">
+      <input id="owned-search" type="search" placeholder="Relikt suchen, z. B. Axi" autocomplete="off">
+      <div class="seg seg3" id="owned-filter">
+        <button data-of="current" class="on">Aktuelle + meine</button>
+        <button data-of="mine">Nur meine</button>
+        <button data-of="all">Alle (mit Vault)</button>
+      </div>
+      <div class="m" id="owned-sync"></div>
+    </section>
+    <section id="owned-list" class="list"></section>
    </div>
   </main>
 
