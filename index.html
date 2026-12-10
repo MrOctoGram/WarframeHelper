@@ -26,6 +26,7 @@
   <nav class="tabs" id="tabs">
     <button data-view="mastery" class="on">Mastery</button>
     <button data-view="relics">Relikte</button>
+    <button data-view="parts">Teile</button>
     <button data-view="owned">Meine Relikte</button>
   </nav>
 
@@ -66,6 +67,22 @@
     <h2>Diese Relikte lohnen sich zu farmen</h2>
     <div class="m sub">Aktuelle (nicht gevaultete) Relikte mit Teilen, die dir für Mastery fehlen. Antippen für Details.</div>
     <section id="relic-farm" class="list"></section>
+   </div>
+
+   <div id="parts-view" hidden>
+    <section id="parts-summary"></section>
+    <section class="controls">
+      <input id="parts-search" type="search" placeholder="Item oder Teil suchen, z. B. Gara oder Neuroptik" autocomplete="off">
+      <div class="seg" id="parts-filter">
+        <button data-pf="close" class="on">Fast fertig</button>
+        <button data-pf="value">Meiste Mastery</button>
+        <button data-pf="all">Alle Teile</button>
+        <button data-pf="cleanup">Aufräumen</button>
+      </div>
+      <div class="chips" id="parts-groups"></div>
+      <div class="m" id="parts-sync"></div>
+    </section>
+    <section id="parts-list" class="list"></section>
    </div>
 
    <div id="owned-view" hidden>

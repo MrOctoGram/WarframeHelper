@@ -111,7 +111,7 @@ main { max-width: 960px; margin: 0 auto; padding: 0 12px; }
 .farm .market, .farm .hint { color: var(--text); margin: 4px 0; }
 .farm .src { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
-.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; max-width: 960px; margin: 0 auto 8px; padding: 0 12px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 960px; margin: 0 auto 8px; padding: 0 12px; }
 .tabs button { border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 8px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
 .tabs button.on { color: var(--gold); border-color: var(--gold); }
 h2 { font-size: 16px; margin: 16px 0 6px; }
@@ -148,3 +148,28 @@ h2 { font-size: 16px; margin: 16px 0 6px; }
 
 .era { grid-column: 1 / -1; position: sticky; top: 64px; z-index: 2; margin: 10px 0 2px; padding: 6px 4px; background: var(--bg); color: var(--gold); font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase; }
 .era span { color: var(--muted); font-size: 12px; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+
+/* Wiki-Text auf Deutsch */
+.wiki-acq .wtext p { margin: 4px 0 6px; line-height: 1.45; }
+.wiki-acq .wul { margin: 2px 0 6px; padding-left: 18px; }
+.wiki-acq .wul li { margin: 2px 0; }
+.wiki-acq .wh { font-weight: 600; color: var(--gold); margin: 8px 0 2px; }
+.wiki-acq .wtable { overflow-x: auto; }
+.wiki-acq .wtable table { border-collapse: collapse; width: 100%; }
+.wiki-acq .wtable th, .wiki-acq .wtable td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.wiki-acq .wtable th { color: var(--text); font-weight: 600; }
+.mini { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--gold); background: transparent; color: var(--gold); cursor: pointer; }
+
+/* Teile */
+.pitem { cursor: default; }
+.pitem .parts { grid-column: 1 / -1; display: grid; gap: 4px; }
+.prow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; background: var(--panel-2); border-radius: 8px; padding: 6px 8px; }
+.prow .pn { font-weight: 600; color: var(--gold); }
+.prow.ok .pn { color: var(--ok); }
+.prow ul { margin: 2px 0 0; padding-left: 18px; font-size: 13px; }
+.prow li.alt { color: var(--muted); }
+.prow .tip { display: block; font-size: 12px; color: var(--ok); }
+.stepper.small button { width: 30px; height: 30px; font-size: 16px; }
+.more-btn { grid-column: 1 / -1; font: inherit; font-size: 13px; background: none; border: 0; color: var(--muted); text-align: left; padding: 2px 0; cursor: pointer; }
+.tag.parts { color: var(--ok); border-color: var(--ok); }
+.cleanup .pts b { color: var(--gold); }
