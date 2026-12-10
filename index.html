@@ -23,7 +23,13 @@
   </header>
   <div id="source" class="source"></div>
 
+  <nav class="tabs" id="tabs">
+    <button data-view="mastery" class="on">Mastery</button>
+    <button data-view="relics">Relikte</button>
+  </nav>
+
   <main>
+   <div id="mastery-view">
     <section class="stats" id="stats"></section>
 
     <section class="controls">
@@ -46,6 +52,20 @@
     </section>
 
     <section id="list" class="list"></section>
+   </div>
+
+   <div id="relic-view" hidden>
+    <section class="controls">
+      <h2>Welche Belohnung nehmen?</h2>
+      <input id="relic-input" type="search" list="relic-names" placeholder="Relikt, z. B. Neo C10 (mehrere mit Komma)" autocomplete="off">
+      <datalist id="relic-names"></datalist>
+      <div class="m">Tipp: Im Spalt die Relikte deiner Gruppe mit Komma eintragen, dann siehst du, welche Belohnung du wählen solltest.</div>
+    </section>
+    <section id="relic-result"></section>
+    <h2>Diese Relikte lohnen sich zu farmen</h2>
+    <div class="m sub">Aktuelle (nicht gevaultete) Relikte mit Teilen, die dir für Mastery fehlen. Antippen für Details.</div>
+    <section id="relic-farm" class="list"></section>
+   </div>
   </main>
 
   <footer class="foot">

@@ -110,3 +110,29 @@ main { max-width: 960px; margin: 0 auto; padding: 0 12px; }
 .farm .tip { display: block; font-size: 12px; color: var(--ok); }
 .farm .market, .farm .hint { color: var(--text); margin: 4px 0; }
 .farm .src { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 960px; margin: 0 auto 8px; padding: 0 12px; }
+.tabs button { border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 8px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button.on { color: var(--gold); border-color: var(--gold); }
+h2 { font-size: 16px; margin: 16px 0 6px; }
+.m { font-size: 13px; color: var(--muted); }
+.m.sub { margin-bottom: 8px; }
+.muted { color: var(--muted); font-size: 13px; }
+.wiki-acq { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.wiki-acq .wt { font-weight: 600; color: var(--gold); margin-bottom: 4px; }
+.wiki-acq p { margin: 4px 0; }
+.wiki-acq .wli { margin: 2px 0 2px 4px; }
+.wiki-acq .wtable { font-size: 12px; color: var(--muted); background: var(--panel-2); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.wiki-acq .wtable div { padding: 2px 0; border-bottom: 1px solid var(--line); }
+.wiki-acq .wtable div:last-child { border-bottom: 0; }
+.pickbox { background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; font-size: 16px; }
+.rwlist { display: grid; gap: 6px; margin-bottom: 8px; }
+.rw { display: flex; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.rw.need { border-left: 4px solid var(--gold); }
+.rw.forma { border-left: 4px solid var(--ok); }
+.rw.have { opacity: 0.7; }
+.rw.pick { box-shadow: 0 0 0 1px var(--gold) inset; }
+.rw .pts { text-align: right; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.relic-row { grid-template-columns: 76px 1fr auto; }
+.relic-row .rname { font-weight: 700; color: var(--gold); font-size: 14px; }
+.tipline { font-size: 12px; color: var(--ok); }

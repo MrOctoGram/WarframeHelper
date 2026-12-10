@@ -23,6 +23,9 @@
     shown: PAGE_SIZE,
     farm: null, // Farm-Hinweise pro Item, wird nachgeladen
     open: new Set(), // aufgeklappte Items
+    view: "mastery",
+    relics: null,
+    relicQuery: "",
   };
 
   const PART_DE = { Blueprint: "Blaupause", Chassis: "Chassis", Neuroptics: "Neuroptik", Systems: "Systeme", Item: "Item", Barrel: "Lauf", Receiver: "Gehäuse", Stock: "Schaft", Blade: "Klinge", Handle: "Griff", Hilt: "Heft", Head: "Kopf", Link: "Verbindung", Grip: "Griff", String: "Sehne", Upper_Limb: "Oberer Wurfarm", Lower_Limb: "Unterer Wurfarm", Carapace: "Panzer", Cerebrum: "Großhirn"};
@@ -231,15 +234,14 @@
   function farmHtml(i) {
     if (!state.farm) return `<div class="farm">Farm-Hinweise werden geladen …</div>`;
     const f = state.farm[i.id];
-    const wiki = i.wiki ? ` <a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">Wiki</a>` : "";
+    const wiki = i.wiki ? ` <a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">Wiki öffnen</a>` : "";
     if (i.status !== "missing") {
       return `<div class="farm"><div class="hint">${i.status === "done" ? "Schon gemeistert." : `Du besitzt es schon. Noch ${i.cap - i.rank} Ränge leveln, z. B. in einer Überleben-Mission mit Nekros oder Ember.`}</div></div>`;
     }
-    if (!f) return `<div class="farm"><div class="hint">Keine Drop-Daten in der Datenbank (z. B. Clan-Dojo, Händler oder Quest).${wiki}</div></div>`;
-    const market = f.market
+    const market = f?.market
       ? `<div class="market">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>`
       : "";
-    const parts = f.parts
+    const parts = (f?.parts || [])
       .map((p) => {
         const name = PART_DE[p.part] || p.part;
         const opts = p.options
@@ -248,8 +250,133 @@
         return `<div class="part"><div class="pn">${HOW_ICON[p.how] || ""} ${escapeHtml(name)}${p.count > 1 ? ` ×${p.count}` : ""}</div><ul>${opts}</ul></div>`;
       })
       .join("");
-    const relicNote = f.parts.some((p) => p.how === "relic") ? " Relikte danach in einer Leerenspalte öffnen." : "";
-    return `<div class="farm">${parts}${market}<div class="src">Beste Option zuerst, Überleben und Verteidigung bevorzugt.${relicNote}${wiki}</div></div>`;
+    const relicNote = f?.parts.some((p) => p.how === "relic") ? " Relikte danach in einer Leerenspalte öffnen, welche Belohnung du nimmst, zeigt der Tab „Relikte“." : "";
+    const summary = parts || market
+      ? `${parts}${market}<div class="src">Beste Option zuerst, Überleben und Verteidigung bevorzugt.${relicNote}</div>`
+      : `<div class="hint">Keine Drop-Daten in der Datenbank, siehe Wiki unten.</div>`;
+    return `<div class="farm">${summary}<div class="wiki-acq" data-wiki="${escapeHtml(i.wiki || "")}">${wikiAcqHtml(i)}</div></div>`;
+  }
+
+  // ---------- Wiki: Abschnitt "Acquisition" live nachladen ----------
+  const wikiCache = new Map();
+  function wikiPage(url) {
+    try { return decodeURIComponent(new URL(url).pathname.replace(/^\/w\//, "")); } catch { return null; }
+  }
+  function wikiAcqHtml(i) {
+    const page = i.wiki && wikiPage(i.wiki);
+    if (!page) return "";
+    const entry = wikiCache.get(page);
+    const link = `<a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">Wiki öffnen</a>`;
+    if (!wikiCache.has(page)) loadWikiAcq(page);
+    if (!entry) return `<div class="wt">Laut Wiki</div><div class="muted">lädt …</div>`;
+    if (entry.error || !entry.text) return `<div class="wt">Laut Wiki</div><div class="muted">Kein Abschnitt zur Beschaffung gefunden. ${link}</div>`;
+    return `<div class="wt">Laut Wiki (englisch)</div><div class="wtext">${entry.text}</div><div class="src">${link}</div>`;
+  }
+  async function loadWikiAcq(page) {
+    wikiCache.set(page, null);
+    const api = "https://wiki.warframe.com/api.php?format=json&origin=*&redirects=1&disablelimitreport=1&action=parse&prop=text&page=" + encodeURIComponent(page);
+    try {
+      const html = (await (await fetch(api)).json()).parse?.text?.["*"] || "";
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const heading = doc.getElementById("Acquisition") || doc.getElementById("Acquiring");
+      if (!heading) { wikiCache.set(page, { text: "" }); return render(); }
+      // Alles bis zur nächsten Hauptüberschrift einsammeln (der Abschnitt ist oft aus Unterseiten eingebunden).
+      const box = doc.createElement("div");
+      let n = (heading.closest(".mw-heading") || heading).nextElementSibling;
+      while (n && !n.matches("h2, .mw-heading2")) { box.appendChild(n.cloneNode(true)); n = n.nextElementSibling; }
+      wikiCache.set(page, { text: cleanWiki(box.innerHTML) });
+    } catch (e) {
+      wikiCache.set(page, { error: String(e) });
+    }
+    render();
+  }
+  function cleanWiki(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll(".mw-editsection, sup, style, script, img, .navbox, .tooltip-content").forEach((n) => n.remove());
+    const blocks = [];
+    doc.querySelectorAll("p, li, table").forEach((n) => {
+      if (n.closest("li") && n.tagName !== "LI") return;
+      if (n.tagName === "TABLE") {
+        const rows = [...n.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => c.textContent.trim().replace(/\s+/g, " ")).filter(Boolean).join(" · ")).filter(Boolean);
+        if (rows.length) blocks.push(`<div class="wtable">${rows.slice(0, 12).map((r) => `<div>${escapeHtml(r)}</div>`).join("")}</div>`);
+        return;
+      }
+      if (n.closest("table")) return;
+      const t = n.textContent.trim().replace(/\s+/g, " ");
+      if (t) blocks.push(n.tagName === "LI" ? `<div class="wli">• ${escapeHtml(t)}</div>` : `<p>${escapeHtml(t)}</p>`);
+    });
+    return blocks.slice(0, 14).join("");
+  }
+
+
+  // ---------- Relikte ----------
+  function itemStatusMap() {
+    const xp = state.profile?.xp || {};
+    const map = {};
+    for (const it of state.items) map[it.id] = { item: it, ...evaluate(it, xp[it.id]) };
+    return map;
+  }
+
+  // Priorität einer Belohnung: 1 = fehlt dir für Mastery, 2 = Forma, 3 = Rest nach Dukaten.
+  function rewardValue(rw, statusMap) {
+    const st = rw.i ? statusMap[rw.i] : null;
+    if (st && st.status === "missing") return { prio: 1, label: `Brauchst du: ${st.item.name} fehlt dir (+${fmt(st.open)} Mastery)`, cls: "need" };
+    if (/Forma/.test(rw.n)) return { prio: 2, label: "Forma, immer nützlich", cls: "forma" };
+    if (st) return { prio: 3, label: st.status === "done" ? `${st.item.name} schon gemeistert` : `${st.item.name} besitzt du schon`, cls: "have" };
+    return { prio: 3, label: "kein Mastery-Item", cls: "have" };
+  }
+
+  function relicNames(input) {
+    return input.split(/[,;]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+      const norm = x.toLowerCase().replace(/\s+relikt|\s+relic/g, "").replace(/\s+/g, " ");
+      return Object.keys(state.relics).find((k) => k.toLowerCase() === norm);
+    });
+  }
+
+  function renderRelics() {
+    const box = $("#relic-view");
+    if (!state.relics) { box.querySelector("#relic-result").innerHTML = `<div class="empty">Relikt-Daten werden geladen …</div>`; return; }
+    const statusMap = itemStatusMap();
+    const names = relicNames(state.relicQuery);
+    const found = names.filter(Boolean);
+    let result = "";
+    if (state.relicQuery.trim() && !found.length) result = `<div class="empty">Kein Relikt gefunden. Schreibweise z. B. „Neo C10“ oder „Lith B8, Axi S21“.</div>`;
+    if (found.length) {
+      const all = [];
+      for (const n of found) for (const rw of state.relics[n].rw) all.push({ ...rw, relic: n, val: rewardValue(rw, statusMap) });
+      all.sort((a, b) => a.val.prio - b.val.prio || (a.c ?? 99) - (b.c ?? 99) || (b.d || 0) - (a.d || 0));
+      const pick = all[0];
+      const rows = all.map((rw, idx) => `<div class="rw ${rw.val.cls}${idx === 0 ? " pick" : ""}">
+          <div><b>${escapeHtml(rw.n)}</b>${found.length > 1 ? ` <span class="tag">${escapeHtml(rw.relic)}</span>` : ""}<div class="m">${escapeHtml(rw.val.label)}</div></div>
+          <div class="pts">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div></div>`).join("");
+      const vaultInfo = found.map((n) => {
+        const r = state.relics[n];
+        return r.v ? `<div class="m">${escapeHtml(n)}: im Vault, droppt aktuell nicht.</div>`
+          : `<div class="m">${escapeHtml(n)} farmen: ${escapeHtml(r.best[0]?.text || "?")}${r.best[0]?.tip ? ` · Tipp: ${escapeHtml(r.best[0].tip)}` : ""}</div>`;
+      }).join("");
+      result = `<div class="pickbox">Nimm: <b>${escapeHtml(pick.n)}</b><div class="m">${escapeHtml(pick.val.label)}</div></div>
+        <div class="rwlist">${rows}</div>${vaultInfo}
+        <div class="src">Reihenfolge: fehlt dir für Mastery (seltene zuerst) → Forma → Dukaten. Plat-Preise kann die Seite ohne Erweiterung nicht abfragen.</div>`;
+    }
+    box.querySelector("#relic-result").innerHTML = result;
+
+    // Lohnende Relikte zum Farmen: aktuelle Relikte mit Teilen, die dir für Mastery fehlen.
+    const worth = Object.entries(state.relics)
+      .filter(([, r]) => !r.v)
+      .map(([name, r]) => {
+        const needed = r.rw.filter((rw) => rw.i && statusMap[rw.i]?.status === "missing");
+        const items = [...new Set(needed.map((rw) => statusMap[rw.i].item.name))];
+        return { name, r, needed, items, score: needed.reduce((s, rw) => s + (rw.c || 0), 0) };
+      })
+      .filter((x) => x.needed.length)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 15);
+    box.querySelector("#relic-farm").innerHTML = worth.length
+      ? worth.map((x) => `<div class="item relic-row" data-relic="${escapeHtml(x.name)}"><div class="rname">${escapeHtml(x.name)}</div>
+          <div><div class="n">${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für: ${escapeHtml(x.items.join(", "))}</div>
+          <div class="m">${escapeHtml(x.r.best[0]?.text || "")}</div>${x.r.best[0]?.tip ? `<div class="tipline">Tipp: ${escapeHtml(x.r.best[0].tip)}</div>` : ""}</div>
+          <div class="pts"><b>${Math.round(x.score)} %</b>Chance</div></div>`).join("")
+      : `<div class="empty">Keine aktuellen Relikte mit Teilen, die dir fehlen.</div>`;
   }
 
   function render() {
@@ -259,6 +386,7 @@
     renderStats(all);
     renderGroups(all);
     renderList(all);
+    if (state.view === "relics") renderRelics();
   }
 
   function escapeHtml(s) {
@@ -295,6 +423,23 @@
       state.open.has(id) ? state.open.delete(id) : state.open.add(id);
       render();
     });
+    $("#tabs").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-view]");
+      if (!b) return;
+      state.view = b.dataset.view;
+      document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+      $("#mastery-view").hidden = state.view !== "mastery";
+      $("#relic-view").hidden = state.view !== "relics";
+      render();
+    });
+    $("#relic-input").addEventListener("input", (e) => { state.relicQuery = e.target.value; renderRelics(); });
+    $("#relic-farm").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-relic]");
+      if (!row) return;
+      $("#relic-input").value = state.relicQuery = row.dataset.relic;
+      renderRelics();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
     document.addEventListener("visibilitychange", () => {
       // Beim Zurückkehren zur App neu laden, wenn der Stand älter als 5 Minuten ist.
       if (document.visibilityState === "visible" && state.profile && Date.now() - new Date(state.profile.fetchedAt) > 5 * 60 * 1000) loadProfile();
@@ -310,6 +455,14 @@
     fetch("data/farm.json")
       .then((r) => r.json())
       .then((d) => { state.farm = d.farm; if (state.open.size) render(); })
+      .catch(() => {});
+    fetch("data/relics.json")
+      .then((r) => r.json())
+      .then((d) => {
+        state.relics = d.relics;
+        $("#relic-names").innerHTML = Object.keys(d.relics).sort().map((n) => `<option value="${escapeHtml(n)}">`).join("");
+        if (state.view === "relics") renderRelics();
+      })
       .catch(() => {});
     await loadProfile();
   }
