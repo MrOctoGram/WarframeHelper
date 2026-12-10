@@ -589,6 +589,21 @@
       : !["Warframes", "Primär", "Sekundär", "Nahkampf", "Modular", "Begleiter", "Begleiterwaffen"].includes(i.group));
     const matches = (i) => !q || i.name.toLowerCase().includes(q) || (i.de || "").toLowerCase().includes(q) || partsOf(i).some((p) => partDe(p).toLowerCase().includes(q) || p.part.toLowerCase().includes(q));
 
+    // Ressourcen: Bestand für alles, was dir fehlt
+    if (mode === "res") {
+      const need = {};
+      for (const i of state.items) {
+        if (statusMap[i.id].status !== "missing" || !inGroup(i)) continue;
+        for (const r of buildNeeds(i).res) { const x = (need[r.n] ||= { n: r.n, de: r.de, total: 0, items: [] }); x.total += r.c; x.items.push(i); }
+      }
+      const rows = Object.values(need).filter((x) => !q || x.de.toLowerCase().includes(q) || x.n.toLowerCase().includes(q)).sort((a, b) => b.items.length - a.items.length);
+      $("#parts-summary").innerHTML = `<div class="m">Ressourcen, die deine fehlenden Items zum Bauen brauchen (nur der Haupt-Bauplan, Teile-Baupläne kennt die Datenquelle nicht). Trag ein, was du hast, dann prüft der Plan, was du sofort bauen kannst.</div>`;
+      box.innerHTML = `<div class="reslist">${rows.map((x) => { const have = resCount(x.n);
+        return `<div class="resrow${have >= x.total ? " ok" : ""}"><div><b>${escapeHtml(x.de)}</b> <span class="muted">${fmt(x.total)} für ${x.items.length} Item${x.items.length > 1 ? "s" : ""}</span><div class="m">${x.items.slice(0, 5).map(linkItem).join(", ")}${x.items.length > 5 ? " …" : ""}</div></div>${resStepper(x.n, have)}</div>`; }).join("")}</div>` || `<div class="empty">Keine Treffer.</div>`;
+      const el = $("#parts-sync");
+      if (el) el.textContent = state.partsSync;
+      return;
+    }
     // Aufräumen: Teile, die du nicht (mehr) brauchst
     if (mode === "cleanup") {
       const rows = [];
@@ -602,14 +617,22 @@
           if (spare > 0) rows.push({ i, p, spare, d: ducats(i, p), why: need ? `${c} da, ${need} nötig` : st.status === "done" ? "Item schon gemeistert" : "Item schon gebaut" });
         }
       }
+      state.cleanupRows = rows;
       rows.sort((a, b) => (b.d || 0) * b.spare - (a.d || 0) * a.spare);
       const totalD = rows.reduce((s2, r) => s2 + (r.d || 0) * r.spare, 0);
       $("#parts-summary").innerHTML = rows.length
         ? `<div class="pickbox">Überzählig: ${(() => { const n = rows.reduce((s2, r) => s2 + r.spare, 0); return n === 1 ? "1 Teil" : `${n} Teile`; })()}${totalD ? `, zusammen <b>${fmt(totalD)} Dukaten</b>` : ""}<div class="m">Prime-Teile am Dukaten-Kiosk im Relais in Dukaten umwandeln (für Baro Ki'Teer) oder an Spieler verkaufen. Vorher den Platin-Preis auf warframe.market prüfen: Manche Teile bringen als Platin mehr.</div></div>`
         : `<div class="m">Nichts überzählig. Trag unter „Alle Teile“ auch Teile von Items ein, die du schon hast, dann zeigt dir die App hier, was weg kann.</div>`;
+      const pr = prices();
+      const tradeable = rows.filter((r) => r.i.prime);
+      const totalP = tradeable.reduce((s2, r) => s2 + (priceOf(r.i, r.p) || 0) * r.spare, 0);
+      if (tradeable.length) $("#parts-summary").innerHTML += `<div class="pricebar"><button class="mini" id="load-prices">${pr.at ? "Platin-Preise aktualisieren" : "Platin-Preise holen"}</button>
+        <span class="m">${escapeHtml(state.priceStatus || (pr.at ? `Preise von warframe.market, ${fmtTime(pr.at)}` : "Fragt warframe.market ab (nur am PC mit Erweiterung)."))}${totalP ? ` · zusammen etwa <b>${fmt(totalP)} Platin</b>` : ""}</span></div>`;
+      // Faustregel: ab ~1 Platin je 10 Dukaten lohnt der Verkauf an Spieler mehr als der Dukaten-Kiosk.
+      const advice = (r) => { const p = priceOf(r.i, r.p); if (p == null) return ""; return `<br><span class="${r.d && p * 10 < r.d ? "muted" : "plat"}">${p} Platin</span><small>${r.d ? (p * 10 >= r.d ? "verkaufen" : "Dukaten") : "verkaufen"}</small>`; };
       box.innerHTML = rows.filter((r) => inGroup(r.i) && matches(r.i)).map((r) => `<a class="item cleanup" href="${partHref(r.i.id, r.p.part)}">${imgHtml(r.i)}
           <div><div class="n">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</div><div class="m">${escapeHtml(r.why)}</div></div>
-          <div class="pts"><b>${r.spare}×</b>${r.d ? `${r.d} Dukaten` : r.i.prime ? "" : "kein Dukatenwert"}</div></a>`).join("") || (rows.length ? `<div class="empty">Kein Treffer für diesen Filter.</div>` : "");
+          <div class="pts"><b>${r.spare}×</b>${r.d ? `${r.d} Dukaten` : r.i.prime ? "" : "kein Dukatenwert"}${advice(r)}</div></a>`).join("") || (rows.length ? `<div class="empty">Kein Treffer für diesen Filter.</div>` : "");
       return;
     }
 
@@ -795,7 +818,7 @@
       const it = rw.i && items[rw.i];
       const p = it && rewardPart(rw, it);
       if (!p) continue;
-      (map[partKey(it.id, p.part)] ||= []).push({ relic: name, c: rw.c, r: rw.r, v: r.v });
+      (map[partKey(it.id, p.part)] ||= []).push({ relic: name, c: rw.c, r: rw.r, v: r.v, n: rw.n });
     }
     for (const l of Object.values(map)) l.sort((a, b) => a.v - b.v || (b.c || 0) - (a.c || 0));
     return (idx.partRelics = map);
@@ -828,7 +851,7 @@
     const f = state.farm?.[id];
     const done = st.status !== "missing";
     const ready = !done && pr && pr.need && !pr.missing.length;
-    const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? "Alle Teile da: in der Gießerei bauen" : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
+    const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? "Alle Teile da: in der Schmiede bauen" : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · im Vault" : ""}</span>` : "",
@@ -860,7 +883,10 @@
     const fam = family(i);
     const famHtml = fam.length ? `<h2>Verwandte Items</h2><div class="linkrow">${fam.map((x) => { const s = itemStatusMap()[x.id]; return `<a class="pill ${s.status}" href="${itemHref(x.id)}">${escapeHtml(x.name)}<small>${s.status === "done" ? "✓" : s.status === "progress" ? `Rang ${s.rank}` : "fehlt"}</small></a>`; }).join("")}</div>` : "";
     const wiki = i.wiki ? `<h2>Laut Wiki</h2><div class="wiki-acq page">${wikiAcqHtml(i).replace('<div class="wt">Laut Wiki</div>', "")}</div>` : "";
-    return head + level + partsHtml + market + famHtml + wiki;
+    const inFoundry = foundryList().find((x) => x.id === id);
+    const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
+      : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
+    return head + level + partsHtml + buildHtml(i) + foundryBtn + market + famHtml + wiki;
   }
 
   function partPage(arg) {
@@ -969,8 +995,20 @@
     const d = planData();
     const statusMap = itemStatusMap();
     const steps = [];
-    if (d.ready.length) steps.push({ t: "In der Gießerei bauen", sub: `Alle Teile sind da (Ressourcen nicht geprüft) · zusammen +${fmt(d.ready.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
-      `<div class="linkrow">${d.ready.slice(0, 8).map((x) => `<a class="pill ready" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`).join("")}${d.ready.length > 8 ? `<span class="muted">+${d.ready.length - 8} weitere</span>` : ""}</div><div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
+    const fh = foundryHtml();
+    if (fh) steps.push({ t: "In der Schmiede", sub: "Läuft gerade oder wartet aufs Abholen", body: fh });
+    const building = new Set(foundryList().map((x) => x.id));
+    const readyAll = d.ready.filter((x) => !building.has(x.i.id)).map((x) => ({ ...x, b: buildCheck(x.i) }));
+    if (readyAll.length) {
+      const pill = (x) => `<a class="pill${x.b.resOk === false || x.b.missingItems.length ? "" : " ready"}" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`;
+      const ok = readyAll.filter((x) => x.b.resOk === true && !x.b.missingItems.length);
+      const lack = readyAll.filter((x) => x.b.resOk === false || x.b.missingItems.length);
+      const unk = readyAll.filter((x) => x.b.resOk === null && !x.b.missingItems.length);
+      const grp = (title, list, extra = "") => list.length ? `<div class="pline"><b>${title}</b>${extra}<div class="linkrow">${list.slice(0, 8).map(pill).join("")}${list.length > 8 ? `<span class="muted">+${list.length - 8} weitere</span>` : ""}</div></div>` : "";
+      const lackWhy = lack.length ? `<div class="m">${lack.slice(0, 4).map((x) => `${escapeHtml(x.i.name)}: ${[...x.b.missingRes.map((r) => `${fmt(r.c - resCount(r.n))} ${escapeHtml(r.de)}`), ...x.b.missingItems.map((n) => escapeHtml(byId()[n.id]?.name || ""))].join(", ")}`).join(" · ")}</div>` : "";
+      steps.push({ t: "In der Schmiede bauen", sub: `Alle Teile sind da · zusammen +${fmt(readyAll.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
+        grp("Kann sofort gebaut werden", ok) + grp("Es fehlen noch Ressourcen oder Items", lack, lackWhy) + grp(resKnown() ? "Ohne Ressourcen-Angabe" : "Ressourcen noch nicht eingetragen", unk, resKnown() ? "" : ` <span class="muted">(<a href="#/parts?res">eintragen</a>)</span>`) + `<div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
+    }
     if (d.crack.length) steps.push({ t: "Diese Relikte öffnen", sub: "Aus deinem Bestand, mit Teilen, die dir fehlen", body:
       d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") });
     if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
@@ -996,6 +1034,7 @@
     el.innerHTML = `${inv}
       <h1 class="ptitle">Was mache ich diese Welle?</h1>
       <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div>
+      ${worldHtml()}
       <ol class="steps">${steps.map((s) => `<li class="step"><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div>${s.body}</li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag im Tab „Teile“ ein, was du hast.</li>`}</ol>
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
@@ -1068,6 +1107,182 @@
     a.click();
   }
 
+  // ---------- Ressourcen und Bau-Check ----------
+  const resCount = (n) => state.parts.res?.[n] || 0;
+  const resKnown = () => Object.keys(state.parts.res || {}).length > 0;
+  function buildNeeds(i) {
+    const f = state.farm?.[i.id] || {};
+    const needs = {};
+    for (const n of f.needs || []) needs[n.i] = (needs[n.i] || 0) + n.c;
+    return { res: (f.res || []).filter((r) => !/Blueprint$/.test(r.n)), needs: Object.entries(needs).map(([id, c]) => ({ id, c })), bt: f.bt, bc: f.bc };
+  }
+  // Kann ich das bauen? parts: alle Teile da; res: true/false/null (unbekannt)
+  function buildCheck(i) {
+    const b = buildNeeds(i);
+    const missingRes = b.res.filter((r) => resCount(r.n) < r.c);
+    const statusMap = itemStatusMap();
+    const missingItems = b.needs.filter((n) => statusMap[n.id]?.status === "missing");
+    return { ...b, missingRes, missingItems, resOk: !b.res.length ? true : resKnown() ? !missingRes.length : null };
+  }
+  const fmtDur = (s) => { if (!s) return ""; const h = Math.round(s / 3600); return h >= 24 && h % 24 === 0 ? `${h / 24} Tag${h > 24 ? "e" : ""}` : `${h} Std.`; };
+  function setRes(name, count) {
+    state.parts.res ||= {};
+    const c = Math.max(0, Math.min(999999, count | 0));
+    if (c) state.parts.res[name] = c; else delete state.parts.res[name];
+    touchParts();
+  }
+  function touchParts() {
+    state.parts.updatedAt = new Date().toISOString();
+    localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
+    state.partsSync = "Lokal gespeichert …";
+    clearTimeout(partsTimer);
+    partsTimer = setTimeout(syncParts, 2000);
+    render();
+  }
+  function resStepper(name, c) {
+    return `<div class="resstep" data-xkey="${escapeHtml(name)}"><button data-xstep="-1" aria-label="weniger">−</button><input inputmode="numeric" value="${c}" data-xinput aria-label="Anzahl ${escapeHtml(name)}"><button data-xstep="1" aria-label="mehr">+</button></div>`;
+  }
+  function buildHtml(i) {
+    const b = buildCheck(i);
+    if (!b.res.length && !b.needs.length && !b.bt) return "";
+    const items = byId();
+    const statusMap = itemStatusMap();
+    const rows = b.res.map((r) => { const have = resCount(r.n); const ok = have >= r.c;
+      return `<div class="resrow${ok ? " ok" : resKnown() ? " miss" : ""}"><div><b>${escapeHtml(r.de)}</b> <span class="muted">${fmt(r.c)} nötig</span></div>${resStepper(r.n, have)}</div>`; }).join("");
+    const needs = b.needs.map((n) => { const it = items[n.id]; const st = statusMap[n.id]; return it ? `<div class="resrow${st.status !== "missing" ? " ok" : " miss"}"><div><b>${n.c}× <a href="${itemHref(n.id)}">${escapeHtml(it.name)}</a></b> <span class="muted">${st.status !== "missing" ? "hast du" : "fehlt noch"}</span></div></div>` : ""; }).join("");
+    return `<h2>Bauen in der Schmiede</h2><div class="note">${b.bc ? `${fmt(b.bc)} Credits` : ""}${b.bt ? ` · Bauzeit ${fmtDur(b.bt)}` : ""}${b.res.length && !resKnown() ? `<div class="m">Deinen Ressourcen-Bestand hast du noch nicht eingetragen. Trag die Zahlen hier ein oder lass sie bei der nächsten Inventur ablesen.</div>` : ""}</div>
+      <div class="reslist">${rows}${needs}</div>`;
+  }
+
+  // ---------- Schmiede-Merkzettel ----------
+  function foundryList() { return state.parts.foundry || []; }
+  function startBuild(id) {
+    const i = byId()[id];
+    if (!i) return;
+    const b = buildNeeds(i);
+    // Bauen verbraucht Teile und Ressourcen
+    for (const p of partsOf(i)) { const k = partKey(id, p.part); const c = (state.parts.have[k] || 0) - (p.count || 1); if (c > 0) state.parts.have[k] = c; else delete state.parts.have[k]; }
+    for (const r of b.res) { if (state.parts.res?.[r.n] != null) { const c = state.parts.res[r.n] - r.c; if (c > 0) state.parts.res[r.n] = c; else delete state.parts.res[r.n]; } }
+    const start = new Date().toISOString();
+    state.parts.foundry = [...foundryList().filter((x) => x.id !== id), { id, start, done: new Date(Date.now() + (b.bt || 0) * 1000).toISOString() }];
+    touchParts();
+  }
+  function collectBuild(id) {
+    state.parts.foundry = foundryList().filter((x) => x.id !== id);
+    touchParts();
+  }
+  function foundryHtml() {
+    const list = foundryList();
+    if (!list.length) return "";
+    const items = byId();
+    return list.map((x) => { const i = items[x.id]; const left = new Date(x.done) - Date.now(); const ready = left <= 0;
+      return `<div class="pline frow"><div>${i ? linkItem(i) : escapeHtml(x.id)} <span class="tag ${ready ? "ready" : "progress"}">${ready ? "fertig, abholen" : `fertig ${fmtWhen(x.done)}`}</span></div>
+        <div class="invbtns">${ready ? `<button class="mini" data-collect="${escapeHtml(x.id)}">Abgeholt</button>` : `<button class="mini" data-remind="${escapeHtml(x.id)}">Erinnern</button>`}</div></div>`; }).join("");
+  }
+  const fmtWhen = (iso) => { const d = new Date(iso); const today = new Date(); const tm = new Date(Date.now() + 86400000);
+    const t = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    return d.toDateString() === today.toDateString() ? `heute ${t}` : d.toDateString() === tm.toDateString() ? `morgen ${t}` : `${d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} ${t}`; };
+  function icsFile(name, lines) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//WarframeHelper//DE", ...lines, "END:VCALENDAR"].join("\r\n")], { type: "text/calendar" }));
+    a.download = name;
+    a.click();
+  }
+  const icsTime = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  function remindBuild(id) {
+    const x = foundryList().find((f) => f.id === id);
+    const i = byId()[id];
+    if (!x || !i) return;
+    icsFile(`schmiede-${i.name.replace(/\W+/g, "-").toLowerCase()}.ics`, ["BEGIN:VEVENT", `UID:wfh-build-${icsTime(x.start)}-${i.name.replace(/\W+/g, "")}@warframehelper`, `DTSTAMP:${icsTime(Date.now())}`,
+      `DTSTART:${icsTime(x.done)}`, `DTEND:${icsTime(new Date(x.done).getTime() + 15 * 60000)}`, `SUMMARY:Warframe: ${i.name} in der Schmiede fertig`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${i.name} abholen`, "TRIGGER:-PT0M", "END:VALARM", "END:VEVENT"]);
+  }
+
+  // ---------- Live-Weltzustand (api.warframestat.us): Varzia, Baro, Void-Risse ----------
+  const WS_KEY = "wfh.world.v1";
+  async function loadWorld() {
+    try {
+      const c = JSON.parse(localStorage.getItem(WS_KEY) || "null");
+      if (c && Date.now() - c.at < 10 * 60000) { state.world = c.d; return render(); }
+      const d = await (await fetch("https://api.warframestat.us/pc/?language=de", { cache: "no-store" })).json();
+      const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired) };
+      localStorage.setItem(WS_KEY, JSON.stringify({ at: Date.now(), d: slim }));
+      state.world = slim;
+    } catch { state.world = state.world || null; }
+    render();
+  }
+  const PREFERRED = /Survival|Defense|Überleben|Verteidigung/i;
+  function worldHtml() {
+    const w = state.world;
+    if (!w) return "";
+    const statusMap = itemStatusMap();
+    const items = byId();
+    const relicByU = {};
+    for (const [n, r] of Object.entries(state.relics || {})) if (r.u) relicByU[r.u] = n;
+    const out = [];
+    // Varzia: Prime-Items und Relikte aus dem Vault
+    const vt = w.vaultTrader;
+    if (vt?.inventory?.length && new Date(vt.expiry) > Date.now()) {
+      const hits = [];
+      for (const x of vt.inventory) {
+        const last = (x.uniqueName || "").split("/").pop();
+        const id = (x.uniqueName || "").replace("/StoreItems/", "/");
+        if (items[id] && statusMap[id].status === "missing") hits.push(`${linkItem(items[id])} <span class="muted">(fehlt dir)</span>`);
+        const rn = relicByU[last];
+        if (rn) { const wv = relicWorth(state.relics[rn], statusMap); if (wv.needed.length) hits.push(`<a href="${relicHref(rn)}">${escapeHtml(rn)}</a> <span class="muted">mit ${wv.needed.map((rw) => escapeHtml(rwName(rw, statusMap))).join(", ")}</span>`); }
+      }
+      out.push(`<div class="pline"><b>Varzia</b> <span class="muted">(Maroos Basar, Mars) bis ${fmtWhen(vt.expiry)}</span><div class="m">${hits.length ? `Für dich dabei: ${hits.join(" · ")}` : "Nichts dabei, was dir fehlt."}</div></div>`);
+    }
+    // Baro Ki'Teer
+    const bt = w.voidTrader;
+    if (bt) {
+      const active = new Date(bt.activation) <= Date.now() && new Date(bt.expiry) > Date.now();
+      const loc = escapeHtml(glossCell(bt.location || ""));
+      if (!active) out.push(`<div class="pline"><b>Baro Ki'Teer</b> <span class="muted">kommt ${fmtWhen(bt.activation)} (${loc})</span><div class="m">Dukaten vorher im Tab „Teile“ → Aufräumen sammeln.</div></div>`);
+      else {
+        const hits = (bt.inventory || []).map((x) => { const id = (x.uniqueName || "").replace("/StoreItems/", "/"); return items[id] && statusMap[id].status === "missing" ? linkItem(items[id]) : null; }).filter(Boolean);
+        out.push(`<div class="pline"><b>Baro Ki'Teer ist da</b> <span class="muted">${loc}, bis ${fmtWhen(bt.expiry)}</span><div class="m">${hits.length ? `Mastery für dich: ${hits.join(", ")}` : "Keine Mastery-Items für dich dabei."}</div></div>`);
+      }
+    }
+    // Void-Risse für deine Relikte
+    const mine = Object.entries(state.owned.counts).filter(([n, c]) => c && state.relics?.[n] && relicWorth(state.relics[n], statusMap).needed.length);
+    const eras = new Set(mine.map(([n]) => n.split(" ")[0]));
+    const fis = (w.fissures || []).filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || f.tier === "Omnia"))
+      .sort((a, b) => PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)).slice(0, 4);
+    if (fis.length) out.push(`<div class="pline"><b>Void-Risse für deine Relikte</b><div class="linkrow small">${fis.map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${escapeHtml(f.tier === "Omnia" ? "Alle Stufen" : f.tier)}: ${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}<small>bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></span>`).join("")}</div></div>`);
+    return out.length ? `<section class="world"><h2>Gerade im Spiel</h2>${out.join("")}</section>` : "";
+  }
+
+  // ---------- Platin-Preise (warframe.market über die Erweiterung) ----------
+  const PRICE_KEY = "wfh.prices.v1";
+  function prices() { try { return JSON.parse(localStorage.getItem(PRICE_KEY) || "null") || { at: null, p: {} }; } catch { return { at: null, p: {} }; } }
+  function marketName(i, p) {
+    const rel = partRelics()[partKey(i.id, p.part)];
+    if (rel?.[0]?.n) return rel[0].n;
+    return p.part === "Blueprint" ? `${i.name} Blueprint` : i.frame ? `${i.name} ${p.part} Blueprint` : `${i.name} ${p.part}`;
+  }
+  const slugOf = (n) => n.toLowerCase().replace(/&/g, "and").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  function priceOf(i, p) { const x = prices().p[slugOf(marketName(i, p))]; return x?.sell ?? null; }
+  async function loadPrices(list) {
+    state.priceStatus = "Frage warframe.market ab …";
+    renderParts();
+    if (!(await bridgeAvailable())) { state.priceStatus = "Preise gehen nur am PC mit der Chrome-Erweiterung (Version 1.3)."; return renderParts(); }
+    const slugs = [...new Set(list.map(({ i, p }) => slugOf(marketName(i, p))))];
+    const requestId = String(Math.random());
+    const res = await new Promise((resolve) => {
+      const onMsg = (e) => { const d = e.data; if (e.source === window && d?.source === "wfh-ext" && d.type === "prices" && d.requestId === requestId) { window.removeEventListener("message", onMsg); resolve(d); } };
+      window.addEventListener("message", onMsg);
+      setTimeout(() => { window.removeEventListener("message", onMsg); resolve({ ok: false, error: "Keine Antwort. Erweiterung auf Version 1.3 aktualisieren?" }); }, 120000);
+      window.postMessage({ source: "wfh-page", type: "marketPrices", requestId, slugs }, location.origin);
+    });
+    if (res.ok) {
+      const cur = prices();
+      localStorage.setItem(PRICE_KEY, JSON.stringify({ at: res.at, p: { ...cur.p, ...res.prices } }));
+      state.priceStatus = `Preise von warframe.market, ${fmtTime(res.at)} (günstigstes Verkaufsangebot)`;
+    } else state.priceStatus = `Preise nicht geladen: ${res.error}`;
+    renderParts();
+  }
+
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   const VIEWS = ["plan", "mastery", "parts", "relics"];
   function route() {
@@ -1081,7 +1296,7 @@
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
-      if (state.view === "parts" && query === "cleanup") setPartsMode("cleanup");
+      if (state.view === "parts" && (query === "cleanup" || query === "res")) setPartsMode(query);
     }
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
@@ -1207,6 +1422,15 @@
         setCount(name, (state.owned.counts[name] || 0) + Number(rs.dataset.rstep));
         return;
       }
+      const xs = e.target.closest("button[data-xstep]");
+      if (xs) { const name = xs.closest("[data-xkey]").dataset.xkey; setRes(name, resCount(name) + Number(xs.dataset.xstep)); return; }
+      const sb = e.target.closest("[data-startbuild]");
+      if (sb) { startBuild(sb.dataset.startbuild); return; }
+      const cb = e.target.closest("[data-collect]");
+      if (cb) { collectBuild(cb.dataset.collect); return; }
+      const rb = e.target.closest("[data-remind]");
+      if (rb) { remindBuild(rb.dataset.remind); return; }
+      if (e.target.id === "load-prices") { loadPrices((state.cleanupRows || []).filter((r) => r.i.prime)); return; }
       const inv = e.target.closest("[data-inv]");
       if (inv) {
         if (inv.dataset.inv === "ics") downloadIcs();
@@ -1218,6 +1442,9 @@
       b.disabled = true;
       b.textContent = "übersetze … (beim ersten Mal lädt Chrome das Sprachpaket)";
       machineTranslate(b.dataset.mt).catch((err) => { b.textContent = "Übersetzen fehlgeschlagen: " + err.message; });
+    });
+    document.addEventListener("change", (e) => {
+      if (e.target.matches("[data-xinput]")) setRes(e.target.closest("[data-xkey]").dataset.xkey, parseInt(e.target.value.replace(/\D/g, ""), 10) || 0);
     });
     document.addEventListener("input", (e) => {
       if (e.target.id === "plan-search") { state.planQuery = e.target.value; planSearch(e.target.value); }
@@ -1253,6 +1480,8 @@
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
+    loadWorld();
+    setInterval(() => { if (document.visibilityState === "visible") { render(); if (state.view === "plan") loadWorld(); } }, 5 * 60000);
     fetch("data/relics.json")
       .then((r) => r.json())
       .then((d) => {

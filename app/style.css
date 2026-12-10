@@ -272,3 +272,22 @@ a.n { display: block; }
 @media (min-width: 820px) { .invlist.two { grid-template-columns: repeat(4, 1fr); } }
 .invlist.two .invrow { padding-left: 10px; }
 .invlist.two .stepper button { width: 28px; height: 28px; font-size: 15px; }
+
+/* Ressourcen, Schmiede, Live-Welt, Preise */
+.reslist { display: grid; gap: 6px; margin: 8px 0 12px; }
+.resrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.resrow.ok { border-color: rgba(80, 200, 120, .45); }
+.resrow.miss { border-color: rgba(230, 120, 80, .45); }
+.resrow .m a { color: inherit; }
+.resstep { display: flex; align-items: center; gap: 4px; flex: none; }
+.resstep button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; font-size: 16px; }
+.resstep input { width: 72px; height: 30px; font-size: 16px; text-align: center; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.frow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.world { margin: 10px 0 18px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.world h2 { margin-top: 0; }
+.world .pline + .pline { margin-top: 10px; }
+.pricebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.pts .plat { color: #9fd3ff; font-weight: 600; }
+.pts small { display: block; opacity: .7; }
+#parts-filter { display: flex; }
+#parts-filter button { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: 12.5px; white-space: nowrap; }

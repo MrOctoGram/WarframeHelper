@@ -28,6 +28,13 @@
       });
       return;
     }
+    if (msg.type === "marketPrices") {
+      chrome.runtime.sendMessage({ type: "marketPrices", slugs: msg.slugs }, (response) => {
+        const err = chrome.runtime.lastError;
+        window.postMessage({ source: "wfh-ext", type: "prices", requestId: msg.requestId, ...(err ? { ok: false, error: err.message } : response) }, window.location.origin);
+      });
+      return;
+    }
     if (msg.type === "getProfile") {
       chrome.runtime.sendMessage({ type: "getProfile", fresh: !!msg.fresh }, (response) => {
         const err = chrome.runtime.lastError;
