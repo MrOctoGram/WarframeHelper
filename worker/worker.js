@@ -68,11 +68,14 @@ export default {
 
     let upstream;
     try {
-      upstream = await fetch(UPSTREAM + playerId, { headers: { "User-Agent": "WarframeHelper/1.0", Accept: "application/json" } });
+      upstream = await fetch(UPSTREAM + playerId, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "application/json, text/plain, */*" } });
     } catch (err) {
       return json({ error: "Warframe-Server nicht erreichbar", detail: String(err) }, 502, cors);
     }
-    if (!upstream.ok) return json({ error: "Warframe-Server antwortet mit Fehler", status: upstream.status }, 502, cors);
+    if (!upstream.ok) {
+      const detail = (await upstream.text()).slice(0, 300);
+      return json({ error: "Warframe-Server antwortet mit Fehler", status: upstream.status, detail }, 502, cors);
+    }
 
     const body = await upstream.text();
     const res = new Response(body, {
