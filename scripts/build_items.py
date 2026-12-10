@@ -1,17 +1,26 @@
-"""Erzeugt data/items.json: alle meisterbaren Items aus der Community-Datenbank WFCD/warframe-items,
-auf die Felder reduziert, die die App braucht. Läuft wöchentlich per GitHub Action."""
+"""Erzeugt die Daten der App aus der Community-Datenbank WFCD/warframe-items (npm-Paket @wfcd/items):
+
+  data/items.json  alle meisterbaren Items, reduziert auf die Felder der Übersicht
+  data/farm.json   pro Item: Bauteile und die besten Farm-Orte, mit Vorrang für Überleben/Verteidigung
+
+Läuft wöchentlich per GitHub Action, damit neuer Content automatisch auftaucht.
+Aufruf: python scripts/build_items.py [ausgabe-ordner]
+"""
+import io
 import json
+import re
 import sys
+import tarfile
 import urllib.request
 
-BASE = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/"
-FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
-         "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
+REGISTRY = "https://registry.npmjs.org/@wfcd/items/latest"
+ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
+              "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
+EXTRA_FILES = ["Components", "Relics"]
 
 # Nicht mehr erhältlich (Founder-Pakete): zählen nicht als "fehlend".
 UNOBTAINABLE = {"Excalibur Prime", "Lato Prime", "Skana Prime"}
 
-# Gruppe je Datei; Items, deren productCategory nicht zur Datei passt, sind modulare Teile.
 GROUP_BY_PRODUCT = {
     "Suits": "Warframes", "MechSuits": "Necramechs", "SpaceSuits": "Archwing",
     "LongGuns": "Primär", "Pistols": "Sekundär", "Melee": "Nahkampf",
@@ -21,44 +30,216 @@ GROUP_BY_PRODUCT = {
 FRAME_LIKE = {"Suits", "MechSuits", "SpaceSuits", "Sentinels", "KubrowPets"}
 EXPECTED_FILE = {"Pistols": {"Secondary"}, "Melee": {"Melee"}, "LongGuns": {"Primary"}}
 
+# Toms Vorlieben: Überleben und Verteidigung zuerst.
+PREFERRED_TYPES = {"Survival": 1.6, "Defense": 1.5, "Mobile Defense": 1.2, "Interception": 1.1, "Excavation": 1.1}
+ROTATION_FACTOR = {"A": 1.0, "B": 0.85, "C": 0.7}
+TYPE_DE = {
+    "Survival": "Überleben", "Defense": "Verteidigung", "Mobile Defense": "Mobile Verteidigung",
+    "Interception": "Abfangen", "Excavation": "Ausgrabung", "Exterminate": "Auslöschung",
+    "Capture": "Gefangennahme", "Rescue": "Rettung", "Spy": "Spionage", "Sabotage": "Sabotage",
+    "Assassination": "Attentat", "Disruption": "Störung", "Caches": "Sabotage (Caches)",
+    "Defection": "Überläufer", "Hijack": "Kaperung", "Skirmish": "Gefecht", "Volatile": "Volatile",
+    "Orphix": "Orphix", "Alchemy": "Alchemie", "Mirror Defense": "Spiegel-Verteidigung",
+    "Void Flood": "Leerenflut", "Void Cascade": "Leerenkaskade", "Void Armageddon": "Leeren-Armageddon",
+}
+# Frame-Tipp je Missionsart, passend zu Toms Lieblingen.
+FRAME_TIP = {
+    "Survival": "Nekros (Entweihen für mehr Beute)",
+    "Defense": "Ember oder Banshee (Flächenschaden)",
+    "Mobile Defense": "Ember",
+    "Interception": "Ember",
+    "Excavation": "Ember",
+    "Assassination": "Banshee oder Ember mit Ignis Wraith/Amprex",
+    "Bounty": "Ember",
+}
 
-def load(name):
-    with urllib.request.urlopen(BASE + name + ".json", timeout=60) as r:
-        return json.load(r)
+
+def fetch_package():
+    meta = json.load(urllib.request.urlopen(REGISTRY, timeout=60))
+    with urllib.request.urlopen(meta["dist"]["tarball"], timeout=300) as r:
+        blob = r.read()
+    data = {}
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+        for name in ITEM_FILES + EXTRA_FILES:
+            data[name] = json.load(tar.extractfile(f"package/data/json/{name}.json"))
+    return meta["version"], data
 
 
-def main(out_path):
-    items = {}
-    for f in FILES:
-        for it in load(f):
+# ---------- Drop-Orte verstehen ----------
+LOC_RE = re.compile(r"^(?P<where>.+?)(?: \((?P<type>[^()]*(?:\([^()]*\))?[^()]*)\))?(?:, Rotation (?P<rot>[ABC]))?$")
+
+
+def parse_location(text):
+    """'Void/Mot (Survival), Rotation A' -> dict mit Art, Missionstyp, Rotation."""
+    if re.match(r"^(Lith|Meso|Neo|Axi|Requiem) \S+ Relic", text):
+        return {"kind": "relic", "relic": re.sub(r" Relic.*$", "", text)}
+    m = LOC_RE.match(text)
+    where, mtype, rot = (m.group("where"), m.group("type"), m.group("rot")) if m else (text, None, None)
+    if mtype and mtype.startswith("Level"):
+        lv = re.match(r"Level (\d+) - (\d+)", mtype)
+        level = f"Stufe {lv.group(1)}–{lv.group(2)}" if lv else mtype
+        return {"kind": "bounty", "where": where, "level": level, "rot": rot, "type": "Bounty"}
+    if "/" in where or mtype:
+        return {"kind": "mission", "where": where, "type": mtype, "rot": rot}
+    return {"kind": "vendor", "where": text}
+
+
+def score(loc, chance):
+    s = chance or 0
+    s *= PREFERRED_TYPES.get(loc.get("type") or "", 1.0)
+    s *= ROTATION_FACTOR.get(loc.get("rot") or "A", 1.0)
+    if loc["kind"] == "bounty":
+        s *= 0.9
+    return s
+
+
+def describe(loc, chance):
+    pct = f"{chance:.1f} %".replace(".", ",") if chance else ""
+    rot = f", Rotation {loc['rot']}" if loc.get("rot") else ""
+    if loc["kind"] == "bounty":
+        place = loc["where"].split("/")[-1].replace(" Bounty", "")
+        return f"Kopfgeld {place} ({loc['level']}){rot} · {pct}"
+    if loc["kind"] == "mission":
+        t = loc.get("type") or ""
+        t_de = TYPE_DE.get(t, t)
+        return f"{loc['where']}{f' ({t_de})' if t_de else ''}{rot} · {pct}"
+    if loc["kind"] == "vendor":
+        return f"{loc['where']}"
+    return loc.get("relic", "")
+
+
+def tip_for(loc):
+    return FRAME_TIP.get(loc.get("type") or "")
+
+
+def build_relic_index(relics):
+    """'Lith B8' -> {'vaulted': bool, 'best': [beste Orte]} aus den Intakt-Relikten."""
+    index = {}
+    for r in relics:
+        if not r.get("name", "").endswith(" Intact"):
+            continue
+        base = r["name"][: -len(" Intact")]
+        options = []
+        for d in r.get("locations") or []:
+            loc = parse_location(d.get("location", ""))
+            if loc["kind"] == "relic":
+                continue
+            options.append((score(loc, d.get("chance")), describe(loc, d.get("chance")), tip_for(loc)))
+        options.sort(key=lambda o: -o[0])
+        index[base] = {"vaulted": not options, "best": options[:3]}
+    return index
+
+
+def farm_for_part(comp, relic_index):
+    drops = comp.get("drops") or []
+    relic_drops, other = [], []
+    for d in drops:
+        if "Conclave" in d.get("location", ""):
+            continue  # PvP-Belohnungen sind für Toms Spielstil keine sinnvolle Quelle
+        loc = parse_location(d.get("location", ""))
+        (relic_drops if loc["kind"] == "relic" else other).append((loc, d.get("chance")))
+
+    if relic_drops:
+        seen, options = set(), []
+        for loc, chance in relic_drops:
+            name = loc["relic"]
+            if name in seen:
+                continue
+            seen.add(name)
+            info = relic_index.get(name, {"vaulted": True, "best": []})
+            if info["vaulted"]:
+                continue
+            best = info["best"][0]
+            options.append((best[0] * (chance or 0) / 100, f"Relikt {name} ({describe_rarity(chance)}) → {best[1]}", best[2]))
+        options.sort(key=lambda o: -o[0])
+        if options:
+            return {"how": "relic", "options": [{"text": t, "tip": tip} for _, t, tip in options[:3]]}
+        relics = sorted({loc["relic"] for loc, _ in relic_drops})[:4]
+        return {"how": "vaulted", "options": [{"text": "Im Vault: Relikte " + ", ".join(relics) + " nur per Handel oder Prime Resurgence (Varzia)"}]}
+
+    if other:
+        # Gleicher Ort mit mehreren Rotationen -> eine Zeile "Rotation A/B/C" mit der besten Chance.
+        grouped = {}
+        for loc, ch in other:
+            key = (loc["kind"], loc.get("where"), loc.get("type"), loc.get("level"))
+            g = grouped.setdefault(key, {"loc": dict(loc), "rots": set(), "chance": 0, "score": 0})
+            if loc.get("rot"):
+                g["rots"].add(loc["rot"])
+            g["chance"] = max(g["chance"], ch or 0)
+            g["score"] = max(g["score"], score(loc, ch))
+        out = []
+        for g in sorted(grouped.values(), key=lambda g: -g["score"])[:3]:
+            loc = g["loc"]
+            loc["rot"] = "/".join(sorted(g["rots"])) or None
+            text, tip = describe(loc, g["chance"]), tip_for(loc)
+            out.append({"text": text, "tip": tip} if tip else {"text": text})
+        return {"how": "drop", "options": out}
+    return None
+
+
+def describe_rarity(chance):
+    if chance is None:
+        return "?"
+    if chance >= 20:
+        return "häufig"
+    if chance >= 10:
+        return "ungewöhnlich"
+    return "selten"
+
+
+def build(out_dir):
+    version, data = fetch_package()
+    components = {c["uniqueName"]: c for c in data["Components"]}
+    relic_index = build_relic_index(data["Relics"])
+
+    items, farm = {}, {}
+    for f in ITEM_FILES:
+        for it in data[f]:
             if not it.get("masterable") or it.get("name") in UNOBTAINABLE:
                 continue
             pc = it.get("productCategory", "")
-            if pc in EXPECTED_FILE and f not in EXPECTED_FILE[pc]:
-                group = "Modular"
-            else:
-                group = GROUP_BY_PRODUCT.get(pc, "Sonstiges")
+            group = "Modular" if pc in EXPECTED_FILE and f not in EXPECTED_FILE[pc] else GROUP_BY_PRODUCT.get(pc, "Sonstiges")
             # Necramechs gehen bis Rang 40, auch wenn die Datenbank es nicht vermerkt.
             cap = it.get("maxLevelCap") or (40 if pc == "MechSuits" else 30)
-            items[it["uniqueName"]] = {
-                "id": it["uniqueName"],
-                "name": it["name"],
-                "group": group,
-                "frame": pc in FRAME_LIKE,
-                "cap": cap,
-                "mr": int(it.get("masteryReq") or 0),
-                "prime": bool(it.get("isPrime")),
-                "vaulted": bool(it.get("vaulted")),
-                "img": it.get("imageName"),
-                "wiki": it.get("wikiaUrl"),
-                "released": it.get("releaseDate"),
+            uid = it["uniqueName"]
+            items[uid] = {
+                "id": uid, "name": it["name"], "group": group, "frame": pc in FRAME_LIKE, "cap": cap,
+                "mr": int(it.get("masteryReq") or 0), "prime": bool(it.get("isPrime")),
+                "vaulted": bool(it.get("vaulted")), "img": it.get("imageName"),
+                "wiki": it.get("wikiaUrl"), "released": it.get("releaseDate"),
             }
-    data = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
-    with open(out_path, "w", encoding="utf-8") as fh:
-        json.dump({"source": "WFCD/warframe-items", "count": len(data), "items": data},
-                  fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(data)} Items -> {out_path}")
+
+            parts = []
+            for c in it.get("components") or []:
+                comp = components.get(c["uniqueName"])
+                if not comp or not comp.get("name"):
+                    continue
+                info = farm_for_part(comp, relic_index)
+                if info:
+                    parts.append({"part": comp["name"], "count": c.get("itemCount", 1), **info})
+            # Gesamtes Item direkt als Drop (z. B. manche Waffen und Begleiter)
+            if not parts and it.get("drops") and not it.get("bpCost"):
+                info = farm_for_part(it, relic_index)
+                if info:
+                    parts.append({"part": "Item", "count": 1, **info})
+            market = {}
+            if it.get("bpCost"):
+                market["credits"] = it["bpCost"]
+            if it.get("marketCost"):
+                market["platinum"] = it["marketCost"]
+            if parts or market:
+                farm[uid] = {"parts": parts, **({"market": market} if market else {})}
+
+    data_items = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
+    write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
+    write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version}", "farm": farm})
+    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos (@wfcd/items {version})")
+
+
+def write(path, obj):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(obj, fh, ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "data/items.json")
+    build(sys.argv[1] if len(sys.argv) > 1 else "data")
