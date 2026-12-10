@@ -17,7 +17,7 @@ import urllib.request
 REGISTRY = "https://registry.npmjs.org/@wfcd/items/latest"
 ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
               "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
-EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests"]
+EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests", "Misc"]
 WORLDSTATE = "https://registry.npmjs.org/warframe-worldstate-data/latest"
 
 # Nicht mehr erhältlich (Founder-Pakete): zählen nicht als "fehlend".
@@ -266,6 +266,11 @@ def build(out_dir):
         NODE_DE.setdefault(n.get("name"), nice(d.get("name") or n["name"]))
         PLANET_DE.setdefault(n.get("systemName"), d.get("systemName") or n.get("systemName"))
     components = {c["uniqueName"]: c for c in data["Components"]}
+    # Ressourcen (Orokin-Zelle, Neuralsensoren …) für den Bau-Check
+    resources = {}
+    for f in ["Misc", "Resources", "Gear", "Components"]:
+        for x in data[f]:
+            resources.setdefault(x["uniqueName"], x)
     relic_index = build_relic_index(data["Relics"])
 
     items, farm = {}, {}
@@ -273,6 +278,7 @@ def build(out_dir):
     pre_items = {it["uniqueName"]: {"name": it.get("name"), "de": nice((de.get(it["uniqueName"]) or {}).get("name") or it.get("name") or "")}
                  for f in ITEM_FILES for it in data[f] if it.get("name")}
     pre_owner = {c["uniqueName"]: it["uniqueName"] for f in ITEM_FILES for it in data[f] for c in it.get("components") or []}
+    masterable_ids = {it["uniqueName"] for f in ITEM_FILES for it in data[f] if it.get("masterable")}
     global GLOSSARY_FULL
     GLOSSARY_FULL = build_glossary(data, ws, pre_owner, pre_items)
     GLOSSARY.update({k.lower(): v for k, v in GLOSSARY_FULL.items()})
@@ -313,13 +319,26 @@ def build(out_dir):
                 info = farm_for_part(it, relic_index)
                 if info:
                     parts.append({"part": "Item", "count": 1, **info})
+            # Ressourcen für die Haupt-Blaupause (Teile-Blaupausen haben in der Datenbank keine Rezepte)
+            res, needs = [], []
+            for c in it.get("components") or []:
+                cuid = c["uniqueName"]
+                if cuid in masterable_ids:  # anderes Item als Zutat, z. B. 2× Lex Prime für Aklex Prime
+                    needs.append({"i": cuid, "c": c.get("itemCount", 1)})
+                    continue
+                if is_part(cuid):
+                    continue
+                r = resources.get(cuid) or {}
+                en = r.get("name") or part_name_from_id(cuid)
+                res.append({"n": en, "de": nice((de.get(cuid) or {}).get("name") or en), "c": c.get("itemCount", 1)})
             market = {}
             if it.get("bpCost"):
                 market["credits"] = it["bpCost"]
             if it.get("marketCost"):
                 market["platinum"] = it["marketCost"]
-            if parts or market:
-                farm[uid] = {"parts": parts, **({"market": market} if market else {})}
+            build_info = {k: v for k, v in (("res", res), ("needs", needs), ("bt", it.get("buildTime")), ("bc", it.get("buildPrice"))) if v}
+            if parts or market or build_info:
+                farm[uid] = {"parts": parts, **({"market": market} if market else {}), **build_info}
 
     # Relikte: Belohnungen dem meisterbaren Item zuordnen, damit die App "brauchst du noch" erkennt.
     part_owner = {}
@@ -351,7 +370,7 @@ def build(out_dir):
                 "r": rw.get("rarity"), "d": comp.get("ducats"),
             })
         rewards.sort(key=lambda x: -(x["c"] or 0))
-        relics[base] = {"v": info["vaulted"], "best": [{"text": t, "tip": tip} for _, t, tip in info["best"][:2]], "rw": rewards}
+        relics[base] = {"u": r["uniqueName"].rsplit("/", 1)[-1], "v": info["vaulted"], "best": [{"text": t, "tip": tip} for _, t, tip in info["best"][:2]], "rw": rewards}
 
     data_items = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
     write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
@@ -364,7 +383,7 @@ def build(out_dir):
 
 # Allgemeine Spielbegriffe, die nicht als Item in den Daten stehen (Begriffe wie im deutschen Client).
 GENERAL_DE = {
-    "Blueprint": "Blaupause", "Main Blueprint": "Haupt-Blaupause", "Standing": "Ansehen", "Foundry": "Gießerei",
+    "Blueprint": "Blaupause", "Main Blueprint": "Haupt-Blaupause", "Standing": "Ansehen", "Foundry": "Schmiede",
     "Market": "Markt", "Syndicate": "Syndikat", "Syndicates": "Syndikate", "Relay": "Relais", "Tenno Relay": "Tenno-Relais",
     "Clan Dojo": "Clan-Dojo", "Dojo": "Dojo", "Tenno Lab": "Tenno-Labor", "Chem Lab": "Chemielabor",
     "Energy Lab": "Energielabor", "Bio Lab": "Biolabor", "Orokin Lab": "Orokin-Labor", "Bounty": "Kopfgeld",

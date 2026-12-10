@@ -22,6 +22,7 @@ function toBase64(text) {
 
 async function gh(settings, path, init = {}) {
   const res = await fetch(`https://api.github.com/repos/${settings.repo}${path}`, {
+    cache: "no-store", // sonst kommt ein veralteter Datei-Stand (SHA) zurück und das Speichern scheitert mit 409
     ...init,
     headers: {
       Authorization: `Bearer ${settings.githubToken}`,
@@ -104,7 +105,33 @@ async function saveData(file, content) {
   return { ok: true };
 }
 
+// Platin-Preise von warframe.market: günstigstes Verkaufsangebot (PC) je Item.
+// Nur lesend, öffentliche Schnittstelle, höchstens ~3 Abfragen pro Sekunde.
+async function marketPrices(slugs) {
+  const out = {};
+  for (const slug of (slugs || []).slice(0, 150)) {
+    if (!/^[a-z0-9_]+$/.test(slug)) continue;
+    try {
+      const res = await fetch(`https://api.warframe.market/v2/orders/item/${slug}/top`, { headers: { Platform: "pc", Language: "en" } });
+      if (res.ok) {
+        const d = (await res.json()).data || {};
+        const sell = (d.sell || []).map((o) => o.platinum).sort((a, b) => a - b);
+        const buy = (d.buy || []).map((o) => o.platinum).sort((a, b) => b - a);
+        out[slug] = { sell: sell[0] ?? null, buy: buy[0] ?? null };
+      } else out[slug] = null;
+    } catch {
+      out[slug] = null;
+    }
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  return { ok: true, prices: out, at: new Date().toISOString() };
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === "marketPrices") {
+    marketPrices(msg.slugs).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String(e.message || e) }));
+    return true;
+  }
   if (msg?.type === "saveData" || msg?.type === "saveRelics") {
     saveData(msg.file || "owned-relics.json", msg.content)
       .then(sendResponse)

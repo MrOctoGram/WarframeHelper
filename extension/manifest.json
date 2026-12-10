@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "WarframeHelper Bridge",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Holt dein Warframe-Profil live für die WarframeHelper-App und sichert den Stand auf GitHub fürs Handy.",
   "permissions": [
     "storage"
   ],
   "host_permissions": [
     "https://api.warframe.com/*",
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://api.warframe.market/*"
   ],
   "background": {
     "service_worker": "background.js"
