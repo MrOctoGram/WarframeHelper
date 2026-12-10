@@ -37,6 +37,9 @@
     relicQuery: "",
     owned: { counts: {}, updatedAt: "" }, // Relikt-Bestand, von Hand gepflegt
     ownedFilter: "current",
+    relicEra: "Alle",
+    ownedNeed: false,
+    ownedSort: "era",
     ownedSearch: "",
     ownedOpen: new Set(),
     ownedSync: "",
@@ -470,7 +473,7 @@
     $("#relic-result").innerHTML = result;
 
     // Lohnende Relikte zum Farmen: aktuelle Relikte mit Teilen, die dir für Mastery fehlen.
-    const worth = Object.entries(state.relics)
+    let worth = Object.entries(state.relics)
       .filter(([, r]) => !r.v)
       .map(([name, r]) => {
         const needed = r.rw.filter((rw) => rewardValue(rw, statusMap).prio <= 1);
@@ -478,13 +481,14 @@
         return { name, r, needed, items, score: needed.reduce((s, rw) => s + (rw.c || 0), 0) };
       })
       .filter((x) => x.needed.length)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 15);
+      .sort((a, b) => b.score - a.score);
+    if (state.relicMode === "farm") renderEras(worth.map((x) => ({ era: x.name.split(" ")[0], n: 1 })), "lohnend");
+    worth = worth.filter((x) => state.relicEra === "Alle" || x.name.startsWith(state.relicEra + " ")).slice(0, 30);
     $("#relic-farm").innerHTML = worth.length
-      ? worth.map((x) => `<div class="item relic-row" data-relic="${escapeHtml(x.name)}"><div class="rname"><a href="${relicHref(x.name)}">${escapeHtml(x.name)}</a></div>
+      ? worth.map((x) => { const e = x.name.split(" ")[0]; return `<div class="item relic-row e-${e.toLowerCase()}" data-relic="${escapeHtml(x.name)}"><div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a><div class="m">${escapeHtml(e)}</div></div>
           <div><div class="n">${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für: ${linkify(x.items.join(", "))}</div>
           <div class="m">${linkify(x.r.best[0]?.text || "")}</div>${x.r.best[0]?.tip ? `<div class="tipline">Tipp: ${linkify(x.r.best[0].tip)}</div>` : ""}</div>
-          <div class="pts"><b>${Math.round(x.score)} %</b>Chance</div></div>`).join("")
+          <div class="pts"><b>${Math.round(x.score)} %</b>Chance</div></div>`; }).join("")
       : `<div class="empty">Keine aktuellen Relikte mit Teilen, die dir fehlen.</div>`;
   }
 
@@ -728,6 +732,41 @@
     return { needed, items: [...new Set(needed.map((rw) => statusMap[rw.i].item.name))], score: needed.reduce((s, rw) => s + (rw.c || 0), 0) };
   }
 
+  // Stufen-Leiste (Lith, Meso, Neo, Axi, Requiem) mit Anzahl
+  function renderEras(list, label) {
+    const el = $("#relic-eras");
+    if (!el) return;
+    const sum = {};
+    for (const x of list) sum[x.era] = (sum[x.era] || 0) + x.n;
+    const all = Object.values(sum).reduce((a, b) => a + b, 0);
+    el.innerHTML = ["Alle", ...ERAS].map((e) => `<button title="${e}: ${fmt(e === "Alle" ? all : sum[e] || 0)} ${label}" class="erab${e === "Alle" ? "" : ` e-${e.toLowerCase()}`}${state.relicEra === e ? " on" : ""}" data-era="${e}">
+      ${e === "Alle" ? "" : `<span class="eraglyph">${e === "Requiem" ? "R" : e[0]}</span>`}<span class="en">${e}</span><small>${fmt(e === "Alle" ? all : sum[e] || 0)}</small></button>`).join("")
+;
+  }
+
+  // Seitenleiste am PC: kurzer Überblick
+  function renderHud() {
+    const el = $("#hud");
+    if (!el || !state.profile || !state.items.length) return;
+    const statusMap = itemStatusMap();
+    const vals = Object.values(statusMap);
+    const done = vals.filter((x) => x.status === "done").length;
+    const pct = Math.round((done / vals.length) * 100);
+    const relics = Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0);
+    const parts = Object.values(state.parts.have || {}).reduce((a, b) => a + b, 0);
+    const inv = inventurDue();
+    const fl = foundryList();
+    const ready = fl.filter((x) => new Date(x.done) <= Date.now()).length;
+    el.innerHTML = `<div class="hud-ring" style="--p:${pct}"><b>${pct}%</b><small>gemeistert</small></div>
+      <div class="hud-rows">
+        <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
+        <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
+        <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
+        <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
+        <a href="#/inventur" class="${inv.due ? "due" : ""}"><span>Inventur</span><b>${inv.due ? "fällig" : `in ${INV_DAYS - inv.days} T.`}</b></a>
+      </div>`;
+  }
+
   function renderOwned() {
     const box = $("#owned-list");
     if (!state.relics || !state.profile) { box.innerHTML = `<div class="empty">Lade Relikt-Daten …</div>`; return; }
@@ -738,32 +777,39 @@
       .filter(([name, r]) =>
         state.ownedFilter === "all" ? true : state.ownedFilter === "mine" ? counts[name] > 0 : !r.v || counts[name] > 0)
       .filter(([name]) => !q || name.toLowerCase().includes(q))
-      .map(([name, r]) => ({ name, r, count: counts[name] || 0, ...relicWorth(r, statusMap) }));
+      .map(([name, r]) => ({ name, r, count: counts[name] || 0, ...relicWorth(r, statusMap) }))
+      .filter((x) => !state.ownedNeed || x.needed.length);
+    renderEras(rows.map((x) => ({ era: x.name.split(" ")[0], n: x.count })), "im Bestand");
+    rows = rows.filter((x) => state.relicEra === "Alle" || x.name.startsWith(state.relicEra + " "));
     // Nach Stufe gruppiert (Lith → Meso → Neo → Axi → Requiem), damit man im Spalt schnell findet.
     const era = (n) => { const i = ERAS.indexOf(n.split(" ")[0]); return i < 0 ? 99 : i; };
-    rows.sort((a, b) => era(a.name) - era(b.name) || a.name.localeCompare(b.name, "de", { numeric: true }));
+    const byName = (a, b) => a.name.localeCompare(b.name, "de", { numeric: true });
+    const sort = state.ownedSort;
+    rows.sort(sort === "worth" ? (a, b) => b.score - a.score || b.count - a.count || byName(a, b)
+      : sort === "count" ? (a, b) => b.count - a.count || byName(a, b)
+      : sort === "name" ? byName : (a, b) => era(a.name) - era(b.name) || byName(a, b));
 
     // Zusammenfassung: was zuerst öffnen
     const mine = Object.entries(counts).filter(([n]) => state.relics[n]).map(([name, count]) => ({ name, count, ...relicWorth(state.relics[name], statusMap) }));
     const total = mine.reduce((s, x) => s + x.count, 0);
     const openFirst = mine.filter((x) => x.needed.length).sort((a, b) => b.score - a.score).slice(0, 3);
     $("#owned-summary").innerHTML = total
-      ? `<div class="pickbox">Zuerst öffnen: ${openFirst.length ? openFirst.map((x) => `<b>${escapeHtml(x.name)}</b> (${x.count}×)`).join(", ") : "keins deiner Relikte enthält noch fehlende Teile"}
+      ? `<div class="pickbox open-first">Zuerst öffnen: ${openFirst.length ? openFirst.map((x) => `<b>${escapeHtml(x.name)}</b> (${x.count}×)`).join(", ") : "keins deiner Relikte enthält noch fehlende Teile"}
           <div class="m">${total} Relikte von ${mine.length} Sorten eingetragen. ${openFirst.length ? `Darin: ${escapeHtml(openFirst[0].items.join(", "))}` : "Die übrigen eignen sich für Dukaten oder Handel."}</div></div>`
       : `<div class="m">Noch keine Relikte eingetragen. Mit + und − zählst du deinen Bestand (aus dem Spiel: Arsenal → Relikte).</div>`;
 
     let lastEra = "";
     box.innerHTML = rows.slice(0, 300).map((x) => {
       const e = x.name.split(" ")[0];
-      const head = e !== lastEra ? `<h3 class="era">${escapeHtml(e)} <span>${rows.filter((r) => r.name.startsWith(e + " ")).reduce((s2, r) => s2 + r.count, 0)} im Bestand</span></h3>` : "";
+      const head = sort === "era" && e !== lastEra ? `<h3 class="era e-${e.toLowerCase()}">${escapeHtml(e)} <span>${rows.filter((r) => r.name.startsWith(e + " ")).reduce((s2, r) => s2 + r.count, 0)} im Bestand</span></h3>` : "";
       lastEra = e;
       const open = state.ownedOpen.has(x.name);
       const rewards = open
         ? `<div class="farm">${x.r.rw.map((rw) => { const v = rewardValue(rw, statusMap); return `<div class="rw ${v.cls}"><div><b>${escapeHtml(rwName(rw, statusMap))}</b><div class="m">${escapeHtml(v.label)}</div></div><div class="pts">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div></div>`; }).join("")}
             <div class="m">${x.r.v ? "Im Vault: droppt aktuell nicht." : `Farmen: ${escapeHtml(x.r.best[0]?.text || "?")}${x.r.best[0]?.tip ? ` · Tipp: ${escapeHtml(x.r.best[0].tip)}` : ""}`}</div></div>`
         : "";
-      return `${head}<div class="item relic-own${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
-        <div class="rname"><a href="${relicHref(x.name)}">${escapeHtml(x.name)}</a>${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
+      return `${head}<div class="item relic-own e-${e.toLowerCase()}${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
+        <div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a>${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
         <div><div class="n">${x.needed.length ? `${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für dich` : "nichts mehr für Mastery"}</div>
           <div class="m">${x.items.length ? linkify(x.items.join(", ")) : escapeHtml(x.r.rw.slice(0, 3).map((rw) => rwName(rw, statusMap)).join(", "))}</div></div>
         <div class="stepper"><button data-step="-1" aria-label="weniger">−</button><span>${x.count}</span><button data-step="1" aria-label="mehr">+</button></div>
@@ -886,7 +932,7 @@
     const inFoundry = foundryList().find((x) => x.id === id);
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
-    return head + level + partsHtml + buildHtml(i) + foundryBtn + market + famHtml + wiki;
+    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}</div><div class="pcol">${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {
@@ -1032,14 +1078,15 @@
     }).join("");
     const inv = inventurBanner();
     el.innerHTML = `${inv}
-      <h1 class="ptitle">Was mache ich diese Welle?</h1>
-      <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div>
-      ${worldHtml()}
+      <div class="hero"><div class="kicker">Deine nächste Welle</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
+      <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div></div>
+      <div class="plan-grid"><div class="plan-main">
       <ol class="steps">${steps.map((s) => `<li class="step"><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div>${s.body}</li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag im Tab „Teile“ ein, was du hast.</li>`}</ol>
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
         <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      <h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt öffnen, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div>`;
+      </div><aside class="plan-side">${worldHtml()}
+      <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
   }
 
   function planSearch(q) {
@@ -1316,12 +1363,14 @@
     $("#owned-view").hidden = mode !== "mine";
     $("#relic-view").hidden = mode !== "pick";
     $("#relic-farm-view").hidden = mode !== "farm";
+    $("#relic-eras").hidden = mode === "pick";
   }
 
   function render() {
     renderSource();
     if (!state.profile) return;
     $("#player").innerHTML = `${escapeHtml(state.profile.name)} <span class="mr">MR ${state.profile.mr}</span>`;
+    renderHud();
     if (state.page) return renderPage();
     if (state.view === "plan") {
       if (document.activeElement?.id !== "plan-search") { renderPlan(); const q = $("#plan-search"); if (q && state.planQuery) { q.value = state.planQuery; planSearch(state.planQuery); } }
@@ -1374,6 +1423,14 @@
       render();
     });
     $("#owned-search").addEventListener("input", (e) => { state.ownedSearch = e.target.value; renderOwned(); });
+    $("#relic-eras").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-era]");
+      if (!b) return;
+      state.relicEra = b.dataset.era;
+      render();
+    });
+    $("#owned-need").addEventListener("click", (e) => { state.ownedNeed = !state.ownedNeed; e.currentTarget.classList.toggle("on", state.ownedNeed); renderOwned(); });
+    $("#owned-sort").addEventListener("change", (e) => { state.ownedSort = e.target.value; renderOwned(); });
     $("#owned-filter").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-of]");
       if (!b) return;
