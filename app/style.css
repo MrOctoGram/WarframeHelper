@@ -490,3 +490,17 @@ a.item:hover, .relic-own:hover, .relic-row:hover { border-color: rgba(217,180,10
 .bpline b { min-width: 16px; text-align: center; color: var(--text, #eee); }
 .bpline .m { margin-left: 2px; }
 .bpline span { white-space: nowrap; }
+
+/* Bauteil-Rezepte: was zum Bauen fehlt */
+.craft { flex-basis: 100%; margin-top: 6px; padding: 8px 10px; border-left: 2px solid var(--gold-dim); background: rgba(255,255,255,0.02); border-radius: 0 8px 8px 0; }
+.craft .reslist, .craft .resrow { margin: 0; }
+.resrow.small { padding: 6px 8px; font-size: 13px; }
+.resrow.small .resstep button, .resrow.small .resstep input { height: 26px; }
+.resrow.small .resstep input { width: 60px; font-size: 14px; }
+.okc { color: var(--ok, #5fd3a0); }
+.pinfo .craft { margin-right: -96px; }
+.cres { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 6px; }
+.cres li { font-size: 13px; line-height: 1.35; }
+.cres li.ok b { color: var(--ok); font-weight: 500; }
+.cres li.miss b { color: var(--text); }
+@media (min-width: 900px) { .pinfo .craft { margin-right: 0; } }
