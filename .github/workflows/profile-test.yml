@@ -1,0 +1,13 @@
+name: Profil-Abruf testen
+on:
+  push:
+    branches: [actions-profile-test]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Erreichbarkeit von api.warframe.com pruefen (Dummy-ID)
+        run: |
+          code=$(curl -s -o out.txt -w '%{http_code}' -A "Mozilla/5.0" "https://api.warframe.com/cdn/getProfileViewingData.php?playerId=000000000000000000000000")
+          echo "HTTP $code, $(wc -c < out.txt) Bytes"
+          head -c 200 out.txt; echo
