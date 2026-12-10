@@ -13,6 +13,7 @@
   const OWNED_KEY = "wfh.ownedRelics.v1";
   const PARTS_URL = "https://raw.githubusercontent.com/MrOctoGram/WarframeHelper/data/owned-parts.json";
   const PARTS_KEY = "wfh.ownedParts.v1";
+  const INV_DAYS = 7; // Inventur-Erinnerung: alle 7 Tage
   const MT_KEY = "wfh.wikiMT.v1"; // maschinelle Notfall-Übersetzungen (nur PC), nach Text-Prüfsumme
   const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
   const PAGE_SIZE = 60;
@@ -28,8 +29,10 @@
     sort: "value",
     shown: PAGE_SIZE,
     farm: null, // Farm-Hinweise pro Item, wird nachgeladen
-    open: new Set(), // aufgeklappte Items
-    view: "mastery",
+    view: "plan",
+    page: null, // Detailseite: { kind: "i"|"p"|"r", arg }
+    relicMode: "mine",
+    scroll: {}, // Scroll-Position je Bereich, damit "Zurück" an die alte Stelle springt
     relics: null,
     relicQuery: "",
     owned: { counts: {}, updatedAt: "" }, // Relikt-Bestand, von Hand gepflegt
@@ -42,7 +45,6 @@
     partsSearch: "",
     partsGroup: "Alle",
     partsSort: "close",
-    partsOpen: new Set(),
     glossary: null, // offizielle deutsche Begriffe (englisch -> deutsch)
     wikiDe: null, // einmalig übersetzte Wiki-Abschnitte
   };
@@ -160,9 +162,9 @@
     }
     if (p.source === "live") {
       const sync = p.sync?.status === "error" ? ` · Handy-Stand nicht gesichert: ${escapeHtml(p.sync.message)}` : "";
-      el.innerHTML = `<span class="dot live"></span>Live über die Erweiterung, ${fmtTime(p.fetchedAt)}${sync}`;
+      el.innerHTML = `<span class="dot live"></span>Live, ${fmtTime(p.fetchedAt)}${sync}`;
     } else if (p.source === "snapshot") {
-      el.innerHTML = `<span class="dot snap"></span>Letzter Stand vom PC: ${fmtTime(p.fetchedAt)}`;
+      el.innerHTML = `<span class="dot snap"></span>Stand vom PC: ${fmtTime(p.fetchedAt)}`;
     } else if (!p.error) {
       el.innerHTML = `<span class="dot snap"></span>Gespeicherter Stand vom ${fmtTime(p.fetchedAt)}, lade aktuellen …`;
     } else {
@@ -179,17 +181,13 @@
     const done = all.filter((i) => i.status === "done").length;
     const progress = all.filter((i) => i.status === "progress").length;
     const missing = all.filter((i) => i.status === "missing").length;
-    const earned = all.reduce((s, i) => s + i.earned, 0);
     const open = all.reduce((s, i) => s + i.open, 0);
-    const mr = state.profile.mr;
     const pct = Math.round((done / all.length) * 100);
     $("#stats").innerHTML = `
-      <div class="stat"><div class="k">Gemeistert</div><div class="v">${done}<span class="s"> / ${all.length}</span></div>
-        <div class="bar"><i style="width:${pct}%"></i></div></div>
-      <div class="stat"><div class="k">Fehlend</div><div class="v">${missing}</div><div class="s">noch nie besessen</div></div>
-      <div class="stat"><div class="k">In Arbeit</div><div class="v">${progress}</div><div class="s">besessen, nicht max.</div></div>
-      <div class="stat"><div class="k">Offene Item-Mastery</div><div class="v">${fmt(open)}</div><div class="s">${fmt(earned)} schon aus Items</div></div>`;
-    $("#player").textContent = `${state.profile.name} · MR ${mr}`;
+      <div class="stat wide"><div class="k">Gemeistert</div><div class="v">${done}<span class="s"> / ${all.length} · ${pct} %</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="stat"><div class="k">Fehlen</div><div class="v">${missing}</div></div>
+      <div class="stat"><div class="k">In Arbeit</div><div class="v">${progress}</div></div>
+      <div class="stat"><div class="k">Offen</div><div class="v">${open >= 1e6 ? (open / 1e6).toFixed(2).replace(".", ",") + " Mio." : fmt(open)}</div><div class="s">Mastery</div></div>`;
   }
 
   function renderGroups(all) {
@@ -203,6 +201,7 @@
       .join("");
   }
 
+  const partShare = (i) => { const pr = i.status === "missing" && partProgress(i); return pr && pr.need ? pr.have / pr.need : 0; };
   const matchesStatus = (i) => state.status === "all" || i.status === state.status;
 
   function renderList(all) {
@@ -217,6 +216,7 @@
     const sorters = {
       value: (a, b) => b.open - a.open || a.name.localeCompare(b.name, "de"),
       name: (a, b) => a.name.localeCompare(b.name, "de"),
+      parts: (a, b) => partShare(b) - partShare(a) || b.open - a.open,
       new: (a, b) => (b.released || "").localeCompare(a.released || "") || a.name.localeCompare(b.name, "de"),
     };
     list.sort(sorters[state.sort]);
@@ -233,51 +233,23 @@
 
   function itemHtml(i) {
     const pct = Math.round((i.rank / i.cap) * 100);
+    const pr = i.status === "missing" ? partProgress(i) : null;
+    const ready = pr && pr.need && !pr.missing.length;
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · Vault" : ""}</span>` : "",
-      i.mr > state.profile.mr ? `<span class="tag lock">ab MR ${i.mr}</span>` : i.mr ? `<span class="tag">MR ${i.mr}</span>` : "",
-      i.cap > 30 ? `<span class="tag">Rang ${i.cap}</span>` : "",
-      (() => { const pr = i.status === "missing" && partProgress(i); return pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : ""; })(),
+      i.mr > state.profile.mr ? `<span class="tag lock">ab MR ${i.mr}</span>` : "",
+      ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
     ].join("");
-    const img = i.img ? `<img loading="lazy" src="${IMG_BASE}${encodeURIComponent(i.img)}" alt="" onerror="this.style.visibility='hidden'">` : "<img alt=''>";
-    const name = i.wiki ? `<a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">${escapeHtml(i.name)}</a>` : escapeHtml(i.name);
-    const statusLine = i.status === "missing" ? "nicht im Besitz" : `Rang ${i.rank}/${i.cap}`;
-    const open = state.open.has(i.id);
-    return `<div class="item${open ? " open" : ""}" data-id="${escapeHtml(i.id)}">${img}
-      <div><div class="n">${name}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
+    const statusLine = i.status === "missing" ? "nicht im Besitz" : i.status === "done" ? "gemeistert" : `Rang ${i.rank}/${i.cap}`;
+    return `<a class="item" href="${itemHref(i.id)}">${imgHtml(i)}
+      <div><div class="n">${escapeHtml(i.name)}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
       ${i.status === "progress" ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>
-      <div class="pts"><b>${i.open ? "+" + fmt(i.open) : "✓"}</b>${i.open ? "Mastery" : ""}</div>
-      ${open ? farmHtml(i) : ""}</div>`;
+      <div class="pts"><b>${i.open ? "+" + fmt(i.open) : "✓"}</b>${i.open ? "Mastery" : ""}</div></a>`;
   }
-
-  function farmHtml(i) {
-    if (!state.farm) return `<div class="farm">Farm-Hinweise werden geladen …</div>`;
-    const f = state.farm[i.id];
-    const wiki = i.wiki ? ` <a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">Wiki öffnen</a>` : "";
-    if (i.status !== "missing") {
-      return `<div class="farm"><div class="hint">${i.status === "done" ? "Schon gemeistert." : `Du besitzt es schon. Noch ${i.cap - i.rank} Ränge leveln, z. B. in einer Überleben-Mission mit Nekros oder Ember.`}</div></div>`;
-    }
-    const market = f?.market
-      ? `<div class="market">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>`
-      : "";
-    const parts = (f?.parts || [])
-      .map((p) => {
-        const name = partDe(p);
-        const c = partCount(i.id, p);
-        if (c >= (p.count || 1)) return `<div class="part"><div class="pn">✓ ${escapeHtml(name)} <span class="muted">hast du (${c}×)</span></div></div>`;
-        const opts = p.options
-          .map((o, idx) => `<li class="${idx ? "alt" : "best"}">${escapeHtml(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`)
-          .join("");
-        return `<div class="part"><div class="pn">${HOW_ICON[p.how] || ""} ${escapeHtml(name)}${p.count > 1 ? ` ×${p.count}` : ""}</div>${p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>` : `<ul>${opts}</ul>`}</div>`;
-      })
-      .join("");
-    const relicNote = f?.parts.some((p) => p.how === "relic") ? " Relikte danach in einer Void-Riss-Mission öffnen, welche Belohnung du nimmst, zeigt der Tab „Relikte“." : "";
-    const summary = parts || market
-      ? `${parts}${market}<div class="src">Beste Option zuerst, Überleben und Verteidigung bevorzugt.${relicNote}</div>`
-      : `<div class="hint">Keine Drop-Daten in der Datenbank, siehe Wiki unten.</div>`;
-    return `<div class="farm">${summary}<div class="wiki-acq" data-wiki="${escapeHtml(i.wiki || "")}">${wikiAcqHtml(i)}</div></div>`;
-  }
+  const imgHtml = (i, cls = "") => i?.img
+    ? `<img class="${cls}" loading="lazy" src="${IMG_BASE}${encodeURIComponent(i.img)}" alt="" onerror="this.style.visibility='hidden'">`
+    : `<img class="${cls}" alt="">`;
 
   // ---------- Wiki: Abschnitt "Acquisition" live laden und auf Deutsch zeigen ----------
   // Die Texte sind einmalig übersetzt (data/wiki-de.json, offizielle Begriffe aus den Spieldaten).
@@ -356,16 +328,16 @@
   }
   function tableHtml(rows) {
     if (!rows) return "";
-    const body = rows.slice(0, 12).map((r, idx) => `<tr>${r.map((c) => `<${idx ? "td" : "th"}>${escapeHtml(glossCell(c))}</${idx ? "td" : "th"}>`).join("")}</tr>`).join("");
+    const body = rows.slice(0, 12).map((r, idx) => `<tr>${r.map((c) => `<${idx ? "td" : "th"}>${idx ? linkify(glossCell(c)) : escapeHtml(glossCell(c))}</${idx ? "td" : "th"}>`).join("")}</tr>`).join("");
     return `<div class="wtable"><table>${body}</table>${rows.length > 12 ? `<div class="muted">… ${rows.length - 12} weitere Zeilen im Wiki</div>` : ""}</div>`;
   }
   function blocksHtml(blocks, tables) {
     let html = "", list = [];
     const flush = () => { if (list.length) { html += `<ul class="wul">${list.join("")}</ul>`; list = []; } };
     for (const b of blocks) {
-      if (b.li != null) { list.push(`<li>${escapeHtml(b.li)}</li>`); continue; }
+      if (b.li != null) { list.push(`<li>${linkify(b.li)}</li>`); continue; }
       flush();
-      if (b.p != null) html += `<p>${escapeHtml(b.p)}</p>`;
+      if (b.p != null) html += `<p>${linkify(b.p)}</p>`;
       else if (b.h != null) html += `<div class="wh">${escapeHtml(b.h)}</div>`;
       else if (b.tb != null) html += tableHtml(tables[b.tb]);
     }
@@ -472,7 +444,7 @@
 
   function renderRelics() {
     const box = $("#relic-view");
-    if (!state.relics) { box.querySelector("#relic-result").innerHTML = `<div class="empty">Relikt-Daten werden geladen …</div>`; return; }
+    if (!state.relics) { $("#relic-result").innerHTML = `<div class="empty">Relikt-Daten werden geladen …</div>`; return; }
     const statusMap = itemStatusMap();
     const names = relicNames(state.relicQuery);
     const found = names.filter(Boolean);
@@ -484,18 +456,18 @@
       all.sort((a, b) => a.val.prio - b.val.prio || (a.c ?? 99) - (b.c ?? 99) || (b.d || 0) - (a.d || 0));
       const pick = all[0];
       const rows = all.map((rw, idx) => `<div class="rw ${rw.val.cls}${idx === 0 ? " pick" : ""}">
-          <div><b>${escapeHtml(rwName(rw, statusMap))}</b>${found.length > 1 ? ` <span class="tag">${escapeHtml(rw.relic)}</span>` : ""}<div class="m">${escapeHtml(rw.val.label)}</div></div>
+          <div><b>${linkify(rwName(rw, statusMap))}</b>${found.length > 1 ? ` <a class="tag" href="${relicHref(rw.relic)}">${escapeHtml(rw.relic)}</a>` : ""}<div class="m">${escapeHtml(rw.val.label)}</div></div>
           <div class="pts">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div></div>`).join("");
       const vaultInfo = found.map((n) => {
         const r = state.relics[n];
         return r.v ? `<div class="m">${escapeHtml(n)}: im Vault, droppt aktuell nicht.</div>`
-          : `<div class="m">${escapeHtml(n)} farmen: ${escapeHtml(r.best[0]?.text || "?")}${r.best[0]?.tip ? ` · Tipp: ${escapeHtml(r.best[0].tip)}` : ""}</div>`;
+          : `<div class="m"><a href="${relicHref(n)}">${escapeHtml(n)}</a> farmen: ${linkify(r.best[0]?.text || "?")}${r.best[0]?.tip ? ` · Tipp: ${linkify(r.best[0].tip)}` : ""}</div>`;
       }).join("");
-      result = `<div class="pickbox">Nimm: <b>${escapeHtml(rwName(pick, statusMap))}</b><div class="m">${escapeHtml(pick.val.label)}</div></div>
+      result = `<div class="pickbox">Nimm: <b>${linkify(rwName(pick, statusMap))}</b><div class="m">${escapeHtml(pick.val.label)}</div></div>
         <div class="rwlist">${rows}</div>${vaultInfo}
         <div class="src">Reihenfolge: letztes fehlendes Teil eines Items → fehlt dir für Mastery (seltene zuerst) → Forma → Dukaten. Abgehakte Teile aus dem Tab „Teile“ zählen als vorhanden. Plat-Preise kann die Seite ohne Erweiterung nicht abfragen.</div>`;
     }
-    box.querySelector("#relic-result").innerHTML = result;
+    $("#relic-result").innerHTML = result;
 
     // Lohnende Relikte zum Farmen: aktuelle Relikte mit Teilen, die dir für Mastery fehlen.
     const worth = Object.entries(state.relics)
@@ -508,10 +480,10 @@
       .filter((x) => x.needed.length)
       .sort((a, b) => b.score - a.score)
       .slice(0, 15);
-    box.querySelector("#relic-farm").innerHTML = worth.length
-      ? worth.map((x) => `<div class="item relic-row" data-relic="${escapeHtml(x.name)}"><div class="rname">${escapeHtml(x.name)}</div>
-          <div><div class="n">${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für: ${escapeHtml(x.items.join(", "))}</div>
-          <div class="m">${escapeHtml(x.r.best[0]?.text || "")}</div>${x.r.best[0]?.tip ? `<div class="tipline">Tipp: ${escapeHtml(x.r.best[0].tip)}</div>` : ""}</div>
+    $("#relic-farm").innerHTML = worth.length
+      ? worth.map((x) => `<div class="item relic-row" data-relic="${escapeHtml(x.name)}"><div class="rname"><a href="${relicHref(x.name)}">${escapeHtml(x.name)}</a></div>
+          <div><div class="n">${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für: ${linkify(x.items.join(", "))}</div>
+          <div class="m">${linkify(x.r.best[0]?.text || "")}</div>${x.r.best[0]?.tip ? `<div class="tipline">Tipp: ${linkify(x.r.best[0].tip)}</div>` : ""}</div>
           <div class="pts"><b>${Math.round(x.score)} %</b>Chance</div></div>`).join("")
       : `<div class="empty">Keine aktuellen Relikte mit Teilen, die dir fehlen.</div>`;
   }
@@ -577,7 +549,7 @@
     state.partsSync = "Lokal gespeichert …";
     clearTimeout(partsTimer);
     partsTimer = setTimeout(syncParts, 2000);
-    renderParts();
+    render();
   }
   async function syncParts() {
     if (!(await bridgeAvailable())) state.partsSync = "Auf diesem Gerät gespeichert. Fürs iPhone am PC mit der Erweiterung speichern.";
@@ -598,8 +570,8 @@
     const all = opts.open && p.options?.length > 1
       ? `<ul>${p.options.map((o, idx) => `<li class="${idx ? "alt" : "best"}">${escapeHtml(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : "";
     return `<div class="prow${ok ? " ok" : ""}" data-pkey="${escapeHtml(partKey(i.id, p.part))}">
-      <div class="pinfo"><div class="pn">${ok ? "✓" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</div>
-        ${ok ? "" : `<div class="m">${escapeHtml(src)}${best?.tip && !all ? ` · Tipp: ${escapeHtml(best.tip)}` : ""}</div>`}${ok ? "" : all}</div>
+      <div class="pinfo"><a class="pn" href="${partHref(i.id, p.part)}">${ok ? "✓" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
+        ${ok || !need ? "" : `<div class="m">${linkify(src, i.id)}${best?.tip && !all ? ` · Tipp: ${linkify(best.tip)}` : ""}</div>`}${ok ? "" : all}</div>
       <div class="stepper small"><button data-pstep="-1" aria-label="weniger">−</button><span>${c}</span><button data-pstep="1" aria-label="mehr">+</button></div></div>`;
   }
 
@@ -610,7 +582,7 @@
     const statusMap = itemStatusMap();
     const q = state.partsSearch.trim().toLowerCase();
     const mode = state.partsSort; // close | value | all | cleanup
-    $("#parts-groups").innerHTML = ["Alle", "Warframes", "Waffen", "Begleiter", "Sonstiges"].map((g) => `<button data-pgroup="${g}" class="${state.partsGroup === g ? "on" : ""}">${g}</button>`).join("");
+    $("#parts-groups").innerHTML = ["Alle", "Warframes", "Waffen", "Begleiter", "Sonstiges"].map((g) => `<button data-pgroup="${g}" class="chip${state.partsGroup === g ? " on" : ""}">${g}</button>`).join("");
     const inGroup = (i) => state.partsGroup === "Alle" || (state.partsGroup === "Warframes" ? i.group === "Warframes"
       : state.partsGroup === "Waffen" ? ["Primär", "Sekundär", "Nahkampf", "Modular"].includes(i.group)
       : state.partsGroup === "Begleiter" ? ["Begleiter", "Begleiterwaffen"].includes(i.group)
@@ -635,37 +607,35 @@
       $("#parts-summary").innerHTML = rows.length
         ? `<div class="pickbox">Überzählig: ${(() => { const n = rows.reduce((s2, r) => s2 + r.spare, 0); return n === 1 ? "1 Teil" : `${n} Teile`; })()}${totalD ? `, zusammen <b>${fmt(totalD)} Dukaten</b>` : ""}<div class="m">Prime-Teile am Dukaten-Kiosk im Relais in Dukaten umwandeln (für Baro Ki'Teer) oder an Spieler verkaufen. Vorher den Platin-Preis auf warframe.market prüfen: Manche Teile bringen als Platin mehr.</div></div>`
         : `<div class="m">Nichts überzählig. Trag unter „Alle Teile“ auch Teile von Items ein, die du schon hast, dann zeigt dir die App hier, was weg kann.</div>`;
-      box.innerHTML = rows.filter((r) => inGroup(r.i) && matches(r.i)).map((r) => `<div class="item cleanup">
-          <img loading="lazy" src="${IMG_BASE}${encodeURIComponent(r.i.img || "")}" alt="" onerror="this.style.visibility='hidden'">
+      box.innerHTML = rows.filter((r) => inGroup(r.i) && matches(r.i)).map((r) => `<a class="item cleanup" href="${partHref(r.i.id, r.p.part)}">${imgHtml(r.i)}
           <div><div class="n">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</div><div class="m">${escapeHtml(r.why)}</div></div>
-          <div class="pts"><b>${r.spare}×</b>${r.d ? `${r.d} Dukaten` : r.i.prime ? "" : "nicht handelbar?"}</div></div>`).join("") || (rows.length ? `<div class="empty">Kein Treffer für diesen Filter.</div>` : "");
+          <div class="pts"><b>${r.spare}×</b>${r.d ? `${r.d} Dukaten` : r.i.prime ? "" : "kein Dukatenwert"}</div></a>`).join("") || (rows.length ? `<div class="empty">Kein Treffer für diesen Filter.</div>` : "");
       return;
     }
 
     let list = state.items.filter((i) => partsOf(i).length && inGroup(i) && matches(i))
       .filter((i) => mode === "all" || statusMap[i.id].status === "missing")
       .map((i) => ({ i, st: statusMap[i.id], pr: partProgress(i) }));
-    if (mode === "close") list.sort((a, b) => (b.pr.have > 0) - (a.pr.have > 0) || (a.pr.need - a.pr.have) - (b.pr.need - b.pr.have) || b.st.open - a.st.open);
+    if (mode === "close") list.sort((a, b) => (!b.pr.missing.length) - (!a.pr.missing.length) || (b.pr.have > 0) - (a.pr.have > 0) || (a.pr.need - a.pr.have) - (b.pr.need - b.pr.have) || b.st.open - a.st.open);
     else if (mode === "value") list.sort((a, b) => b.st.open - a.st.open);
     else list.sort((a, b) => a.i.name.localeCompare(b.i.name, "de"));
 
+    const readyL = list.filter((x) => x.st.status === "missing" && !x.pr.missing.length);
     const close = list.filter((x) => x.st.status === "missing" && x.pr.have > 0 && x.pr.missing.length).sort((a, b) => a.pr.missing.length - b.pr.missing.length).slice(0, 3);
-    $("#parts-summary").innerHTML = close.length
-      ? `<div class="pickbox">Fast fertig: ${close.map((x) => `<b>${escapeHtml(x.i.name)}</b> (fehlt: ${escapeHtml(x.pr.missing.map(partDe).join(", "))})`).join(" · ")}</div>`
+    $("#parts-summary").innerHTML = readyL.length || close.length
+      ? `<div class="pickbox">${readyL.length ? `Bereit zum Bauen: ${readyL.slice(0, 4).map((x) => linkItem(x.i)).join(", ")}${readyL.length > 4 ? ` und ${readyL.length - 4} weitere` : ""}<br>` : ""}${close.length ? `Fast fertig: ${close.map((x) => `${linkItem(x.i)} <span class="muted">(fehlt: ${escapeHtml(x.pr.missing.map(partDe).join(", "))})</span>`).join(" · ")}` : ""}</div>`
       : `<div class="m">Trag mit + ein, welche Teile du schon hast (auch doppelte). Dann siehst du hier, was fast fertig ist. Gebaute Items erkennt die App selbst.</div>`;
 
     const shown = list.slice(0, state.partsShown || 40);
     box.innerHTML = shown.map(({ i, st, pr }) => {
-      const open = state.partsOpen.has(i.id);
       const done = st.status !== "missing";
-      const img = i.img ? `<img loading="lazy" src="${IMG_BASE}${encodeURIComponent(i.img)}" alt="" onerror="this.style.visibility='hidden'">` : "<img alt=''>";
-      return `<div class="item pitem${open ? " open" : ""}" data-pitem="${escapeHtml(i.id)}">${img}
-        <div><div class="n">${escapeHtml(i.name)}</div><div class="m">${done ? (st.status === "done" ? "gemeistert, Teile nur fürs Aufräumen" : "schon gebaut, Teile nur fürs Aufräumen") : `${pr.have}/${pr.need} Teile da`}</div>
+      const ready = !done && pr.need && !pr.missing.length;
+      return `<div class="item pitem${ready ? " ready" : ""}" data-pitem="${escapeHtml(i.id)}">${imgHtml(i)}
+        <div><a class="n" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a><div class="m">${done ? (st.status === "done" ? "gemeistert, Teile nur fürs Aufräumen" : "schon gebaut, Teile nur fürs Aufräumen") : ready ? "Alle Teile da: bauen!" : `${pr.have}/${pr.need} Teile da`}</div>
           ${done ? "" : `<div class="bar"><i style="width:${Math.round((pr.have / pr.need) * 100)}%"></i></div>`}</div>
         <div class="pts">${done ? "✓" : `<b>+${fmt(st.open)}</b>Mastery`}</div>
-        <div class="parts">${partsOf(i).map((p) => partRow(i, p, { open, needed: !done })).join("")}</div>
-        ${open && !done ? `<div class="farm"><div class="wiki-acq">${wikiAcqHtml(i)}</div></div>` : ""}
-        <button class="more-btn" data-popen>${open ? "Weniger" : "Alle Fundorte und Wiki-Text"}</button></div>`;
+        <div class="parts">${partsOf(i).map((p) => partRow(i, p, { needed: !done })).join("")}</div>
+        <a class="more-btn" href="${itemHref(i.id)}">Alle Fundorte, Relikte und Wiki-Text ›</a></div>`;
     }).join("") + (list.length > shown.length ? `<button class="more" id="parts-more">${list.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Items für diesen Filter.</div>`;
     const el = $("#parts-sync");
     if (el) el.textContent = state.partsSync;
@@ -682,7 +652,7 @@
     } catch {}
     const pick = [local, remote].filter((x) => x && x.counts).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
     if (pick) state.owned = pick;
-    if (state.view === "owned") renderOwned();
+    render();
   }
 
   let saveTimer = null;
@@ -694,7 +664,7 @@
     state.ownedSync = "Lokal gespeichert …";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(syncOwned, 2000);
-    renderOwned();
+    render();
   }
 
   // Speichert eine Datei über die Erweiterung auf dem Branch "data" (fürs iPhone).
@@ -770,24 +740,385 @@
             <div class="m">${x.r.v ? "Im Vault: droppt aktuell nicht." : `Farmen: ${escapeHtml(x.r.best[0]?.text || "?")}${x.r.best[0]?.tip ? ` · Tipp: ${escapeHtml(x.r.best[0].tip)}` : ""}`}</div></div>`
         : "";
       return `${head}<div class="item relic-own${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
-        <div class="rname">${escapeHtml(x.name)}${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
+        <div class="rname"><a href="${relicHref(x.name)}">${escapeHtml(x.name)}</a>${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
         <div><div class="n">${x.needed.length ? `${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für dich` : "nichts mehr für Mastery"}</div>
-          <div class="m">${escapeHtml(x.items.join(", ") || x.r.rw.slice(0, 3).map((rw) => rwName(rw, statusMap)).join(", "))}</div></div>
+          <div class="m">${x.items.length ? linkify(x.items.join(", ")) : escapeHtml(x.r.rw.slice(0, 3).map((rw) => rwName(rw, statusMap)).join(", "))}</div></div>
         <div class="stepper"><button data-step="-1" aria-label="weniger">−</button><span>${x.count}</span><button data-step="1" aria-label="mehr">+</button></div>
         ${rewards}</div>`;
     }).join("") || `<div class="empty">Keine Relikte für diesen Filter.</div>`;
     renderOwnedStatus();
   }
 
+  // ---------- Persönliches Wiki: Links, Verzeichnisse, Detailseiten ----------
+  const itemHref = (id) => `#/i/${encodeURIComponent(id)}`;
+  const partHref = (id, part) => `#/p/${encodeURIComponent(id + "|" + part)}`;
+  const relicHref = (name) => `#/r/${encodeURIComponent(name)}`;
+  const byId = () => { if (!idx.byId) { idx.byId = {}; for (const i of state.items) idx.byId[i.id] = i; } return idx.byId; };
+  const idx = { byId: null, link: null, linkRx: null, partRelics: null };
+  function resetIndexes() { idx.byId = null; idx.link = null; idx.linkRx = null; idx.partRelics = null; }
+
+  // Item-Namen (englisch und deutsch) und Relikt-Namen im Fließtext anklickbar machen.
+  // Arbeitet auf reinem Text, gibt sicheres HTML zurück.
+  const LINK_SKIP = new Set(["Fang", "Gram", "Item", "Forma", "Kunai", "Lato", "Skana"]);
+  const RELIC_RX = "(?:Lith|Meso|Neo|Axi) [A-Z]\\d{1,2}|Requiem (?:IV|III|II|I)\\b";
+  function linkIndex() {
+    if (idx.linkRx || !state.items.length) return idx.linkRx;
+    idx.link = {};
+    for (const i of state.items) for (const n of [i.name, i.de]) {
+      if (n && n.length >= 3 && !LINK_SKIP.has(n) && !idx.link[n]) idx.link[n] = i.id;
+    }
+    const names = Object.keys(idx.link).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    idx.linkRx = new RegExp(`(${RELIC_RX})|(?<![\\wÄÖÜäöüß-])(${names.join("|")})(?![\\wÄÖÜäöüß])`, "g");
+    return idx.linkRx;
+  }
+  function linkify(text, selfId) {
+    const t = String(text ?? "");
+    const rx = linkIndex();
+    if (!rx) return escapeHtml(t);
+    let out = "", last = 0;
+    rx.lastIndex = 0;
+    for (let m; (m = rx.exec(t)); ) {
+      out += escapeHtml(t.slice(last, m.index));
+      if (m[1]) out += state.relics?.[m[1]] ? `<a class="lk relic" href="${relicHref(m[1])}">${escapeHtml(m[1])}</a>` : escapeHtml(m[1]);
+      else { const id = idx.link[m[2]]; out += id === selfId ? escapeHtml(m[2]) : `<a class="lk" href="${itemHref(id)}">${escapeHtml(m[2])}</a>`; }
+      last = m.index + m[0].length;
+    }
+    return out + escapeHtml(t.slice(last));
+  }
+
+  // Welche Relikte enthalten welches Teil? "itemId|Part" -> [{ relic, c, r }]
+  function partRelics() {
+    if (idx.partRelics || !state.relics || !state.farm) return idx.partRelics || {};
+    const map = {};
+    const items = byId();
+    for (const [name, r] of Object.entries(state.relics)) for (const rw of r.rw) {
+      const it = rw.i && items[rw.i];
+      const p = it && rewardPart(rw, it);
+      if (!p) continue;
+      (map[partKey(it.id, p.part)] ||= []).push({ relic: name, c: rw.c, r: rw.r, v: r.v });
+    }
+    for (const l of Object.values(map)) l.sort((a, b) => a.v - b.v || (b.c || 0) - (a.c || 0));
+    return (idx.partRelics = map);
+  }
+  const RARITY_DE = { Common: "gewöhnlich", Uncommon: "ungewöhnlich", Rare: "selten" };
+
+  function relicChips(list) {
+    const counts = state.owned.counts;
+    return `<div class="rchips">${list.map((x) => `<a class="rchip${x.v ? " vault" : ""}${counts[x.relic] ? " has" : ""}" href="${relicHref(x.relic)}">${escapeHtml(x.relic)}<small>${x.v ? "Vault" : RARITY_DE[x.r] || ""}${counts[x.relic] ? ` · ${counts[x.relic]}× da` : ""}</small></a>`).join("")}</div>`;
+  }
+
+  function stepperHtml(key, c, kind = "p") {
+    return `<div class="stepper small" data-${kind}key="${escapeHtml(key)}"><button data-${kind}step="-1" aria-label="weniger">−</button><span>${c}</span><button data-${kind}step="1" aria-label="mehr">+</button></div>`;
+  }
+
+  // Familie: Grundversion, Prime, Wraith, Vandal, Kuva, Tenet, Prisma, Akimbo …
+  function family(i) {
+    const base = (n) => n.replace(/^(Kuva|Tenet|Prisma|Coda|Dex|Mk1-|Rakta|Sancti|Secura|Telos|Synoid|Vaykor|Ak|Twin)\s?/i, "").replace(/\s(Prime|Wraith|Vandal|Umbra|Incarnon)$/i, "").toLowerCase();
+    const b = base(i.name);
+    if (b.length < 3) return [];
+    return state.items.filter((x) => x.id !== i.id && base(x.name) === b).slice(0, 8);
+  }
+
+  function itemPage(id) {
+    const i = byId()[id];
+    if (!i) return `<div class="empty">Item nicht gefunden.</div>`;
+    const st = itemStatusMap()[id];
+    const parts = partsOf(i);
+    const pr = partProgress(i);
+    const f = state.farm?.[id];
+    const done = st.status !== "missing";
+    const ready = !done && pr && pr.need && !pr.missing.length;
+    const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? "Alle Teile da: in der Gießerei bauen" : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
+    const tags = [
+      `<span class="tag">${escapeHtml(i.group)}</span>`,
+      i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · im Vault" : ""}</span>` : "",
+      i.mr ? `<span class="tag${i.mr > state.profile.mr ? " lock" : ""}">ab MR ${i.mr}</span>` : "",
+      i.cap > 30 ? `<span class="tag">Rang ${i.cap}</span>` : "",
+      i.released ? `<span class="tag">seit ${escapeHtml(i.released.slice(0, 4))}</span>` : "",
+    ].join("");
+    const pctRank = Math.round((st.rank / i.cap) * 100);
+    const head = `<header class="phead">${imgHtml(i, "big")}
+      <div><h1>${escapeHtml(i.name)}</h1>${i.de && i.de !== i.name ? `<div class="m">Im deutschen Spiel: ${escapeHtml(i.de)}</div>` : ""}<div class="tags">${tags}</div></div></header>
+      <div class="pstat${ready ? " ready" : ""}"><div><b>${escapeHtml(statusText)}</b><div class="m">${st.open ? `+${fmt(st.open)} Mastery offen` : `${fmt(st.max)} Mastery verdient`}</div></div>
+      ${st.status === "progress" ? `<div class="bar"><i style="width:${pctRank}%"></i></div>` : ""}</div>`;
+
+    const pr2 = partRelics();
+    const partsHtml = parts.length ? `<h2>Teile</h2><div class="plist">${parts.map((p) => {
+      const c = partCount(id, p);
+      const need = done ? 0 : p.count || 1;
+      const ok = need && c >= need;
+      const rel = pr2[partKey(id, p.part)] || [];
+      const opts = ok || done ? "" : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
+        : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`;
+      return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
+          <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
+          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}</div>
+        ${stepperHtml(partKey(id, p.part), c)}</div>`;
+    }).join("")}</div>` : "";
+    const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
+    const level = st.status === "progress" ? `<div class="note">Noch ${i.cap - st.rank} Ränge leveln, z. B. in einer Überleben-Mission mit Nekros oder Ember.</div>` : "";
+    const fam = family(i);
+    const famHtml = fam.length ? `<h2>Verwandte Items</h2><div class="linkrow">${fam.map((x) => { const s = itemStatusMap()[x.id]; return `<a class="pill ${s.status}" href="${itemHref(x.id)}">${escapeHtml(x.name)}<small>${s.status === "done" ? "✓" : s.status === "progress" ? `Rang ${s.rank}` : "fehlt"}</small></a>`; }).join("")}</div>` : "";
+    const wiki = i.wiki ? `<h2>Laut Wiki</h2><div class="wiki-acq page">${wikiAcqHtml(i).replace('<div class="wt">Laut Wiki</div>', "")}</div>` : "";
+    return head + level + partsHtml + market + famHtml + wiki;
+  }
+
+  function partPage(arg) {
+    const cut = arg.lastIndexOf("|");
+    const id = arg.slice(0, cut), part = arg.slice(cut + 1);
+    const i = byId()[id];
+    const p = i && partsOf(i).find((x) => x.part === part);
+    if (!p) return `<div class="empty">Teil nicht gefunden.</div>`;
+    const st = itemStatusMap()[id];
+    const c = partCount(id, p);
+    const need = st.status === "missing" ? p.count || 1 : 0;
+    const d = ducats(i, p);
+    const rel = partRelics()[partKey(id, p.part)] || [];
+    const verdict = need ? (c >= need ? `Hast du (${c}×). ${c > need ? `${c - need}× übrig.` : ""}` : `Fehlt dir noch${need > 1 ? ` (${need}× nötig, ${c} da)` : ""}.`)
+      : c ? `Überzählig (${c}×): ${i.name} ist ${st.status === "done" ? "schon gemeistert" : "schon gebaut"}. Kann weg.` : `Brauchst du nicht mehr, ${i.name} ist ${st.status === "done" ? "gemeistert" : "gebaut"}.`;
+    return `<header class="phead">${imgHtml(i, "big")}<div><div class="m"><a href="${itemHref(id)}">${escapeHtml(i.name)}</a></div><h1>${escapeHtml(partDe(p))}</h1>
+        <div class="tags"><span class="tag">${escapeHtml(i.group)}</span>${d ? `<span class="tag prime">${d} Dukaten</span>` : ""}</div></div></header>
+      <div class="pstat${need && c < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
+      ${p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
+        : `<h2>So bekommst du es</h2><ul class="opts">${(p.options || []).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`}
+      ${rel.length ? `<h2>In diesen Relikten</h2>${relicChips(rel)}` : ""}
+      <h2>Andere Teile von ${escapeHtml(i.name)}</h2><div class="linkrow">${partsOf(i).filter((x) => x !== p).map((x) => `<a class="pill${partCount(id, x) >= (x.count || 1) ? " done" : ""}" href="${partHref(id, x.part)}">${escapeHtml(partDe(x))}<small>${partCount(id, x)}× da</small></a>`).join("")}</div>`;
+  }
+
+  function relicPage(name) {
+    const r = state.relics?.[name];
+    if (!r) return `<div class="empty">${state.relics ? "Relikt nicht gefunden." : "Lade Relikt-Daten …"}</div>`;
+    const statusMap = itemStatusMap();
+    const count = state.owned.counts[name] || 0;
+    const w = relicWorth(r, statusMap);
+    const rows = r.rw.map((rw) => {
+      const v = rewardValue(rw, statusMap);
+      const st = rw.i ? statusMap[rw.i] : null;
+      const p = st ? rewardPart(rw, st.item) : null;
+      const label = p ? `<a href="${partHref(st.item.id, p.part)}">${escapeHtml(rwName(rw, statusMap))}</a>` : st ? `<a href="${itemHref(st.item.id)}">${escapeHtml(rw.n)}</a>` : escapeHtml(rw.n);
+      return `<div class="rw ${v.cls}"><div><b>${label}</b><div class="m">${escapeHtml(v.label)}</div></div><div class="pts">${RARITY_DE[rw.r] || ""}${rw.c != null ? `<br>${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div></div>`;
+    }).join("");
+    const where = r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
+      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+    return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
+        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? `<span class="tag lock">Vault</span>` : `<span class="tag ok">droppt aktuell</span>`}</div></div></header>
+      <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
+      <h2>Belohnungen</h2><div class="rwlist">${rows}</div>${where}`;
+  }
+
+  function renderPage() {
+    const el = $("#page");
+    if (!state.page) return;
+    if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
+    const { kind, arg } = state.page;
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : "";
+    const t = el.querySelector("h1");
+    document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
+  }
+
+  // ---------- Plan: Was mache ich diese Welle? ----------
+  function nodeOf(text) {
+    // "Relikt Meso K9 (ungewöhnlich) → Paimon (Europa) – Verteidigung, Rotation A · 12,5 %" -> "Paimon (Europa) – Verteidigung"
+    const t = text.includes("→") ? text.split("→")[1] : text;
+    const m = t.trim().match(/^(.+?\)) – ([^,·]+)/);
+    return m ? `${m[1]} – ${m[2].trim()}` : null;
+  }
+
+  function planData() {
+    const statusMap = itemStatusMap();
+    const mr = state.profile.mr;
+    const missing = state.items.filter((i) => statusMap[i.id].status === "missing" && i.mr <= mr);
+    const ready = [], close = [];
+    const missions = {};
+    for (const i of missing) {
+      const pr = partProgress(i);
+      if (!pr || !pr.need) continue;
+      if (!pr.missing.length) { ready.push({ i, st: statusMap[i.id] }); continue; }
+      if (pr.have && pr.missing.length === 1) close.push({ i, st: statusMap[i.id], p: pr.missing[0] });
+      for (const p of pr.missing) {
+        if (p.how === "vaulted" || p.how === "unknown") continue;
+        const o = p.options?.[0];
+        const node = o && nodeOf(o.text);
+        if (!node) continue;
+        const m = (missions[node] ||= { node, tip: o.tip, parts: [], items: new Set(), mastery: 0 });
+        m.parts.push({ i, p, text: o.text });
+        if (!m.items.has(i.id)) { m.items.add(i.id); m.mastery += statusMap[i.id].open; }
+      }
+    }
+    ready.sort((a, b) => b.st.open - a.st.open);
+    close.sort((a, b) => (a.p.how === "vaulted") - (b.p.how === "vaulted") || b.st.open - a.st.open);
+    const topMissions = Object.values(missions).sort((a, b) => b.parts.length - a.parts.length || b.mastery - a.mastery).slice(0, 3);
+    const crack = state.relics ? Object.entries(state.owned.counts).filter(([n]) => state.relics[n])
+      .map(([name, count]) => ({ name, count, ...relicWorth(state.relics[name], statusMap) })).filter((x) => x.needed.length)
+      .sort((a, b) => b.score - a.score).slice(0, 4) : [];
+    const level = state.items.filter((i) => statusMap[i.id].status === "progress").map((i) => ({ i, st: statusMap[i.id] })).sort((a, b) => b.st.open - a.st.open);
+    let spare = 0, spareD = 0;
+    for (const i of state.items) for (const p of partsOf(i)) {
+      const c = partCount(i.id, p);
+      if (!c) continue;
+      const s = c - (statusMap[i.id].status === "missing" ? p.count || 1 : 0);
+      if (s > 0) { spare += s; spareD += (ducats(i, p) || 0) * s; }
+    }
+    return { ready, close: close.slice(0, 5), topMissions, crack, level, spare, spareD };
+  }
+
+  const linkItem = (i) => `<a href="${itemHref(i.id)}">${escapeHtml(i.name)}</a>`;
+  function renderPlan() {
+    const el = $("#plan");
+    if (!state.profile || !state.farm) { el.innerHTML = `<div class="empty">Lade deinen Stand …</div>`; return; }
+    const d = planData();
+    const statusMap = itemStatusMap();
+    const steps = [];
+    if (d.ready.length) steps.push({ t: "In der Gießerei bauen", sub: `Alle Teile sind da (Ressourcen nicht geprüft) · zusammen +${fmt(d.ready.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
+      `<div class="linkrow">${d.ready.slice(0, 8).map((x) => `<a class="pill ready" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`).join("")}${d.ready.length > 8 ? `<span class="muted">+${d.ready.length - 8} weitere</span>` : ""}</div><div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
+    if (d.crack.length) steps.push({ t: "Diese Relikte öffnen", sub: "Aus deinem Bestand, mit Teilen, die dir fehlen", body:
+      d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") });
+    if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
+      d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partDe(x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
+    if (d.topMissions.length) steps.push({ t: "Farmen", sub: "Missionen, in denen die meisten fehlenden Teile droppen", body:
+      d.topMissions.map((m) => `<div class="mission"><div class="mn">${linkify(m.node)}</div><div class="m">${m.parts.length} Teil${m.parts.length > 1 ? "e" : ""} für ${m.items.size} Item${m.items.size > 1 ? "s" : ""} · +${fmt(m.mastery)} Mastery${m.tip ? ` · Tipp: ${linkify(m.tip)}` : ""}</div>
+        <div class="linkrow small">${m.parts.slice(0, 6).map((x) => `<a class="pill" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</a>`).join("")}${m.parts.length > 6 ? `<span class="muted">+${m.parts.length - 6}</span>` : ""}</div></div>`).join("") });
+    if (d.level.length) steps.push({ t: "Leveln", sub: `${d.level.length} Item${d.level.length > 1 ? "s" : ""} noch nicht auf Maximalrang · +${fmt(d.level.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
+      `<div class="linkrow">${d.level.slice(0, 8).map((x) => `<a class="pill progress" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>Rang ${x.st.rank}/${x.i.cap}</small></a>`).join("")}</div><div class="m">Am schnellsten in Überleben oder Verteidigung mit Ember, Banshee oder Nekros.</div>` });
+    if (d.spare) steps.push({ t: "Aufräumen", sub: `${d.spare} überzählige Teile${d.spareD ? ` · ${fmt(d.spareD)} Dukaten` : ""}`, body:
+      `<a class="btn" href="#/parts?cleanup">Liste ansehen</a>` });
+
+    const meta = window.WFH_META;
+    const metaRow = (list) => list.map((x) => {
+      const it = state.items.find((i) => i.name === x.name);
+      if (!it) return "";
+      const s = statusMap[it.id];
+      const pr = s.status === "missing" ? partProgress(it) : null;
+      const badge = s.status === "done" ? "gemeistert" : s.status === "progress" ? `Rang ${s.rank}` : pr && pr.have ? `${pr.have}/${pr.need} Teile` : "fehlt";
+      return `<a class="meta" href="${itemHref(it.id)}">${imgHtml(it)}<div><div class="n">${escapeHtml(x.name)}${x.like ? ` <span class="muted">${escapeHtml(x.like)}</span>` : ""}</div><div class="m">${escapeHtml(x.why)}</div></div><span class="tag ${s.status}">${badge}</span></a>`;
+    }).join("");
+    const inv = inventurBanner();
+    el.innerHTML = `${inv}
+      <h1 class="ptitle">Was mache ich diese Welle?</h1>
+      <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div>
+      <ol class="steps">${steps.map((s) => `<li class="step"><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div>${s.body}</li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag im Tab „Teile“ ein, was du hast.</li>`}</ol>
+      ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
+        <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
+        <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
+      <h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt öffnen, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div>`;
+  }
+
+  function planSearch(q) {
+    q = q.trim().toLowerCase();
+    const box = $("#plan-hits");
+    if (!box) return;
+    if (q.length < 2) { box.innerHTML = ""; return; }
+    const items = state.items.filter((i) => i.name.toLowerCase().includes(q) || (i.de || "").toLowerCase().includes(q)).slice(0, 12)
+      .map((i) => `<a class="pill" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a>`);
+    const relics = Object.keys(state.relics || {}).filter((n) => n.toLowerCase().includes(q)).slice(0, 8)
+      .map((n) => `<a class="pill relic" href="${relicHref(n)}">${escapeHtml(n)}</a>`);
+    box.innerHTML = [...items, ...relics].join("") || `<span class="muted">Nichts gefunden.</span>`;
+  }
+
+  // ---------- Inventur: einmal pro Woche prüfen, ob die Zahlen noch stimmen ----------
+  function inventurDue() {
+    const at = state.parts.inventurAt;
+    if (!at) return { due: true, days: null };
+    const days = Math.floor((Date.now() - new Date(at)) / 86400000);
+    return { due: days >= INV_DAYS, days };
+  }
+  function inventurBanner() {
+    const { due, days } = inventurDue();
+    const last = days == null ? "Noch keine Inventur gemacht." : days === 0 ? "Letzte Inventur: heute." : `Letzte Inventur: vor ${days} Tag${days > 1 ? "en" : ""}.`;
+    if (!due) return `<div class="inv ok"><div><b>Inventur aktuell</b><div class="m">${last} Nächste in ${INV_DAYS - days} Tag${INV_DAYS - days > 1 ? "en" : ""}.</div></div><button class="mini" data-inv="ics">Erinnerung in den Kalender</button></div>`;
+    return `<div class="inv due"><div><b>Zeit für die Inventur</b><div class="m">${last} Prüf kurz, ob Relikte und Teile noch stimmen. Oder sag Claude „Inventur“, dann liest Claude sie aus dem Spiel ab.</div></div>
+      <div class="invbtns"><a class="btn" href="#/inventur">Inventur starten</a><button class="mini" data-inv="done">Stimmt alles</button><button class="mini" data-inv="ics">Wöchentlich erinnern</button></div></div>`;
+  }
+  function inventurPage() {
+    const statusMap = itemStatusMap();
+    const rows = [];
+    for (const i of state.items) for (const p of partsOf(i)) { const c = partCount(i.id, p); if (c) rows.push({ i, p, c }); }
+    rows.sort((a, b) => a.i.name.localeCompare(b.i.name, "de"));
+    const relics = Object.entries(state.owned.counts).filter(([, c]) => c).sort((a, b) => a[0].localeCompare(b[0], "de", { numeric: true }));
+    return `<h1>Inventur</h1>
+      <div class="note">So geht's im Spiel (nur anschauen, nichts verkaufen):<ol>
+        <li>Menü → Ausstattung → <b>Void-Relikte</b>: Anzahl je Relikt mit der Liste unten vergleichen. Verfeinerte Relikte zählen mit.</li>
+        <li>Menü → Ausstattung → <b>Inventar</b> → Suche „Prime“, dann „Blaupause“: Teile mit der Liste unten vergleichen.</li>
+        <li>Abweichungen hier mit +/− korrigieren, neue Teile über die Item-Seite eintragen.</li></ol></div>
+      <h2>Relikte (${relics.reduce((s, [, c]) => s + c, 0)} Stück, ${relics.length} Sorten)</h2>
+      <div class="invlist two">${relics.map(([n, c]) => `<div class="invrow"><a href="${relicHref(n)}">${escapeHtml(n)}</a>${stepperHtml(n, c, "r")}</div>`).join("")}</div>
+      <h2>Teile (${rows.reduce((s, r) => s + r.c, 0)} Stück)</h2>
+      <div class="invlist">${rows.map((r) => `<div class="invrow${statusMap[r.i.id].status !== "missing" ? " spare" : ""}"><a href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>${stepperHtml(partKey(r.i.id, r.p.part), r.c)}</div>`).join("")}</div>
+      <button class="btn wide" data-inv="done">Inventur abschließen</button>`;
+  }
+  function markInventur() {
+    state.parts.inventurAt = new Date().toISOString();
+    state.parts.updatedAt = state.parts.inventurAt;
+    localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
+    syncParts();
+  }
+  function downloadIcs() {
+    // Wöchentlicher Termin (Sonntag 18 Uhr) mit Erinnerung, funktioniert mit iPhone- und Outlook-Kalender.
+    const d = new Date();
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//WarframeHelper//DE", "BEGIN:VEVENT",
+      `UID:wfh-inventur-${ymd}@warframehelper`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+      `DTSTART;TZID=Europe/Berlin:${ymd}T180000`, `DTEND;TZID=Europe/Berlin:${ymd}T181500`, "RRULE:FREQ=WEEKLY",
+      "SUMMARY:Warframe-Inventur", `DESCRIPTION:Relikte und Teile prüfen: ${location.origin}${location.pathname}#/inventur (oder Claude „Inventur“ sagen)`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Warframe-Inventur", "TRIGGER:-PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = "warframe-inventur.ics";
+    a.click();
+  }
+
+  // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
+  const VIEWS = ["plan", "mastery", "parts", "relics"];
+  function route() {
+    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const [path, query] = h.split("?");
+    const m = path.match(/^([ipr])\/(.+)$/);
+    const prev = state.page ? "page" : state.view;
+    state.scroll[prev] = window.scrollY;
+    if (m) { state.page = { kind: m[1], arg: m[2] }; }
+    else if (path === "inventur") { state.page = { kind: "inv" }; }
+    else {
+      state.page = null;
+      state.view = VIEWS.includes(path) ? path : "plan";
+      if (state.view === "parts" && query === "cleanup") setPartsMode("cleanup");
+    }
+    for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
+    $("#page-view").hidden = !state.page;
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", !state.page && a.dataset.view === state.view));
+    if (!state.page) document.title = "WarframeHelper";
+    render();
+    window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
+  }
+  function setPartsMode(mode) {
+    state.partsSort = mode;
+    state.partsShown = 40;
+    document.querySelectorAll("#parts-filter button").forEach((x) => x.classList.toggle("on", x.dataset.pf === mode));
+  }
+  function setRelicMode(mode) {
+    state.relicMode = mode;
+    document.querySelectorAll("#relic-mode button").forEach((x) => x.classList.toggle("on", x.dataset.rm === mode));
+    $("#owned-view").hidden = mode !== "mine";
+    $("#relic-view").hidden = mode !== "pick";
+    $("#relic-farm-view").hidden = mode !== "farm";
+  }
+
   function render() {
     renderSource();
     if (!state.profile) return;
-    const all = computeAll();
-    renderStats(all);
-    renderGroups(all);
-    renderList(all);
-    if (state.view === "relics") renderRelics();
-    if (state.view === "owned") renderOwned();
+    $("#player").innerHTML = `${escapeHtml(state.profile.name)} <span class="mr">MR ${state.profile.mr}</span>`;
+    if (state.page) return renderPage();
+    if (state.view === "plan") {
+      if (document.activeElement?.id !== "plan-search") { renderPlan(); const q = $("#plan-search"); if (q && state.planQuery) { q.value = state.planQuery; planSearch(state.planQuery); } }
+      return;
+    }
+    if (state.view === "mastery") {
+      const all = computeAll();
+      renderStats(all);
+      renderGroups(all);
+      renderList(all);
+    }
+    if (state.view === "relics") { setRelicMode(state.relicMode); if (state.relicMode === "mine") renderOwned(); else renderRelics(); }
     if (state.view === "parts") renderParts();
   }
 
@@ -798,6 +1129,8 @@
   // ---------- Bedienung ----------
   function bind() {
     $("#refresh").addEventListener("click", loadProfile);
+    window.addEventListener("hashchange", route);
+    $("#back").addEventListener("click", () => (history.length > 1 ? history.back() : (location.hash = "#/plan")));
     $("#search").addEventListener("input", (e) => { state.search = e.target.value; state.shown = PAGE_SIZE; render(); });
     $("#only-unlocked").addEventListener("change", (e) => { state.onlyUnlocked = e.target.checked; state.shown = PAGE_SIZE; render(); });
     $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
@@ -817,23 +1150,12 @@
       render();
     });
     $("#list").addEventListener("click", (e) => {
-      if (e.target.id === "more") { state.shown += PAGE_SIZE; render(); return; }
-      if (e.target.closest("a, .farm")) return;
-      const card = e.target.closest(".item[data-id]");
-      if (!card) return;
-      const id = card.dataset.id;
-      state.open.has(id) ? state.open.delete(id) : state.open.add(id);
-      render();
+      if (e.target.id === "more") { state.shown += PAGE_SIZE; render(); }
     });
-    $("#tabs").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-view]");
+    $("#relic-mode").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-rm]");
       if (!b) return;
-      state.view = b.dataset.view;
-      document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-      $("#mastery-view").hidden = state.view !== "mastery";
-      $("#relic-view").hidden = state.view !== "relics";
-      $("#owned-view").hidden = state.view !== "owned";
-      $("#parts-view").hidden = state.view !== "parts";
+      setRelicMode(b.dataset.rm);
       render();
     });
     $("#owned-search").addEventListener("input", (e) => { state.ownedSearch = e.target.value; renderOwned(); });
@@ -845,6 +1167,7 @@
       renderOwned();
     });
     $("#owned-list").addEventListener("click", (e) => {
+      if (e.target.closest("a")) return;
       const row = e.target.closest("[data-owned]");
       if (!row) return;
       const name = row.dataset.owned;
@@ -858,9 +1181,7 @@
     $("#parts-filter").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-pf]");
       if (!b) return;
-      state.partsSort = b.dataset.pf;
-      state.partsShown = 40;
-      document.querySelectorAll("#parts-filter button").forEach((x) => x.classList.toggle("on", x === b));
+      setPartsMode(b.dataset.pf);
       renderParts();
     });
     $("#parts-groups").addEventListener("click", (e) => {
@@ -870,31 +1191,44 @@
       renderParts();
     });
     $("#parts-list").addEventListener("click", (e) => {
-      if (e.target.id === "parts-more") { state.partsShown = (state.partsShown || 40) + 40; renderParts(); return; }
-      const step = e.target.closest("button[data-pstep]");
-      if (step) {
-        const key = step.closest("[data-pkey]").dataset.pkey;
-        setPart(key, (state.parts.have[key] || 0) + Number(step.dataset.pstep));
+      if (e.target.id === "parts-more") { state.partsShown = (state.partsShown || 40) + 40; renderParts(); }
+    });
+    // Zähler für Teile (überall: Teile-Tab, Item-, Teil-Seite, Inventur) und Relikte (Relikt-Seite, Inventur)
+    document.addEventListener("click", (e) => {
+      const ps = e.target.closest("button[data-pstep]");
+      if (ps) {
+        const key = ps.closest("[data-pkey]").dataset.pkey;
+        setPart(key, (state.parts.have[key] || 0) + Number(ps.dataset.pstep));
         return;
       }
-      if (e.target.closest("button[data-popen]")) {
-        const id = e.target.closest("[data-pitem]").dataset.pitem;
-        state.partsOpen.has(id) ? state.partsOpen.delete(id) : state.partsOpen.add(id);
-        renderParts();
+      const rs = e.target.closest("button[data-rstep]");
+      if (rs) {
+        const name = rs.closest("[data-rkey]").dataset.rkey;
+        setCount(name, (state.owned.counts[name] || 0) + Number(rs.dataset.rstep));
+        return;
       }
-    });
-    document.addEventListener("click", (e) => {
+      const inv = e.target.closest("[data-inv]");
+      if (inv) {
+        if (inv.dataset.inv === "ics") downloadIcs();
+        else { markInventur(); if (state.page?.kind === "inv") location.hash = "#/plan"; else render(); }
+        return;
+      }
       const b = e.target.closest("button[data-mt]");
       if (!b) return;
       b.disabled = true;
       b.textContent = "übersetze … (beim ersten Mal lädt Chrome das Sprachpaket)";
       machineTranslate(b.dataset.mt).catch((err) => { b.textContent = "Übersetzen fehlgeschlagen: " + err.message; });
     });
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "plan-search") { state.planQuery = e.target.value; planSearch(e.target.value); }
+    });
     $("#relic-input").addEventListener("input", (e) => { state.relicQuery = e.target.value; renderRelics(); });
     $("#relic-farm").addEventListener("click", (e) => {
+      if (e.target.closest("a")) return;
       const row = e.target.closest("[data-relic]");
       if (!row) return;
       $("#relic-input").value = state.relicQuery = row.dataset.relic;
+      setRelicMode("pick");
       renderRelics();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -908,11 +1242,13 @@
     bind();
     const res = await fetch("data/items.json");
     state.items = (await res.json()).items;
+    resetIndexes();
+    route();
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) { state.profile = { ...JSON.parse(cached), source: "cache" }; render(); }
     fetch("data/farm.json")
       .then((r) => r.json())
-      .then((d) => { state.farm = d.farm; render(); })
+      .then((d) => { state.farm = d.farm; resetIndexes(); render(); })
       .catch(() => {});
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
@@ -922,9 +1258,9 @@
       .then((d) => {
         state.relics = d.relics;
         ducatMap = null;
+        resetIndexes();
         $("#relic-names").innerHTML = Object.keys(d.relics).sort().map((n) => `<option value="${escapeHtml(n)}">`).join("");
-        if (state.view === "relics") renderRelics();
-    if (state.view === "owned") renderOwned();
+        render();
       })
       .catch(() => {});
     loadOwned();
