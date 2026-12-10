@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WarframeHelper</title>
+  <meta name="theme-color" content="#0d1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WF Helper">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="app/icon-180.png">
+  <link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="who">
+      <div class="title">WarframeHelper</div>
+      <div id="player" class="player">Lade …</div>
+    </div>
+    <button id="refresh" class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren">↻</button>
+  </header>
+  <div id="source" class="source"></div>
+
+  <main>
+    <section class="stats" id="stats"></section>
+
+    <section class="controls">
+      <input id="search" type="search" placeholder="Item suchen …" autocomplete="off">
+      <div class="seg" id="status-filter" role="tablist">
+        <button data-status="missing" class="on">Fehlend</button>
+        <button data-status="progress">In Arbeit</button>
+        <button data-status="done">Gemeistert</button>
+        <button data-status="all">Alle</button>
+      </div>
+      <div class="chips" id="groups"></div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="only-unlocked" checked> nur ohne MR-Sperre</label>
+        <select id="sort" aria-label="Sortierung">
+          <option value="value">Meiste offene Mastery</option>
+          <option value="name">Name</option>
+          <option value="new">Neueste zuerst</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="list" class="list"></section>
+  </main>
+
+  <footer class="foot">
+    Itemdaten: <a href="https://github.com/WFCD/warframe-items" target="_blank" rel="noopener">WFCD/warframe-items</a> ·
+    Profil: offizieller Warframe-Profil-Endpunkt · Inoffizielles Fan-Tool
+  </footer>
+
+  <script src="app/app.js"></script>
+</body>
+</html>
