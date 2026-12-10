@@ -86,6 +86,7 @@ async function getProfile() {
 const SAVE_FILES = {
   "owned-relics.json": { max: 200000, message: "Relikt-Bestand aktualisiert" },
   "owned-parts.json": { max: 200000, message: "Teile-Bestand aktualisiert" },
+  "market-prices.json": { max: 300000, message: "Platin-Preise aktualisiert" },
 };
 
 async function saveData(file, content) {
