@@ -94,10 +94,27 @@ def fetch_export_plus():
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
         rd = lambda n: json.load(tar.extractfile(f"package/{n}"))
         recipes, resources, en, de = rd("ExportRecipes.json"), rd("ExportResources.json"), rd("dict.en.json"), rd("dict.de.json")
+        regions = rd("ExportRegions.json")
     by_result = {}
     for bp, rec in recipes.items():
         by_result.setdefault(rec["resultType"], rec)
-    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de}
+    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de, "regions": regions}
+
+
+def node_factions(xp):
+    """'Mot (Void)' -> 'FC_OROKIN': Gegner-Fraktion je Missionsknoten (für Element-Tipps)."""
+    out = {}
+    for r in xp["regions"].values():
+        fc = r.get("faction")
+        if not fc:
+            continue
+        node, planet = xp["en"].get(r["name"], ""), xp["en"].get(r["systemName"], "")
+        if not node or not planet:
+            continue
+        if fc == "FC_INFESTATION" and planet == "Deimos":
+            fc = "FC_INFESTATION_DEIMOS"
+        out[f"{NODE_DE.get(node, node)} ({PLANET_DE.get(planet, planet)})"] = fc
+    return out
 
 
 # Ressourcen-Fundorte, die nicht in den Drop-Tabellen stehen (Planeten-Ressourcen).
@@ -496,7 +513,7 @@ def build(out_dir):
         w = res_where(en, resources.get(uid), uid)
         if w:
             where[en] = w
-    write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']}", "farm": farm, "resWhere": where})
+    write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']}", "farm": farm, "resWhere": where, "nodeFaction": node_factions(xp)})
     write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version}", "relics": relics})
     glossary = GLOSSARY_FULL
     write(f"{out_dir}/glossary-de.json", {"source": f"@wfcd/items {version} + warframe-worldstate-data", "terms": glossary})

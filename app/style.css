@@ -504,3 +504,12 @@ a.item:hover, .relic-own:hover, .relic-row:hover { border-color: rgba(217,180,10
 .cres li.ok b { color: var(--ok); font-weight: 500; }
 .cres li.miss b { color: var(--text); }
 @media (min-width: 900px) { .pinfo .craft { margin-right: 0; } }
+
+/* Gegner und Elemente */
+.elem { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.elem b { color: var(--text); font-weight: 600; }
+.elem .el { display: inline-block; padding: 0 6px; margin-right: 3px; border-radius: 6px; border: 1px solid var(--line); color: var(--gold-2); font-size: 12px; }
+.opts .elem { display: block; }
+.zone { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.zone:first-of-type { border-top: 0; }
+.zone .zh b { color: var(--gold); }
