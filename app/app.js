@@ -517,6 +517,45 @@
     const res = (p.craft.res || []).map((r) => { const c = r.c * n, have = resCount(r.n); return { ...r, c, have, ok: have >= c }; });
     return { n, res, bc: (p.craft.bc || 0) * n, bt: p.craft.bt, missing: res.filter((r) => !r.ok) };
   }
+  // ---------- Gegner und Elemente ----------
+  // Fraktions-Schwächen (x1,5) und Resistenzen (x0,5) laut wiki.warframe.com/w/Factions, Stand Dez 2026.
+  // Tipp passend zu Toms Lieblingswaffen: Ignis Wraith (Hitze) und Amprex (Elektrizität).
+  const FACTIONS = {
+    FC_GRINEER: { n: "Grineer", weak: ["Einschlag", "Korrosion"], tip: "Amprex mit Gift-Mod → Korrosion" },
+    FC_CORPUS: { n: "Corpus", weak: ["Durchschlag", "Magnetismus"], tip: "Amprex mit Kälte-Mod → Magnetismus" },
+    FC_INFESTATION: { n: "Befallene", weak: ["Schnitt", "Hitze"], tip: "Ignis Wraith (Hitze) passt pur, Ember auch" },
+    FC_INFESTATION_DEIMOS: { n: "Befallene (Deimos)", weak: ["Explosion", "Gas"], res: ["Virus"], tip: "Ignis Wraith mit Gift-Mod → Gas" },
+    FC_OROKIN: { n: "Korrumpierte", weak: ["Durchschlag", "Virus"], res: ["Strahlung"], tip: "Kälte- und Gift-Mod → Virus" },
+    FC_MITW: { n: "Das Raunen", weak: ["Elektrizität", "Strahlung"], res: ["Virus"], tip: "Amprex (Elektrizität) passt pur" },
+    FC_SCALDRA: { n: "Scaldra", weak: ["Einschlag", "Korrosion"], res: ["Gas"], tip: "Amprex mit Gift-Mod → Korrosion" },
+    FC_TECHROT: { n: "Techrot", weak: ["Gas", "Magnetismus"], res: ["Kälte"], tip: "Ignis Wraith mit Gift-Mod → Gas" },
+    FC_SENTIENT: { n: "Sentients", weak: ["Kälte", "Strahlung"], res: ["Korrosion"], tip: "Ignis Wraith mit Elektrizitäts-Mod → Strahlung" },
+  };
+  const ZONE_FACTION = [[/Kopfgeld Cetus|Ebenen von Eidolon/, "FC_GRINEER"], [/Orbis-Tal/, "FC_CORPUS"], [/Cambion-Drift|Necralisk/, "FC_INFESTATION_DEIMOS"]];
+  const factionCache = {};
+  function factionOf(text) {
+    if (!text || !state.nodeFaction) return null;
+    if (text in factionCache) return factionCache[text];
+    let fc = null;
+    for (const [k, v] of Object.entries(state.nodeFaction || {})) if (text.includes(k)) { fc = v; break; }
+    if (!fc) for (const [rx, v] of ZONE_FACTION) if (rx.test(text)) { fc = v; break; }
+    return (factionCache[text] = fc);
+  }
+  function elemHtml(text, short = false) {
+    const f = FACTIONS[factionOf(text)];
+    if (!f) return "";
+    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map((w) => `<span class="el">${w}</span>`).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.join(", ")}` : ""}<span class="muted"> · ${escapeHtml(f.tip)}</span></div>`;
+  }
+  // Gebiet einer Ressource, um Farm-Listen zu bündeln
+  const ZONES = [[/Cambion-Drift|Necralisk|Father|Daughter/, "Cambion-Drift (Deimos)"], [/Orbis-Tal|Fortuna/, "Orbis-Tal (Venus)"], [/Ebenen von Eidolon|Cetus|Eidolon-Jagd/, "Ebenen von Eidolon (Erde)"],
+    [/Railjack/, "Railjack"], [/Zariman/, "Zariman"], [/Duviri/, "Duviri"], [/Albrecht|Netracell/, "Deimos: Albrecht-Labore"]];
+  function zoneOf(n) {
+    const w = state.resWhere?.[n] || [];
+    for (const o of w) for (const [rx, z] of ZONES) if (rx.test(o.text)) return z; // erste Fundort-Zeile zählt
+    const best = w.find((o) => /^Am besten: /.test(o.text));
+    if (best) return best.text.replace(/^Am besten: /, "");
+    return "Sonstiges";
+  }
   const resWhereHtml = (n, max = 2) => { const w = state.resWhere?.[n]; return w?.length ? w.slice(0, max).map((o) => linkify(o.text) + (o.tip ? ` <span class="muted">· mit ${escapeHtml(o.tip)}</span>` : "")).join("<br>") : `<a href="https://wiki.warframe.com/w/${encodeURIComponent(n.replace(/ /g, "_"))}" target="_blank" rel="noopener">Fundort im Wiki</a>`; };
   function craftHtml(i, p) {
     const cn = craftNeeds(i, p);
@@ -1002,7 +1041,7 @@
       const ok = need && c >= need;
       const rel = pr2[partKey(id, p.part)] || [];
       const opts = ok || done ? "" : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
-        : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`;
+        : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}${k ? "" : elemHtml(o.text, true)}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
           <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
           ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
@@ -1150,7 +1189,7 @@
     const runHtml = runs.map((run, k) => `<div class="run"><div class="runh"><b>Run ${k + 1}</b><span class="m">+${fmt(run.reduce((s2, r) => s2 + r.x.st.open, 0))} Mastery bis Maximalrang</span></div>
       <div class="loadout">${run.map((r) => `<a class="slot" href="${itemHref(r.x.i.id)}">${imgHtml(r.x.i)}<span class="sl">${r.label}</span><span class="sn">${escapeHtml(r.x.i.name)}</span><small>${r.x.st.built ? "gebaut, Rang 0" : `Rang ${r.x.st.rank}/${r.x.i.cap}`}</small></a>`).join("")}</div></div>`).join("");
     const spot = LEVEL_SPOTS[0];
-    return `${runHtml}<div class="m">Wo: <b>${escapeHtml(spot.node)} – ${escapeHtml(spot.type)}</b> (${escapeHtml(spot.why)}). Alternativ ${LEVEL_SPOTS.slice(1).map((x) => `${escapeHtml(x.node)} – ${escapeHtml(x.type)}`).join(" oder ")}. Waffen bekommen nur volle Affinität für eigene Kills, also abwechselnd damit töten.</div>
+    return `${runHtml}<div class="m">Wo: <b>${escapeHtml(spot.node)} – ${escapeHtml(spot.type)}</b> (${escapeHtml(spot.why)}). Alternativ ${LEVEL_SPOTS.slice(1).map((x) => `${escapeHtml(x.node)} – ${escapeHtml(x.type)}`).join(" oder ")}. Waffen bekommen nur volle Affinität für eigene Kills, also abwechselnd damit töten.</div>${elemHtml(spot.node)}
       ${other.length ? `<div class="m">Außerdem in Arbeit: ${other.slice(0, 6).map((x) => linkItem(x.i)).join(", ")}${other.length > 6 ? ` und ${other.length - 6} weitere` : ""}</div>` : ""}`;
   }
 
@@ -1200,7 +1239,12 @@
         return `<div class="pline">${linkItem(x.i)} <span class="muted">+${fmt(x.st.open)}</span><div class="m">${bits.join(" · ")}</div></div>`;
       });
       const farm = Object.values(farmNeed).filter((f) => resCount(f.n) < f.c).sort((a, b) => b.items.size - a.items.size || a.de.localeCompare(b.de));
-      const farmHtml = farm.length ? `<div class="pline"><b>Dafür farmen</b><div class="reslist">${farm.slice(0, 12).map((f) => `<div class="resrow small miss"><div><b>${escapeHtml(f.de)}</b> <span class="muted">${fmt(f.c)} nötig, hast ${fmt(resCount(f.n))} · ${[...f.items].slice(0, 3).map(escapeHtml).join(", ")}</span><div class="m">${resWhereHtml(f.n)}</div></div></div>`).join("")}</div>${farm.length > 12 ? `<div class="m">und ${farm.length - 12} weitere</div>` : ""}</div>` : "";
+      // Nach Gebiet bündeln: ein Ausflug, mehrere Ressourcen
+      const zones = {};
+      for (const f of farm) (zones[zoneOf(f.n)] ||= []).push(f);
+      const zoneList = Object.entries(zones).sort((a, b) => (a[0] === "Sonstiges") - (b[0] === "Sonstiges") || b[1].length - a[1].length);
+      const farmHtml = farm.length ? `<div class="pline"><b>Dafür farmen</b> <span class="muted">nach Gebiet</span>${zoneList.map(([z, list]) => `<div class="zone"><div class="zh"><b>${escapeHtml(z)}</b> <span class="muted">${list.length} Ressource${list.length > 1 ? "n" : ""}</span></div>${elemHtml(z)}
+        <div class="reslist">${list.map((f) => `<div class="resrow small miss"><div><b>${escapeHtml(f.de)}</b> <span class="muted">${fmt(f.c)} nötig, hast ${fmt(resCount(f.n))} · ${[...f.items].slice(0, 3).map(escapeHtml).join(", ")}</span><div class="m">${resWhereHtml(f.n, 1)}</div></div></div>`).join("")}</div></div>`).join("")}</div>` : "";
       steps.push({ t: "Erst die Bauteile bauen", sub: `Alle Blaupausen sind da · ${canNow ? `${canNow} Bauteil${canNow > 1 ? "e" : ""} sofort baubar (✓)` : "noch keins sofort baubar"} · danach +${fmt(comps.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
         rows.slice(0, 8).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + farmHtml + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
     }
@@ -1219,7 +1263,7 @@
     if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
       d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partDe(x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
     if (d.topMissions.length) steps.push({ t: "Farmen", sub: "Missionen, in denen die meisten fehlenden Teile droppen", body:
-      d.topMissions.map((m) => `<div class="mission"><div class="mn">${linkify(m.node)}</div><div class="m">${m.parts.length} Teil${m.parts.length > 1 ? "e" : ""} für ${m.items.size} Item${m.items.size > 1 ? "s" : ""} · +${fmt(m.mastery)} Mastery${m.tip ? ` · Tipp: ${linkify(m.tip)}` : ""}</div>
+      d.topMissions.map((m) => `<div class="mission"><div class="mn">${linkify(m.node)}</div><div class="m">${m.parts.length} Teil${m.parts.length > 1 ? "e" : ""} für ${m.items.size} Item${m.items.size > 1 ? "s" : ""} · +${fmt(m.mastery)} Mastery${m.tip ? ` · Tipp: ${linkify(m.tip)}` : ""}</div>${elemHtml(m.node)}
         <div class="linkrow small">${m.parts.slice(0, 6).map((x) => `<a class="pill" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</a>`).join("")}${m.parts.length > 6 ? `<span class="muted">+${m.parts.length - 6}</span>` : ""}</div></div>`).join("") });
     if (d.level.length) steps.push({ t: "Leveln", sub: `${d.level.length} Item${d.level.length > 1 ? "s" : ""} noch nicht auf Maximalrang · +${fmt(d.level.reduce((s, x) => s + x.st.open, 0))} Mastery`, body: levelHtml(d.level) });
     const buys = buyList().filter((x) => x.price != null && x.price <= BUY_MAX);
@@ -1731,7 +1775,7 @@
     if (cached) { state.profile = { ...JSON.parse(cached), source: "cache" }; render(); }
     fetch("data/farm.json")
       .then((r) => r.json())
-      .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; resetIndexes(); render(); })
+      .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; state.nodeFaction = d.nodeFaction || null; resetIndexes(); render(); })
       .catch(() => {});
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
