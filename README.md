@@ -10,6 +10,13 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Wiki-Texte auf Deutsch:** [`data/wiki-de.json`](data/wiki-de.json) enthält die Beschaffungs-Abschnitte aus dem Wiki, einmalig übersetzt. Jeder Eintrag hat eine Prüfsumme des englischen Texts; ändert sich das Wiki, zeigt die App einen Hinweis (am PC optional eine maschinelle Notfall-Übersetzung mit den offiziellen Begriffen).
 - **Eigener Bestand:** Relikte (`owned-relics.json`) und Bauteile (`owned-parts.json`) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
 
+## Bereiche der App
+
+- **Plan:** „Was mache ich diese Welle?“ – bauen, was komplett ist, eigene Relikte öffnen, fast fertige Items abschließen, beste Farm-Missionen, leveln, aufräumen. Dazu Meta-Tipps (von Hand gepflegt in `app/meta.js`) und eine Suche.
+- **Mastery, Teile, Relikte:** Listen mit Filtern. Relikte = eigener Bestand, Belohnung wählen, lohnende Relikte.
+- **Persönliches Wiki:** Jede Karte öffnet eine Seite für Item (`#/i/<id>`), Teil (`#/p/<id>|<Teil>`) oder Relikt (`#/r/<Name>`). Item- und Relikt-Namen im Text sind verlinkt.
+- **Inventur:** `#/inventur`, Erinnerung nach 7 Tagen im Plan, Termin als Kalenderdatei (.ics). Datum steht als `inventurAt` in `owned-parts.json`.
+
 ## Aufs iPhone
 Seite in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
 

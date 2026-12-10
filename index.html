@@ -16,24 +16,28 @@
 <body>
   <header class="top">
     <div class="who">
-      <div class="title">WarframeHelper</div>
       <div id="player" class="player">Lade …</div>
+      <div id="source" class="source"></div>
     </div>
     <button id="refresh" class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren">↻</button>
   </header>
-  <div id="source" class="source"></div>
 
-  <nav class="tabs" id="tabs">
-    <button data-view="mastery" class="on">Mastery</button>
-    <button data-view="relics">Relikte</button>
-    <button data-view="parts">Teile</button>
-    <button data-view="owned">Meine Relikte</button>
+  <nav class="tabs" id="tabs" aria-label="Bereiche">
+    <a href="#/plan" data-view="plan" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h7" /><circle cx="18" cy="17" r="3" /></svg><span>Plan</span></a>
+    <a href="#/mastery" data-view="mastery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg><span>Mastery</span></a>
+    <a href="#/parts" data-view="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg><span>Teile</span></a>
+    <a href="#/relics" data-view="relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 2 6.5 5.6 6.5 9.5S15.6 20.5 12 21.5C8.4 20.5 5.5 16 5.5 12S8 4.5 12 2.5z" /><path d="M12 7v10M9 10l3-3 3 3" /></svg><span>Relikte</span></a>
   </nav>
 
   <main>
-   <div id="mastery-view">
-    <section class="stats" id="stats"></section>
+   <!-- Plan: Was mache ich diese Welle? -->
+   <div id="plan-view" class="view">
+    <section id="plan"></section>
+   </div>
 
+   <!-- Mastery-Übersicht -->
+   <div id="mastery-view" class="view" hidden>
+    <section class="stats" id="stats"></section>
     <section class="controls">
       <input id="search" type="search" placeholder="Item suchen …" autocomplete="off">
       <div class="seg" id="status-filter" role="tablist">
@@ -44,39 +48,27 @@
       </div>
       <div class="chips" id="groups"></div>
       <div class="row">
-        <label class="check"><input type="checkbox" id="only-unlocked" checked> nur ohne MR-Sperre</label>
+        <label class="check"><input type="checkbox" id="only-unlocked" checked> MR-gesperrte ausblenden</label>
         <select id="sort" aria-label="Sortierung">
-          <option value="value">Meiste offene Mastery</option>
+          <option value="value">Meiste Mastery</option>
+          <option value="parts">Meiste Teile da</option>
           <option value="name">Name</option>
-          <option value="new">Neueste zuerst</option>
+          <option value="new">Neueste</option>
         </select>
       </div>
     </section>
-
     <section id="list" class="list"></section>
    </div>
 
-   <div id="relic-view" hidden>
-    <section class="controls">
-      <h2>Welche Belohnung nehmen?</h2>
-      <input id="relic-input" type="search" list="relic-names" placeholder="Relikt, z. B. Neo C10 (mehrere mit Komma)" autocomplete="off">
-      <datalist id="relic-names"></datalist>
-      <div class="m">Tipp: Im Spalt die Relikte deiner Gruppe mit Komma eintragen, dann siehst du, welche Belohnung du wählen solltest.</div>
-    </section>
-    <section id="relic-result"></section>
-    <h2>Diese Relikte lohnen sich zu farmen</h2>
-    <div class="m sub">Aktuelle (nicht gevaultete) Relikte mit Teilen, die dir für Mastery fehlen. Antippen für Details.</div>
-    <section id="relic-farm" class="list"></section>
-   </div>
-
-   <div id="parts-view" hidden>
+   <!-- Teile -->
+   <div id="parts-view" class="view" hidden>
     <section id="parts-summary"></section>
     <section class="controls">
       <input id="parts-search" type="search" placeholder="Item oder Teil suchen, z. B. Gara oder Neuroptik" autocomplete="off">
       <div class="seg" id="parts-filter">
         <button data-pf="close" class="on">Fast fertig</button>
-        <button data-pf="value">Meiste Mastery</button>
-        <button data-pf="all">Alle Teile</button>
+        <button data-pf="value">Mastery</button>
+        <button data-pf="all">Alle</button>
         <button data-pf="cleanup">Aufräumen</button>
       </div>
       <div class="chips" id="parts-groups"></div>
@@ -85,26 +77,54 @@
     <section id="parts-list" class="list"></section>
    </div>
 
-   <div id="owned-view" hidden>
-    <section id="owned-summary"></section>
-    <section class="controls">
-      <input id="owned-search" type="search" placeholder="Relikt suchen, z. B. Axi" autocomplete="off">
-      <div class="seg seg3" id="owned-filter">
-        <button data-of="current" class="on">Aktuelle + meine</button>
-        <button data-of="mine">Nur meine</button>
-        <button data-of="all">Alle (mit Vault)</button>
-      </div>
-      <div class="m" id="owned-sync"></div>
-    </section>
-    <section id="owned-list" class="list"></section>
+   <!-- Relikte: meine, Belohnung wählen, farmen -->
+   <div id="relics-view" class="view" hidden>
+    <div class="seg seg3" id="relic-mode">
+      <button data-rm="mine" class="on">Meine</button>
+      <button data-rm="pick">Belohnung wählen</button>
+      <button data-rm="farm">Farmen</button>
+    </div>
+    <div id="owned-view">
+      <section id="owned-summary"></section>
+      <section class="controls">
+        <input id="owned-search" type="search" placeholder="Relikt suchen, z. B. Axi" autocomplete="off">
+        <div class="seg seg3" id="owned-filter">
+          <button data-of="current" class="on">Aktuelle + meine</button>
+          <button data-of="mine">Nur meine</button>
+          <button data-of="all">Alle</button>
+        </div>
+        <div class="m" id="owned-sync"></div>
+      </section>
+      <section id="owned-list" class="list"></section>
+    </div>
+    <div id="relic-view" hidden>
+      <section class="controls">
+        <input id="relic-input" type="search" list="relic-names" placeholder="Relikte der Gruppe, z. B. Neo C10, Axi S21" autocomplete="off">
+        <datalist id="relic-names"></datalist>
+        <div class="m">Im Void-Riss die Relikte deiner Gruppe mit Komma eintragen, dann siehst du, welche Belohnung du nehmen solltest.</div>
+      </section>
+      <section id="relic-result"></section>
+    </div>
+    <div id="relic-farm-view" hidden>
+      <div class="m sub">Aktuelle (nicht gevaultete) Relikte mit Teilen, die dir für Mastery fehlen.</div>
+      <section id="relic-farm" class="list"></section>
+    </div>
+   </div>
+
+   <!-- Detailseite: Item, Teil oder Relikt (persönliches Wiki) -->
+   <div id="page-view" class="view" hidden>
+    <button class="back" id="back" type="button">‹ Zurück</button>
+    <article id="page"></article>
    </div>
   </main>
 
   <footer class="foot">
     Itemdaten: <a href="https://github.com/WFCD/warframe-items" target="_blank" rel="noopener">WFCD/warframe-items</a> ·
+    Texte: <a href="https://wiki.warframe.com" target="_blank" rel="noopener">wiki.warframe.com</a> ·
     Profil: offizieller Warframe-Profil-Endpunkt · Inoffizielles Fan-Tool
   </footer>
 
+  <script src="app/meta.js"></script>
   <script src="app/app.js"></script>
 </body>
 </html>
