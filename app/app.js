@@ -505,18 +505,37 @@
   const partDe = (p) => p.de || PART_DE[p.part] || p.part;
   const partCount = (id, p) => state.parts.have[partKey(id, p.part)] || 0;
   function partsOf(i) { return state.farm?.[i.id]?.parts || []; }
+  // Bauteile, die erst als Blaupause kommen und in der Schmiede gebaut werden müssen
+  // (Warframe-Teile, Necramech/Archwing, Nicht-Prime-Waffenteile). Prime-Waffenteile sind gleich fertig.
+  const canBp = (i, p) => p.part !== "Blueprint" && (i.frame || !i.prime || ["Necramechs", "Archwing"].includes(i.group));
+  const bpCount = (id, p) => Math.min(state.parts.bp?.[partKey(id, p.part)] || 0, partCount(id, p));
+  const builtCount = (id, p) => partCount(id, p) - bpCount(id, p);
+  function setBp(key, n) {
+    state.parts.bp ||= {};
+    const c = Math.max(0, Math.min(state.parts.have[key] || 0, n | 0));
+    if (c) state.parts.bp[key] = c; else delete state.parts.bp[key];
+    touchParts();
+  }
+  function bpLine(i, p) {
+    if (!canBp(i, p)) return "";
+    const c = partCount(i.id, p);
+    if (!c) return "";
+    const b = bpCount(i.id, p);
+    return `<div class="bpline" data-bkey="${escapeHtml(partKey(i.id, p.part))}"><span>Davon Blaupause</span><button data-bstep="-1" aria-label="eins gebaut" title="Eins in der Schmiede gebaut">−</button><b>${b}</b><button data-bstep="1" aria-label="eine Blaupause mehr">+</button><span class="m">${c - b} gebaut</span></div>`;
+  }
   // Fortschritt eines Items: wie viele der benötigten Teile sind schon da
   function partProgress(i) {
     const parts = partsOf(i);
     if (!parts.length) return null;
     let need = 0, have = 0;
-    const missing = [];
+    const missing = [], toBuild = [];
     for (const p of parts) {
       const c = Math.min(partCount(i.id, p), p.count || 1);
       need += p.count || 1; have += c;
       if (c < (p.count || 1)) missing.push(p);
+      else if (builtCount(i.id, p) < (p.count || 1)) toBuild.push(p);
     }
-    return { need, have, missing };
+    return { need, have, missing, toBuild };
   }
   // Belohnungsname aus Relikten -> Bauteil ("Lex Prime Barrel" -> Barrel, "Mesa Prime Neuroptics Blueprint" -> Neuroptics)
   function rewardPart(rw, item) {
@@ -554,6 +573,7 @@
   function setPart(key, count) {
     const c = Math.max(0, Math.min(99, count | 0));
     if (c) state.parts.have[key] = c; else delete state.parts.have[key];
+    if (state.parts.bp?.[key] > c) { if (c) state.parts.bp[key] = c; else delete state.parts.bp[key]; }
     state.parts.updatedAt = new Date().toISOString();
     localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
     state.partsSync = "Lokal gespeichert …";
@@ -581,7 +601,7 @@
       ? `<ul>${p.options.map((o, idx) => `<li class="${idx ? "alt" : "best"}">${escapeHtml(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : "";
     return `<div class="prow${ok ? " ok" : ""}" data-pkey="${escapeHtml(partKey(i.id, p.part))}">
       <div class="pinfo"><a class="pn" href="${partHref(i.id, p.part)}">${ok ? "✓" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
-        ${ok || !need ? "" : `<div class="m">${linkify(src, i.id)}${best?.tip && !all ? ` · Tipp: ${linkify(best.tip)}` : ""}</div>`}${ok ? "" : all}</div>
+        ${ok || !need ? "" : `<div class="m">${linkify(src, i.id)}${best?.tip && !all ? ` · Tipp: ${linkify(best.tip)}` : ""}</div>`}${ok ? "" : all}${need ? bpLine(i, p) : ""}</div>
       <div class="stepper small"><button data-pstep="-1" aria-label="weniger">−</button><span>${c}</span><button data-pstep="1" aria-label="mehr">+</button></div></div>`;
   }
 
@@ -731,7 +751,8 @@
     if (!rw) return;
     const st = rw.i ? itemStatusMap()[rw.i] : null;
     const part = st ? rewardPart(rw, st.item) : null;
-    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1; }
+    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1;
+      if (canBp(st.item, part) && / Blueprint$/.test(rw.n)) (state.parts.bp ||= {})[k] = (state.parts.bp[k] || 0) + 1; }
     const left = Math.max(0, (state.owned.counts[relic] || 0) - 1);
     state.lastGot = `Eingetragen: ${escapeHtml(part ? `${st.item.name} ${partDe(part)}` : rw.n)}${part ? "" : " (kein Bauteil, nur Relikt abgezogen)"} · ${escapeHtml(relic)} noch ${left}×`;
     if (part) touchParts();
@@ -941,7 +962,7 @@
     const f = state.farm?.[id];
     const done = st.status !== "missing";
     const ready = !done && pr && pr.need && !pr.missing.length;
-    const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? "Alle Teile da: in der Schmiede bauen" : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
+    const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · im Vault" : ""}</span>` : "",
@@ -965,7 +986,7 @@
         : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
           <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
-          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}</div>
+          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
@@ -979,6 +1000,7 @@
       : `<div class="builtrow"><button class="mini" data-built="${escapeHtml(id)}" data-v="1">Hab ich schon gebaut (Rang 0)</button><span class="m">Gebaute, nie benutzte Items fehlen im Profil.</span></div>`;
     const inFoundry = foundryList().find((x) => x.id === id);
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
+      : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, meist je 12 Std. in der Schmiede). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
     return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${market}${famHtml}${wiki}</div></div>`;
   }
@@ -1141,7 +1163,11 @@
     const fh = foundryHtml();
     if (fh) steps.push({ t: "In der Schmiede", sub: "Läuft gerade oder wartet aufs Abholen", body: fh });
     const building = new Set(foundryList().map((x) => x.id));
-    const readyAll = d.ready.filter((x) => !building.has(x.i.id)).map((x) => ({ ...x, b: buildCheck(x.i) }));
+    const readyAll0 = d.ready.filter((x) => !building.has(x.i.id)).map((x) => ({ ...x, b: buildCheck(x.i), tb: partProgress(x.i).toBuild }));
+    const comps = readyAll0.filter((x) => x.tb.length);
+    const readyAll = readyAll0.filter((x) => !x.tb.length);
+    if (comps.length) steps.push({ t: "Erst die Bauteile bauen", sub: `Alle Blaupausen sind da, die Bauteile müssen aber erst in die Schmiede (meist 12 Std.) · danach +${fmt(comps.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
+      comps.slice(0, 8).map((x) => `<div class="pline">${linkItem(x.i)} <span class="muted">+${fmt(x.st.open)}</span><div class="m">Bauen: ${x.tb.map((p) => escapeHtml(partDe(p))).join(", ")}</div></div>`).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
     if (readyAll.length) {
       const pill = (x) => `<a class="pill${x.b.resOk === false || x.b.missingItems.length ? "" : " ready"}" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`;
       const ok = readyAll.filter((x) => x.b.resOk === true && !x.b.missingItems.length);
@@ -1149,7 +1175,7 @@
       const unk = readyAll.filter((x) => x.b.resOk === null && !x.b.missingItems.length);
       const grp = (title, list, extra = "") => list.length ? `<div class="pline"><b>${title}</b>${extra}<div class="linkrow">${list.slice(0, 8).map(pill).join("")}${list.length > 8 ? `<span class="muted">+${list.length - 8} weitere</span>` : ""}</div></div>` : "";
       const lackWhy = lack.length ? `<div class="m">${lack.slice(0, 4).map((x) => `${escapeHtml(x.i.name)}: ${[...x.b.missingRes.map((r) => `${fmt(r.c - resCount(r.n))} ${escapeHtml(r.de)}`), ...x.b.missingItems.map((n) => escapeHtml(byId()[n.id]?.name || ""))].join(", ")}`).join(" · ")}</div>` : "";
-      steps.push({ t: "In der Schmiede bauen", sub: `Alle Teile sind da · zusammen +${fmt(readyAll.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
+      steps.push({ t: "In der Schmiede bauen", sub: `Alle Bauteile fertig · zusammen +${fmt(readyAll.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
         grp("Kann sofort gebaut werden", ok) + grp("Es fehlen noch Ressourcen oder Items", lack, lackWhy) + grp(resKnown() ? "Ohne Ressourcen-Angabe" : "Ressourcen noch nicht eingetragen", unk, resKnown() ? "" : ` <span class="muted">(<a href="#/parts?res">eintragen</a>)</span>`) + `<div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
     }
     if (d.crack.length) steps.push({ t: "Diese Relikte öffnen", sub: "Aus deinem Bestand, mit Teilen, die dir fehlen", body:
@@ -1307,7 +1333,8 @@
     if (!i) return;
     const b = buildNeeds(i);
     // Bauen verbraucht Teile und Ressourcen
-    for (const p of partsOf(i)) { const k = partKey(id, p.part); const c = (state.parts.have[k] || 0) - (p.count || 1); if (c > 0) state.parts.have[k] = c; else delete state.parts.have[k]; }
+    for (const p of partsOf(i)) { const k = partKey(id, p.part); const c = (state.parts.have[k] || 0) - (p.count || 1); if (c > 0) state.parts.have[k] = c; else delete state.parts.have[k];
+      if (state.parts.bp?.[k] > Math.max(c, 0)) { if (c > 0) state.parts.bp[k] = c; else delete state.parts.bp[k]; } }
     for (const r of b.res) { if (state.parts.res?.[r.n] != null) { const c = state.parts.res[r.n] - r.c; if (c > 0) state.parts.res[r.n] = c; else delete state.parts.res[r.n]; } }
     const start = new Date().toISOString();
     state.parts.foundry = [...foundryList().filter((x) => x.id !== id), { id, start, done: new Date(Date.now() + (b.bt || 0) * 1000).toISOString() }];
@@ -1604,6 +1631,8 @@
         setCount(name, (state.owned.counts[name] || 0) + Number(rs.dataset.rstep));
         return;
       }
+      const bs = e.target.closest("button[data-bstep]");
+      if (bs) { const key = bs.closest("[data-bkey]").dataset.bkey; setBp(key, (state.parts.bp?.[key] || 0) + Number(bs.dataset.bstep)); return; }
       const xs = e.target.closest("button[data-xstep]");
       if (xs) { const name = xs.closest("[data-xkey]").dataset.xkey; setRes(name, resCount(name) + Number(xs.dataset.xstep)); return; }
       const sb = e.target.closest("[data-startbuild]");
