@@ -11,6 +11,7 @@
   const CACHE_KEY = "wfh.profile.v1";
   const OWNED_URL = "https://raw.githubusercontent.com/MrOctoGram/WarframeHelper/data/owned-relics.json";
   const OWNED_KEY = "wfh.ownedRelics.v1";
+  const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
   const PAGE_SIZE = 60;
 
   const $ = (sel) => document.querySelector(sel);
@@ -456,7 +457,9 @@
         state.ownedFilter === "all" ? true : state.ownedFilter === "mine" ? counts[name] > 0 : !r.v || counts[name] > 0)
       .filter(([name]) => !q || name.toLowerCase().includes(q))
       .map(([name, r]) => ({ name, r, count: counts[name] || 0, ...relicWorth(r, statusMap) }));
-    rows.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "de", { numeric: true }));
+    // Nach Stufe gruppiert (Lith → Meso → Neo → Axi → Requiem), damit man im Spalt schnell findet.
+    const era = (n) => { const i = ERAS.indexOf(n.split(" ")[0]); return i < 0 ? 99 : i; };
+    rows.sort((a, b) => era(a.name) - era(b.name) || a.name.localeCompare(b.name, "de", { numeric: true }));
 
     // Zusammenfassung: was zuerst öffnen
     const mine = Object.entries(counts).filter(([n]) => state.relics[n]).map(([name, count]) => ({ name, count, ...relicWorth(state.relics[name], statusMap) }));
@@ -467,13 +470,17 @@
           <div class="m">${total} Relikte von ${mine.length} Sorten eingetragen. ${openFirst.length ? `Darin: ${escapeHtml(openFirst[0].items.join(", "))}` : "Die übrigen eignen sich für Dukaten oder Handel."}</div></div>`
       : `<div class="m">Noch keine Relikte eingetragen. Mit + und − zählst du deinen Bestand (aus dem Spiel: Arsenal → Relikte).</div>`;
 
-    box.innerHTML = rows.slice(0, 200).map((x) => {
+    let lastEra = "";
+    box.innerHTML = rows.slice(0, 300).map((x) => {
+      const e = x.name.split(" ")[0];
+      const head = e !== lastEra ? `<h3 class="era">${escapeHtml(e)} <span>${rows.filter((r) => r.name.startsWith(e + " ")).reduce((s2, r) => s2 + r.count, 0)} im Bestand</span></h3>` : "";
+      lastEra = e;
       const open = state.ownedOpen.has(x.name);
       const rewards = open
         ? `<div class="farm">${x.r.rw.map((rw) => { const v = rewardValue(rw, statusMap); return `<div class="rw ${v.cls}"><div><b>${escapeHtml(rw.n)}</b><div class="m">${escapeHtml(v.label)}</div></div><div class="pts">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div></div>`; }).join("")}
             <div class="m">${x.r.v ? "Im Vault: droppt aktuell nicht." : `Farmen: ${escapeHtml(x.r.best[0]?.text || "?")}${x.r.best[0]?.tip ? ` · Tipp: ${escapeHtml(x.r.best[0].tip)}` : ""}`}</div></div>`
         : "";
-      return `<div class="item relic-own${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
+      return `${head}<div class="item relic-own${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
         <div class="rname">${escapeHtml(x.name)}${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
         <div><div class="n">${x.needed.length ? `${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für dich` : "nichts mehr für Mastery"}</div>
           <div class="m">${escapeHtml(x.items.join(", ") || x.r.rw.slice(0, 3).map((rw) => rw.n).join(", "))}</div></div>
