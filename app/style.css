@@ -100,3 +100,13 @@ main { max-width: 960px; margin: 0 auto; padding: 0 12px; }
 .more { width: 100%; margin: 8px 0 0; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
 
 .foot { max-width: 960px; margin: 24px auto; padding: 0 16px 24px; font-size: 12px; color: var(--muted); }
+
+.item { cursor: pointer; }
+.item .farm { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; cursor: default; font-size: 14px; }
+.farm .part { margin-bottom: 8px; }
+.farm .pn { font-weight: 600; color: var(--gold); }
+.farm ul { margin: 2px 0 0; padding-left: 18px; }
+.farm li.alt { color: var(--muted); font-size: 13px; }
+.farm .tip { display: block; font-size: 12px; color: var(--ok); }
+.farm .market, .farm .hint { color: var(--text); margin: 4px 0; }
+.farm .src { font-size: 12px; color: var(--muted); margin-top: 6px; }

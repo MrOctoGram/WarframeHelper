@@ -21,7 +21,12 @@
     onlyUnlocked: true,
     sort: "value",
     shown: PAGE_SIZE,
+    farm: null, // Farm-Hinweise pro Item, wird nachgeladen
+    open: new Set(), // aufgeklappte Items
   };
+
+  const PART_DE = { Blueprint: "Blaupause", Chassis: "Chassis", Neuroptics: "Neuroptik", Systems: "Systeme", Item: "Item", Barrel: "Lauf", Receiver: "Gehäuse", Stock: "Schaft", Blade: "Klinge", Handle: "Griff", Hilt: "Heft", Head: "Kopf", Link: "Verbindung", Grip: "Griff", String: "Sehne", Upper_Limb: "Oberer Wurfarm", Lower_Limb: "Unterer Wurfarm", Carapace: "Panzer", Cerebrum: "Großhirn"};
+  const HOW_ICON = { relic: "◆", vaulted: "🔒", drop: "•" };
 
   // ---------- Mastery-Rechnung ----------
   // Rang aus Erfahrung: Warframes & Co. 1000 * Rang², Waffen 500 * Rang².
@@ -215,10 +220,36 @@
     const img = i.img ? `<img loading="lazy" src="${IMG_BASE}${encodeURIComponent(i.img)}" alt="" onerror="this.style.visibility='hidden'">` : "<img alt=''>";
     const name = i.wiki ? `<a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">${escapeHtml(i.name)}</a>` : escapeHtml(i.name);
     const statusLine = i.status === "missing" ? "nicht im Besitz" : `Rang ${i.rank}/${i.cap}`;
-    return `<div class="item">${img}
+    const open = state.open.has(i.id);
+    return `<div class="item${open ? " open" : ""}" data-id="${escapeHtml(i.id)}">${img}
       <div><div class="n">${name}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
       ${i.status === "progress" ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>
-      <div class="pts"><b>${i.open ? "+" + fmt(i.open) : "✓"}</b>${i.open ? "Mastery" : ""}</div></div>`;
+      <div class="pts"><b>${i.open ? "+" + fmt(i.open) : "✓"}</b>${i.open ? "Mastery" : ""}</div>
+      ${open ? farmHtml(i) : ""}</div>`;
+  }
+
+  function farmHtml(i) {
+    if (!state.farm) return `<div class="farm">Farm-Hinweise werden geladen …</div>`;
+    const f = state.farm[i.id];
+    const wiki = i.wiki ? ` <a href="${escapeHtml(i.wiki)}" target="_blank" rel="noopener">Wiki</a>` : "";
+    if (i.status !== "missing") {
+      return `<div class="farm"><div class="hint">${i.status === "done" ? "Schon gemeistert." : `Du besitzt es schon. Noch ${i.cap - i.rank} Ränge leveln, z. B. in einer Überleben-Mission mit Nekros oder Ember.`}</div></div>`;
+    }
+    if (!f) return `<div class="farm"><div class="hint">Keine Drop-Daten in der Datenbank (z. B. Clan-Dojo, Händler oder Quest).${wiki}</div></div>`;
+    const market = f.market
+      ? `<div class="market">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>`
+      : "";
+    const parts = f.parts
+      .map((p) => {
+        const name = PART_DE[p.part] || p.part;
+        const opts = p.options
+          .map((o, idx) => `<li class="${idx ? "alt" : "best"}">${escapeHtml(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`)
+          .join("");
+        return `<div class="part"><div class="pn">${HOW_ICON[p.how] || ""} ${escapeHtml(name)}${p.count > 1 ? ` ×${p.count}` : ""}</div><ul>${opts}</ul></div>`;
+      })
+      .join("");
+    const relicNote = f.parts.some((p) => p.how === "relic") ? " Relikte danach in einer Leerenspalte öffnen." : "";
+    return `<div class="farm">${parts}${market}<div class="src">Beste Option zuerst, Überleben und Verteidigung bevorzugt.${relicNote}${wiki}</div></div>`;
   }
 
   function render() {
@@ -256,7 +287,13 @@
       render();
     });
     $("#list").addEventListener("click", (e) => {
-      if (e.target.id === "more") { state.shown += PAGE_SIZE; render(); }
+      if (e.target.id === "more") { state.shown += PAGE_SIZE; render(); return; }
+      if (e.target.closest("a, .farm")) return;
+      const card = e.target.closest(".item[data-id]");
+      if (!card) return;
+      const id = card.dataset.id;
+      state.open.has(id) ? state.open.delete(id) : state.open.add(id);
+      render();
     });
     document.addEventListener("visibilitychange", () => {
       // Beim Zurückkehren zur App neu laden, wenn der Stand älter als 5 Minuten ist.
@@ -270,6 +307,10 @@
     state.items = (await res.json()).items;
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) { state.profile = { ...JSON.parse(cached), source: "cache" }; render(); }
+    fetch("data/farm.json")
+      .then((r) => r.json())
+      .then((d) => { state.farm = d.farm; if (state.open.size) render(); })
+      .catch(() => {});
     await loadProfile();
   }
 
