@@ -17,7 +17,8 @@ import urllib.request
 REGISTRY = "https://registry.npmjs.org/@wfcd/items/latest"
 ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
               "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
-EXTRA_FILES = ["Components", "Relics"]
+EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests"]
+WORLDSTATE = "https://registry.npmjs.org/warframe-worldstate-data/latest"
 
 # Nicht mehr erhältlich (Founder-Pakete): zählen nicht als "fehlend".
 UNOBTAINABLE = {"Excalibur Prime", "Lato Prime", "Skana Prime"}
@@ -39,9 +40,9 @@ TYPE_DE = {
     "Interception": "Abfangen", "Excavation": "Ausgrabung", "Exterminate": "Auslöschung",
     "Capture": "Gefangennahme", "Rescue": "Rettung", "Spy": "Spionage", "Sabotage": "Sabotage",
     "Assassination": "Attentat", "Disruption": "Störung", "Caches": "Sabotage (Caches)",
-    "Defection": "Überläufer", "Hijack": "Kaperung", "Skirmish": "Gefecht", "Volatile": "Volatile",
+    "Defection": "Seitenwechsel", "Hijack": "Entführung", "Skirmish": "Gefecht", "Volatile": "Volatile",
     "Orphix": "Orphix", "Alchemy": "Alchemie", "Mirror Defense": "Spiegel-Verteidigung",
-    "Void Flood": "Leerenflut", "Void Cascade": "Leerenkaskade", "Void Armageddon": "Leeren-Armageddon",
+    "Void Flood": "Void Flood", "Void Cascade": "Void Cascade", "Void Armageddon": "Void Armageddon",
 }
 # Frame-Tipp je Missionsart, passend zu Toms Lieblingen.
 FRAME_TIP = {
@@ -63,7 +64,24 @@ def fetch_package():
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
         for name in ITEM_FILES + EXTRA_FILES:
             data[name] = json.load(tar.extractfile(f"package/data/json/{name}.json"))
+        # Offizielle deutsche Namen aus dem Spiel (Items, Bauteile, Ressourcen, Knoten)
+        data["de"] = json.load(tar.extractfile("package/data/json/i18n/de.json"))
     return meta["version"], data
+
+
+def fetch_worldstate():
+    """Offizielle deutsche Missionstypen, Syndikate und Fraktionen (warframe-worldstate-data)."""
+    meta = json.load(urllib.request.urlopen(WORLDSTATE, timeout=60))
+    with urllib.request.urlopen(meta["dist"]["tarball"], timeout=120) as r:
+        blob = r.read()
+    out = {}
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+        names = tar.getnames()
+        for key in ("missionTypes", "syndicatesData", "factionsData"):
+            en = next(n for n in names if n.endswith(f"/data/{key}.json"))
+            de = next(n for n in names if n.endswith(f"/data/de/{key}.json"))
+            out[key] = (json.load(tar.extractfile(en)), json.load(tar.extractfile(de)))
+    return out
 
 
 # ---------- Drop-Orte verstehen ----------
@@ -94,19 +112,52 @@ def score(loc, chance):
     return s
 
 
+NODE_DE, PLANET_DE = {}, {}
+
+
+def place_de(where):
+    """'Void/Mot' -> 'Mot (Void)', 'Earth/Cetus' -> 'Cetus (Erde)', mit offiziellen deutschen Namen."""
+    if "/" not in where:
+        return NODE_DE.get(where, where)
+    planet, node = where.split("/", 1)
+    return f"{NODE_DE.get(node, node)} ({PLANET_DE.get(planet, planet)})"
+
+
 def describe(loc, chance):
     pct = f"{chance:.1f} %".replace(".", ",") if chance else ""
     rot = f", Rotation {loc['rot']}" if loc.get("rot") else ""
     if loc["kind"] == "bounty":
-        place = loc["where"].split("/")[-1].replace(" Bounty", "")
+        place = NODE_DE.get(loc["where"].split("/")[-1].replace(" Bounty", ""), loc["where"].split("/")[-1].replace(" Bounty", ""))
         return f"Kopfgeld {place} ({loc['level']}){rot} · {pct}"
     if loc["kind"] == "mission":
         t = loc.get("type") or ""
         t_de = TYPE_DE.get(t, t)
-        return f"{loc['where']}{f' ({t_de})' if t_de else ''}{rot} · {pct}"
+        return f"{place_de(loc['where'])}{f' – {t_de}' if t_de else ''}{rot} · {pct}"
     if loc["kind"] == "vendor":
-        return f"{loc['where']}"
+        return vendor_de(loc["where"])
     return loc.get("relic", "")
+
+
+GLOSSARY = {}  # wird in build() gefüllt, für Händler-/Quest-Texte
+VENDOR_RE = [
+    (re.compile(r"^(.+?), Complete (.+)$"), lambda m: f"{gloss(m[1])}, nach der Quest „{gloss(m[2])}“"),
+    (re.compile(r"^(.+?), Unlock through (.+)$"), lambda m: f"{gloss(m[1])}, freigeschaltet über {gloss(m[2])}"),
+    (re.compile(r"^(.+?) \((.+?)\), (.+)$"), lambda m: f"{gloss(m[1])} ({m[2]}), Rang „{gloss(m[3])}“"),
+    (re.compile(r"^(.+?), Rotation ([ABC/]+)$"), lambda m: f"{gloss(m[1])}, Rotation {m[2]}"),
+]
+
+
+def gloss(text):
+    """Ganze Begriffe durch offizielle deutsche Namen ersetzen (Groß-/Kleinschreibung egal)."""
+    return GLOSSARY.get(text.lower(), text)
+
+
+def vendor_de(text):
+    for rx, fn in VENDOR_RE:
+        m = rx.match(text)
+        if m:
+            return fn(m)
+    return gloss(text)
 
 
 def tip_for(loc):
@@ -178,6 +229,19 @@ def farm_for_part(comp, relic_index):
     return None
 
 
+def is_part(uid):
+    last = uid.rsplit("/", 1)[-1]
+    return "/Recipes/" in uid or "WeaponParts" in uid or re.search(r"Part|Component", last) is not None
+
+
+def part_name_from_id(uid):
+    """'.../ThanomechPartEngineItem' -> 'Engine', '.../ThanomechPartWeaponPodItem' -> 'Weapon Pod'."""
+    last = uid.rsplit("/", 1)[-1]
+    m = re.search(r"Part([A-Z]\w*?)(?:Item|Component)?$", last)
+    word = m.group(1) if m else re.sub(r"(Blueprint|Component|Item)$", "", last)
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", word)
+
+
 def describe_rarity(chance):
     if chance is None:
         return "?"
@@ -190,10 +254,28 @@ def describe_rarity(chance):
 
 def build(out_dir):
     version, data = fetch_package()
+    ws = fetch_worldstate()
+    de = data["de"]
+    # Offizielle Missionstypen ergänzen (z. B. Defection -> Seitenwechsel)
+    mt_en, mt_de = ws["missionTypes"]
+    for k, v in mt_en.items():
+        if k in mt_de and v["value"] not in TYPE_DE:
+            TYPE_DE[v["value"]] = mt_de[k]["value"]
+    for n in data["Node"]:
+        d = de.get(n["uniqueName"]) or {}
+        NODE_DE.setdefault(n.get("name"), nice(d.get("name") or n["name"]))
+        PLANET_DE.setdefault(n.get("systemName"), d.get("systemName") or n.get("systemName"))
     components = {c["uniqueName"]: c for c in data["Components"]}
     relic_index = build_relic_index(data["Relics"])
 
     items, farm = {}, {}
+    # Glossar vorab aus allen Items (für Händler- und Quest-Texte in den Farm-Hinweisen)
+    pre_items = {it["uniqueName"]: {"name": it.get("name"), "de": nice((de.get(it["uniqueName"]) or {}).get("name") or it.get("name") or "")}
+                 for f in ITEM_FILES for it in data[f] if it.get("name")}
+    pre_owner = {c["uniqueName"]: it["uniqueName"] for f in ITEM_FILES for it in data[f] for c in it.get("components") or []}
+    global GLOSSARY_FULL
+    GLOSSARY_FULL = build_glossary(data, ws, pre_owner, pre_items)
+    GLOSSARY.update({k.lower(): v for k, v in GLOSSARY_FULL.items()})
     for f in ITEM_FILES:
         for it in data[f]:
             if not it.get("masterable") or it.get("name") in UNOBTAINABLE:
@@ -204,7 +286,7 @@ def build(out_dir):
             cap = it.get("maxLevelCap") or (40 if pc == "MechSuits" else 30)
             uid = it["uniqueName"]
             items[uid] = {
-                "id": uid, "name": it["name"], "group": group, "frame": pc in FRAME_LIKE, "cap": cap,
+                "id": uid, "name": it["name"], "de": nice((de.get(uid) or {}).get("name") or it["name"]), "group": group, "frame": pc in FRAME_LIKE, "cap": cap,
                 "mr": int(it.get("masteryReq") or 0), "prime": bool(it.get("isPrime")),
                 "vaulted": bool(it.get("vaulted")), "img": it.get("imageName"),
                 "wiki": it.get("wikiaUrl"), "released": it.get("releaseDate"),
@@ -212,12 +294,20 @@ def build(out_dir):
 
             parts = []
             for c in it.get("components") or []:
-                comp = components.get(c["uniqueName"])
-                if not comp or not comp.get("name"):
-                    continue
-                info = farm_for_part(comp, relic_index)
-                if info:
-                    parts.append({"part": comp["name"], "count": c.get("itemCount", 1), **info})
+                cuid = c["uniqueName"]
+                comp = components.get(cuid) or {}
+                if not is_part(cuid):
+                    continue  # Ressourcen wie Orokin-Zelle sind keine Bauteile
+                name = comp.get("name") or part_name_from_id(cuid)
+                info = farm_for_part(comp, relic_index) if comp else None
+                if not info and name == "Blueprint" and it.get("bpCost"):
+                    info = {"how": "market", "options": [{"text": f"Markt: Blaupause für {it['bpCost']:,} Credits".replace(",", ".")}]}
+                if not info:
+                    info = {"how": "unknown", "options": []}
+                part_de = nice((de.get(cuid) or {}).get("name") or GENERAL_DE.get(name) or name)
+                if ":" in part_de:  # 'Bonewidow: Antrieb' -> 'Antrieb'
+                    part_de = part_de.split(":", 1)[1].strip()
+                parts.append({"part": name, "de": part_de, "count": c.get("itemCount", 1), **info})
             # Gesamtes Item direkt als Drop (z. B. manche Waffen und Begleiter)
             if not parts and it.get("drops") and not it.get("bpCost"):
                 info = farm_for_part(it, relic_index)
@@ -267,7 +357,92 @@ def build(out_dir):
     write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
     write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version}", "farm": farm})
     write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version}", "relics": relics})
-    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte (@wfcd/items {version})")
+    glossary = GLOSSARY_FULL
+    write(f"{out_dir}/glossary-de.json", {"source": f"@wfcd/items {version} + warframe-worldstate-data", "terms": glossary})
+    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte, {len(glossary)} Begriffe (@wfcd/items {version})")
+
+
+# Allgemeine Spielbegriffe, die nicht als Item in den Daten stehen (Begriffe wie im deutschen Client).
+GENERAL_DE = {
+    "Blueprint": "Blaupause", "Main Blueprint": "Haupt-Blaupause", "Standing": "Ansehen", "Foundry": "Gießerei",
+    "Market": "Markt", "Syndicate": "Syndikat", "Syndicates": "Syndikate", "Relay": "Relais", "Tenno Relay": "Tenno-Relais",
+    "Clan Dojo": "Clan-Dojo", "Dojo": "Dojo", "Tenno Lab": "Tenno-Labor", "Chem Lab": "Chemielabor",
+    "Energy Lab": "Energielabor", "Bio Lab": "Biolabor", "Orokin Lab": "Orokin-Labor", "Bounty": "Kopfgeld",
+    "Bounties": "Kopfgelder", "Relic": "Relikt", "Relics": "Relikte", "Void Relic": "Void-Relikt",
+    "Void Relics": "Void-Relikte", "Void Fissure": "Void-Riss", "Void Fissures": "Void-Risse", "Platinum": "Platin",
+    "Credits": "Credits", "Mastery Rank": "Meisterschaftsrang", "Incubator": "Inkubator", "Rotation": "Rotation",
+    "Quest": "Quest", "Invasion": "Invasion", "Invasions": "Invasionen", "Alert": "Alarm", "Alerts": "Alarme",
+    "Nightwave": "Nightwave", "Steel Path": "Stählerner Pfad", "The Steel Path": "Der Stählerne Pfad",
+    "Prime Vault": "Prime-Vault", "Vaulted": "Im Vault", "Isolation Vault": "Isolationsgewölbe",
+    "Isolation Vaults": "Isolationsgewölbe", "Necramech": "Necramech", "Companion": "Begleiter",
+    "Companions": "Begleiter", "Common": "Gewöhnlich", "Uncommon": "Ungewöhnlich", "Rare": "Selten",
+    "Legendary": "Legendär", "Intact": "Intakt", "Exceptional": "Außergewöhnlich", "Flawless": "Makellos",
+    "Radiant": "Strahlend", "Source": "Quelle", "Chance": "Chance", "Location": "Ort", "Mission": "Mission",
+    "Rewards": "Belohnungen", "Reward": "Belohnung", "Cost": "Kosten", "Rank": "Rang", "Item": "Gegenstand",
+    "Drop Chance": "Drop-Chance", "Expected": "Erwartet", "Enemy": "Gegner", "Node": "Knoten", "Planet": "Planet",
+    "Type": "Typ", "Tier": "Stufe", "Total": "Gesamt", "Component": "Bauteil", "Components": "Bauteile",
+    "Part": "Bauteil", "Parts": "Bauteile", "Resource": "Ressource", "Resources": "Ressourcen",
+    "Event": "Event", "Vendor": "Händler", "Offering": "Angebot", "Price": "Preis", "Requirements": "Voraussetzungen",
+    "Kuva Lich": "Kuva Lich", "Sister of Parvos": "Schwester von Parvos",
+}
+
+
+def nice(name):
+    """'ANDENKEN: SOHN' -> 'Andenken: Sohn' (manche Einträge stehen in Großbuchstaben in den Daten)."""
+    return name.title() if name.isupper() and len(name) > 4 else name
+
+
+def build_glossary(data, ws, part_owner, items):
+    de = data["de"]
+    gl = {}
+
+    def add(en, dn):
+        if en and dn and en != dn and en not in gl:
+            gl[en] = nice(dn)
+
+    for k, v in GENERAL_DE.items():
+        add(k, v)
+    for key, (en_map, de_map) in ws.items():
+        field = "value" if key == "missionTypes" else "name" if key == "syndicatesData" else "value"
+        for k, v in en_map.items():
+            add(v.get(field) or v.get("value") or v.get("name"), (de_map.get(k) or {}).get(field) or (de_map.get(k) or {}).get("value") or (de_map.get(k) or {}).get("name"))
+    for n in data["Node"]:
+        d = de.get(n["uniqueName"]) or {}
+        add(n.get("name"), d.get("name"))
+        add(n.get("systemName"), d.get("systemName"))
+        NODE_DE.setdefault(n.get("name"), nice(d.get("name") or n.get("name")))
+        PLANET_DE.setdefault(n.get("systemName"), d.get("systemName") or n.get("systemName"))
+    # Bauteil-Namen zuerst ("Stock" ist in Tabellen fast immer der Schaft, nicht Kahls Vorräte)
+    generic0 = {}
+    for c in data["Components"]:
+        dname = (de.get(c["uniqueName"]) or {}).get("name")
+        if c.get("name") and dname and ":" not in dname:
+            generic0.setdefault(c["name"], {}).setdefault(dname, 0)
+            generic0[c["name"]][dname] += 1
+    for cname, counts in generic0.items():
+        add(cname, max(counts, key=counts.get))
+    for f in ITEM_FILES + ["Resources", "Gear", "Quests"]:
+        for it in data[f]:
+            add(it.get("name"), (de.get(it.get("uniqueName")) or {}).get("name"))
+    # Bauteile: 'Gara Neuroptics' -> 'Gara Neuroptik', 'Gara Neuroptics Blueprint' -> 'Gara Neuroptik Blaupause'
+    generic = {}
+    for c in data["Components"]:
+        uid, cname = c["uniqueName"], c.get("name")
+        dname = (de.get(uid) or {}).get("name")
+        owner = items.get(part_owner.get(uid) or "")
+        if not cname or not dname:
+            continue
+        generic.setdefault(cname, {}).setdefault(dname, 0)
+        generic[cname][dname] += 1
+        if owner:
+            full_de = dname if ":" in dname else f"{owner['de']} {dname}"
+            add(f"{owner['name']} {cname}", full_de)
+            add(f"{owner['name']} {cname} Blueprint", f"{full_de} Blaupause")
+    for cname, counts in generic.items():
+        add(cname, max(counts, key=counts.get))
+    for it in items.values():
+        add(f"{it['name']} Blueprint", f"{it['de']} Blaupause")
+    return gl
 
 
 def write(path, obj):

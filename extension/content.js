@@ -18,8 +18,8 @@
       announce();
       return;
     }
-    if (msg.type === "saveRelics") {
-      chrome.runtime.sendMessage({ type: "saveRelics", content: msg.content }, (response) => {
+    if (msg.type === "saveRelics" || msg.type === "saveData") {
+      chrome.runtime.sendMessage({ type: "saveData", file: msg.file || "owned-relics.json", content: msg.content }, (response) => {
         const err = chrome.runtime.lastError;
         window.postMessage(
           { source: "wfh-ext", type: "saved", requestId: msg.requestId, ...(err ? { ok: false, error: err.message } : response) },
