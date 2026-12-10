@@ -2,6 +2,7 @@
 
   data/items.json  alle meisterbaren Items, reduziert auf die Felder der Übersicht
   data/farm.json   pro Item: Bauteile und die besten Farm-Orte, mit Vorrang für Überleben/Verteidigung
+  data/relics.json pro Relikt: Belohnungen (mit zugehörigem meisterbarem Item) und beste Farm-Orte
 
 Läuft wöchentlich per GitHub Action, damit neuer Content automatisch auftaucht.
 Aufruf: python scripts/build_items.py [ausgabe-ordner]
@@ -230,10 +231,43 @@ def build(out_dir):
             if parts or market:
                 farm[uid] = {"parts": parts, **({"market": market} if market else {})}
 
+    # Relikte: Belohnungen dem meisterbaren Item zuordnen, damit die App "brauchst du noch" erkennt.
+    part_owner = {}
+    for f in ITEM_FILES:
+        for it in data[f]:
+            if it["uniqueName"] in items:
+                for c in it.get("components") or []:
+                    part_owner[c["uniqueName"]] = it["uniqueName"]
+    names_by_len = sorted(((i["name"], uid) for uid, i in items.items()), key=lambda x: -len(x[0]))
+
+    def owner_by_name(reward_name):
+        for name, uid in names_by_len:
+            if reward_name.startswith(name + " "):
+                return uid
+        return None
+
+    relics = {}
+    for r in data["Relics"]:
+        if not r.get("name", "").endswith(" Intact"):
+            continue
+        base = r["name"][: -len(" Intact")]
+        info = relic_index.get(base, {"vaulted": True, "best": []})
+        rewards = []
+        for rw in r.get("rewards") or []:
+            uid = rw["item"]["uniqueName"]
+            comp = components.get(uid, {})
+            rewards.append({
+                "n": rw["item"]["name"], "i": part_owner.get(uid) or owner_by_name(rw["item"]["name"]), "c": rw.get("chance"),
+                "r": rw.get("rarity"), "d": comp.get("ducats"),
+            })
+        rewards.sort(key=lambda x: -(x["c"] or 0))
+        relics[base] = {"v": info["vaulted"], "best": [{"text": t, "tip": tip} for _, t, tip in info["best"][:2]], "rw": rewards}
+
     data_items = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
     write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
     write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version}", "farm": farm})
-    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos (@wfcd/items {version})")
+    write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version}", "relics": relics})
+    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte (@wfcd/items {version})")
 
 
 def write(path, obj):
