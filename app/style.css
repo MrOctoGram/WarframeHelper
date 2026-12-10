@@ -455,3 +455,30 @@ a.item:hover, .relic-own:hover, .relic-row:hover { border-color: rgba(217,180,10
   #parts-list.list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 820px) and (max-width: 1099px) { .relic-head { top: 108px; } }
+
+/* Leveln-Planer, Kaufen, Relikt-Runde (v14) */
+.run { padding: 8px 0; border-top: 1px solid var(--line); }
+.run:first-child { border-top: 0; padding-top: 2px; }
+.runh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.runh b { font-family: var(--display); color: var(--gold-2); letter-spacing: .06em; }
+.loadout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 700px) { .loadout { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.slot { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto auto; column-gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px 10px 4px 10px; background: var(--panel-2); color: var(--text); }
+.slot:hover { text-decoration: none; border-color: rgba(217,180,106,.5); }
+.slot img { grid-row: 1 / span 3; width: 36px; height: 36px; object-fit: contain; }
+.slot .sl { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.slot .sn { font-weight: 600; font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot small { font-size: 11px; color: var(--warn); }
+.item.v-buy { border-left: 3px solid var(--ok); }
+.item.v-buy .pts b { color: var(--ok); }
+.item.v-think { border-left: 3px solid var(--warn); }
+.item.v-farm { border-left: 3px solid var(--line-2); }
+.item.buy .pts small { display: block; }
+.rw { align-items: center; }
+.rw .got { flex: none; }
+.myrelic { margin: 0 0 8px; }
+.myrelic select { width: auto; min-height: 32px; padding: 4px 8px; font-size: 14px; display: inline-block; }
+.builtrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+#parts-filter { overflow-x: auto; scrollbar-width: none; }
+#parts-filter::-webkit-scrollbar { display: none; }
+#parts-filter button { min-width: max-content; padding-left: 9px; padding-right: 9px; }
