@@ -425,7 +425,9 @@ def main():
         return selftest(sys.argv[sys.argv.index("--selftest") + 1])
     smoke = sys.argv[sys.argv.index("--smoketest") + 1] if "--smoketest" in sys.argv else None
     if smoke:
-        threading.Timer(90, lambda: (open(smoke, "a").write("\nTIMEOUT"), os._exit(3))).start()
+        t = threading.Timer(90, lambda: (open(smoke, "a").write("\nTIMEOUT"), os._exit(3)))
+        t.daemon = True  # soll das Beenden nicht aufhalten
+        t.start()
     elif already_running():
         return
     if os.name == "nt":
