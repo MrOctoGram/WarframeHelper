@@ -246,7 +246,7 @@
     const ready = pr && pr.need && !pr.missing.length;
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
-      i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · Vault" : ""}</span>` : "",
+      i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
       i.mr > state.profile.mr ? `<span class="tag lock">ab MR ${i.mr}</span>` : "",
       ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
     ].join("");
@@ -646,7 +646,7 @@
       const r = await saveViaBridge("owned-parts.json", state.parts);
       state.partsSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
     }
-    for (const id of ["#parts-sync", "#mods-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
+    for (const id of ["#parts-sync", "#mods-sync", "#b-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
   }
 
   function partRow(i, p, opts = {}) {
@@ -908,6 +908,7 @@
         <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
         <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
         <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).filter((id) => modCount(id) > 0).length)} Sorten</b></a>
+        ${D().hud()}
         ${(() => { const ss = state.farm && state.relics ? sellSummary() : null; return ss?.plat ? `<a href="#/sell"><span>Verkaufen</span><b>≈ ${fmt(ss.plat)} Pl.</b></a>` : ""; })()}
         ${(() => { const x = intrinsicsInfo(); return x ? `<a href="#/fokus"><span>Intrinsics</span><b>${x.ranks} / ${x.max}</b></a>` : ""; })()}
         <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
@@ -957,7 +958,7 @@
             <div class="m">${x.r.v ? "Im Vault: droppt aktuell nicht." : `Farmen: ${escapeHtml(x.r.best[0]?.text || "?")}${x.r.best[0]?.tip ? ` · Tipp: ${escapeHtml(x.r.best[0].tip)}` : ""}`}</div></div>`
         : "";
       return `${head}<div class="item relic-own e-${e.toLowerCase()}${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
-        <div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a>${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
+        <div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a>${D().badge(D().relicVault(x.name))}</div>
         <div><div class="n">${x.needed.length ? `${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für dich` : "nichts mehr für Mastery"}</div>
           <div class="m">${x.items.length ? linkify(x.items.join(", ")) : escapeHtml(x.r.rw.slice(0, 3).map((rw) => rwName(rw, statusMap)).join(", "))}</div></div>
         <div class="stepper"><button data-step="-1" aria-label="weniger">−</button><span>${x.count}</span><button data-step="1" aria-label="mehr">+</button></div>
@@ -1112,7 +1113,7 @@
     const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
-      i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · im Vault" : ""}</span>` : "",
+      i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
       i.mr ? `<span class="tag${i.mr > state.profile.mr ? " lock" : ""}">ab MR ${i.mr}</span>` : "",
       i.cap > 30 ? `<span class="tag">Rang ${i.cap}</span>` : "",
       i.released ? `<span class="tag">seit ${escapeHtml(i.released.slice(0, 4))}</span>` : "",
@@ -1150,7 +1151,8 @@
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
       : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
-    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${market}${famHtml}${wiki}</div></div>`;
+    const buildsHtml = window.WFHBuilds ? WFHBuilds.itemSection(i) : "";
+    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {
@@ -1195,7 +1197,7 @@
     const fis = fissuresFor(era);
     const fisHtml = `<h2>Öffnen</h2>${fis.length ? `<div class="linkrow small">${fis.slice(0, 4).map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${fisLine(f)}</span>`).join("")}</div>` : `<div class="m">Gerade kein ${escapeHtml(era)}-Riss offen. Risse wechseln laufend, schau später nochmal.</div>`}`;
     return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
-        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? `<span class="tag lock">Vault</span>` : `<span class="tag ok">droppt aktuell</span>`}</div></div></header>
+        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? "" : `<span class="tag ok">droppt aktuell</span>`}${D().badge(D().relicVault(name))}</div></div></header>
       <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
       <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
@@ -1205,7 +1207,8 @@
     if (!state.page) return;
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : "";
+    $("#back").hidden = kind === "today";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1355,6 +1358,8 @@
       d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") });
     if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
       d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partDe(x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
+    const vs = D().vaultStep();
+    if (vs) steps.push(vs);
     if (d.topMissions.length) steps.push({ t: "Farmen", sub: "Missionen, in denen die meisten fehlenden Teile droppen", body:
       d.topMissions.map((m) => `<div class="mission"><div class="mn">${linkify(m.node)}</div><div class="m">${m.parts.length} Teil${m.parts.length > 1 ? "e" : ""} für ${m.items.size} Item${m.items.size > 1 ? "s" : ""} · +${fmt(m.mastery)} Mastery${m.tip ? ` · Tipp: ${linkify(m.tip)}` : ""}</div>${elemHtml(m.node)}
         <div class="linkrow small">${m.parts.slice(0, 6).map((x) => `<a class="pill" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</a>`).join("")}${m.parts.length > 6 ? `<span class="muted">+${m.parts.length - 6}</span>` : ""}</div></div>`).join("") });
@@ -1374,7 +1379,7 @@
       const badge = s.status === "done" ? "gemeistert" : s.status === "progress" ? `Rang ${s.rank}` : pr && pr.have ? `${pr.have}/${pr.need} Teile` : "fehlt";
       return `<a class="meta" href="${itemHref(it.id)}">${imgHtml(it)}<div><div class="n">${escapeHtml(x.name)}${x.like ? ` <span class="muted">${escapeHtml(x.like)}</span>` : ""}</div><div class="m">${escapeHtml(x.why)}</div></div><span class="tag ${s.status}">${badge}</span></a>`;
     }).join("");
-    const inv = inventurBanner();
+    const inv = inventurBanner() + D().strip();
     el.innerHTML = `${inv}
       <div class="hero"><div class="kicker">Deine nächste Welle</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
       <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div></div>
@@ -1478,13 +1483,13 @@
     if (c) state.parts.res[name] = c; else delete state.parts.res[name];
     touchParts();
   }
-  function touchParts() {
+  function touchParts(noRender) {
     state.parts.updatedAt = new Date().toISOString();
     localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
     state.partsSync = "Lokal gespeichert …";
     clearTimeout(partsTimer);
     partsTimer = setTimeout(syncParts, 2000);
-    render();
+    if (!noRender) render();
   }
   function resStepper(name, c) {
     return `<div class="resstep" data-xkey="${escapeHtml(name)}"><button data-xstep="-1" aria-label="weniger">−</button><input inputmode="numeric" value="${c}" data-xinput aria-label="Anzahl ${escapeHtml(name)}"><button data-xstep="1" aria-label="mehr">+</button></div>`;
@@ -1548,13 +1553,20 @@
   }
 
   // ---------- Live-Weltzustand (api.warframestat.us): Varzia, Baro, Void-Risse ----------
-  const WS_KEY = "wfh.world.v2";
+  const WS_KEY = "wfh.world.v3";
+  // Tages-/Wochen-Checkliste und Vault-Hinweis stehen in app/daily.js
+  let dailyApi = null;
+  const D = () => dailyApi ||= window.WFH_DAILY({ state, esc: escapeHtml, gloss: glossCell, fmt, render, loadWorld, touchParts, itemStatusMap, partProgress,
+    partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId });
   async function loadWorld() {
     try {
       const c = JSON.parse(localStorage.getItem(WS_KEY) || "null");
       if (c && Date.now() - c.at < 10 * 60000) { state.world = c.d; return render(); }
       const d = await (await fetch("https://api.warframestat.us/pc/?language=de", { cache: "no-store" })).json();
-      const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired) };
+      const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired),
+        sortie: d.sortie, archonHunt: d.archonHunt, steelPath: d.steelPath, dailyDeals: d.dailyDeals,
+        nightwave: d.nightwave && { expiry: d.nightwave.expiry, activeChallenges: d.nightwave.activeChallenges },
+        archimedeas: (d.archimedeas || []).map((a) => ({ type: a.typeKey || a.type, expiry: a.expiry })) };
       localStorage.setItem(WS_KEY, JSON.stringify({ at: Date.now(), d: slim }));
       state.world = slim;
     } catch { state.world = state.world || null; }
@@ -1689,7 +1701,7 @@
   function loadMods() {
     if (state.mods || state.modsLoading) return;
     state.modsLoading = true;
-    fetch("data/mods.json?v=19").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
+    fetch("data/mods.json?v=22").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
       .catch(() => { state.modsLoading = false; const el = $("#mods-list"); if (el) el.innerHTML = `<div class="empty">Mod-Daten konnten nicht geladen werden.</div>`; });
   }
   // Bestand je Mod: { Rang: Anzahl }, z. B. { "0": 2, "10": 1 } = zwei unaufgewertete und eine maximierte Kopie.
@@ -2142,17 +2154,18 @@
   }
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
-  const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "sell", "fokus"];
+  const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
-    const m = path.match(/^([ipr])\/(.+)$/);
+    const m = path.match(/^(i|p|r|b|bi)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
     if (state.modSheet) { state.modSheet = null; renderModSheet(); }
     state.scroll[prev] = window.scrollY;
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
+    else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
@@ -2164,7 +2177,7 @@
     }
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", !state.page && a.dataset.view === state.view));
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === (state.page ? state.page.kind : state.view)));
     if (!state.page) document.title = "WarframeHelper";
     render();
     window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
@@ -2202,6 +2215,7 @@
     if (state.view === "relics") { setRelicMode(state.relicMode); if (state.relicMode === "mine") renderOwned(); else renderRelics(); }
     if (state.view === "parts") renderParts();
     if (state.view === "mods") renderMods();
+    if (state.view === "builds") WFHBuilds.renderList();
     if (state.view === "sell") renderSell();
     if (state.view === "fokus") renderFocus();
   }
@@ -2441,6 +2455,9 @@
     setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
   }
+
+  // Schnittstelle für app/builds.js (Build-Sammlung)
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });
 
   init().catch((err) => renderSource(err.message));
 })();

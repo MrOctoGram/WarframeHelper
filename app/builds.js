@@ -1,0 +1,601 @@
+// WarframeHelper: Build-Sammlung.
+// Eigene Builds pro Frame/Waffe (Mods mit Rang und Polarität, Arkana, Notiz, Overframe-Link),
+// Kapazitäts-Rechnung, Hinweis auf fehlende Mods, Teil-Code/Link und Vorschläge zum Übernehmen.
+// Gespeichert in owned-parts.json unter "builds" (localStorage + Erweiterung, Branch "data").
+// Overframe wird NICHT ausgelesen, es gibt nur Links auf die Suche dort.
+window.WFHBuilds = (() => {
+  "use strict";
+  let A = null; // Schnittstelle zu app.js (state, Hilfsfunktionen)
+  const S = () => A.state;
+
+  const BASE_CAP = 30;
+  const POLS = ["", "Madurai", "Vazarin", "Naramon", "Zenurik", "Unairu", "Penjaga", "Umbra", "Universal"];
+  const POL_NAME = { "": "keine", Madurai: "Madurai (V)", Vazarin: "Vazarin (D)", Naramon: "Naramon (—)", Zenurik: "Zenurik (=)", Unairu: "Unairu (Ψ)", Penjaga: "Penjaga (Π)", Umbra: "Umbra", Universal: "Universal (Omni)" };
+  const ARC_RANK_MAX = 5;
+
+  // Slot-Aufbau je Item-Gruppe
+  function layout(item) {
+    const g = item?.group;
+    if (g === "Warframes") return { special: "aura", ex: true, n: 8, kinds: ["Warframe"], arcs: 2, arcKinds: ["Warframe"] };
+    if (g === "Primär") return { ex: true, n: 8, kinds: ["Primär"], arcs: 1, arcKinds: ["Primär"] };
+    if (g === "Sekundär") return { ex: true, n: 8, kinds: ["Sekundär"], arcs: 1, arcKinds: ["Sekundär"] };
+    if (g === "Nahkampf") return { special: "stance", ex: true, n: 8, kinds: ["Nahkampf"], arcs: 1, arcKinds: ["Nahkampf"] };
+    if (g === "Begleiter") return { n: 10, kinds: ["Begleiter"], arcs: 0 };
+    if (g === "Begleiterwaffen") return { n: 8, kinds: ["Primär", "Sekundär", "Nahkampf", "Begleiter"], arcs: 0 };
+    if (g === "Archwing") return { n: 8, kinds: ["Archwing"], arcs: 0 };
+    if (g === "Necramechs") return { n: 12, kinds: ["Necramech"], arcs: 0 };
+    if (g === "Amps") return { n: 0, kinds: [], arcs: 2, arcKinds: ["Amp", "Operator"] };
+    if (g === "Modular") return { ex: true, n: 8, kinds: ["Primär", "Sekundär", "Nahkampf"], arcs: 1, arcKinds: ["Zaw", "Kitgun"] };
+    return { n: 8, kinds: [], arcs: 0 };
+  }
+  const slotKeys = (L) => [...(L.special ? [L.special] : []), ...(L.ex ? ["ex"] : []), ...Array.from({ length: L.n }, (_, k) => String(k))];
+  const slotLabel = (k) => (k === "aura" ? "Aura" : k === "stance" ? "Haltung" : k === "ex" ? "Exilus" : `Slot ${Number(k) + 1}`);
+
+  // Vorschläge (Claudes Standard-Setups aus dem Meta-Build-Thread vom 11.12.2026)
+  const STARTERS = [
+    {
+      key: "equinox-maim", item: "Equinox", name: "Maim: einschalten und stehen",
+      note: "Maim ist ein Toggle: 50 Energie zum Start, danach Verbrauch pro Sekunde. Gegner in der Aura laden Schaden auf, beim Ausschalten entlädt er sich als Slash-Welle. Reichweite und Effizienz zählen, Stärke ist fast egal. Vor leerer Energie ausschalten, sonst keine Explosion. Ohne Primed Fluss geht auch normaler Fluss.",
+      url: "https://overframe.gg/build/268074/equinox-prime/maim/",
+      mods: { aura: "Energy Siphon", ex: "Power Drift", 0: "Primed Flow", 1: "Streamline", 2: "Primed Continuity", 3: "Stretch", 4: "Augur Reach", 5: "Vitality", 6: "Adaptation", 7: "Overextended" },
+      arcs: ["Arcane Energize", "Molt Augmented"],
+    },
+    {
+      key: "nekros-desecrate", item: "Nekros", name: "Entweihen: Beute-Farmer",
+      note: "Entweihen an lassen: kostet Energie pro Leiche und lässt Leichen ein zweites Mal Beute fallen. Ideal für Überleben. Gleichgewicht macht aus Gesundheitskugeln Energie.",
+      mods: { aura: "Energy Siphon", ex: "Power Drift", 0: "Primed Flow", 1: "Streamline", 2: "Fleeting Expertise", 3: "Stretch", 4: "Augur Reach", 5: "Vitality", 6: "Adaptation", 7: "Equilibrium" },
+      arcs: ["Arcane Energize", "Molt Augmented"],
+    },
+    {
+      key: "octavia-afk", item: "Octavia", name: "Mallet: hinstellen, unsichtbar bleiben",
+      note: "Mallet und Resonator hinstellen, mit Metronom (ducken) unsichtbar werden, die Gegner sterben am Mallet. Fähigkeiten sind billig, Arkana: Antrieb reicht für Energie.",
+      mods: { aura: "Corrosive Projection", ex: "Power Drift", 0: "Primed Continuity", 1: "Narrow Minded", 2: "Augur Reach", 3: "Stretch", 4: "Intensify", 5: "Streamline", 6: "Vitality", 7: "Adaptation" },
+      arcs: ["Arcane Energize", "Molt Augmented"],
+    },
+  ];
+
+  // ---------- Daten ----------
+  let arcanes = null, arcLoading = false;
+  function loadArcanes() {
+    if (arcanes || arcLoading) return;
+    arcLoading = true;
+    fetch("data/arcanes.json?v=21").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
+  }
+  const builds = () => (S().parts.builds ||= {});
+  const modIdx = () => {
+    if (!S().mods) return null;
+    if (modIdx.src !== S().mods) {
+      modIdx.src = S().mods;
+      modIdx.byId = {}; modIdx.byName = {};
+      const cc = {};
+      for (const m of S().mods) { modIdx.byId[m.id] = m; if (!modIdx.byName[m.n]) modIdx.byName[m.n] = m; if (m.c) cc[m.c] = (cc[m.c] || 0) + 1; }
+      modIdx.generic = new Set(Object.keys(cc).filter((c) => cc[c] >= 4));
+    }
+    return modIdx;
+  };
+  const arcById = (id) => arcanes?.find((a) => a.id === id);
+  const itemOf = (b) => A.byId()[b.item];
+  const baseName = (n) => n.replace(/ (Prime|Umbra)$/, "");
+  const frameNames = () => (frameNames.v ||= new Set(S().items.filter((i) => i.group === "Warframes").map((i) => baseName(i.name))));
+
+  function save(noRender) {
+    A.touchParts(noRender);
+    if (noRender) setTimeout(syncLine, 2600);
+  }
+  function syncLine() { const el = document.getElementById("b-sync"); if (el) el.textContent = S().partsSync || ""; }
+  function rerender() { if (S().page?.kind?.startsWith("b") || S().view === "builds" || S().page?.kind === "i") A.render(); if (pick) renderPick(); }
+  const newId = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+  function createBuild(itemId, data = {}) {
+    const id = newId();
+    const now = new Date().toISOString();
+    builds()[id] = { item: itemId, name: data.name || "Mein Build", note: data.note || "", url: data.url || "", mods: data.mods || {}, pol: data.pol || {}, arcs: data.arcs || [], cap: data.cap ?? 60, from: data.from || "", at: now, up: now };
+    save();
+    return id;
+  }
+  function update(id, fn, noRender) {
+    const b = builds()[id];
+    if (!b) return;
+    fn(b);
+    b.up = new Date().toISOString();
+    save(noRender);
+  }
+
+  // ---------- Kapazität ----------
+  function modCost(m, rank, slot, pol) {
+    if (!m) return 0;
+    const raw = Math.abs(m.dr ?? 0) + rank;
+    const match = pol && (pol === "Universal" || pol === m.p);
+    if (slot === "aura" || slot === "stance") { // Aura/Haltung geben Kapazität
+      return -(match ? raw * 2 : pol ? Math.floor(raw * 0.75) : raw);
+    }
+    if (!pol) return raw;
+    return match ? Math.ceil(raw / 2) : Math.round(raw * 1.25);
+  }
+  function calc(b) {
+    const idx = modIdx();
+    const L = layout(itemOf(b));
+    let used = 0, bonus = 0, forma = 0;
+    const rows = {};
+    for (const k of slotKeys(L)) {
+      const s = b.mods[k];
+      const m = s && idx?.byId[s.id];
+      const pol = b.pol[k] || "";
+      if (pol) forma++;
+      const c = modCost(m, s?.r ?? 0, k, pol);
+      if (c < 0) bonus -= c; else used += c;
+      rows[k] = { s, m, pol, cost: c };
+    }
+    const cap = (b.cap ?? 60) + bonus;
+    return { L, rows, used, cap, free: cap - used, forma };
+  }
+  // Polaritäten vorschlagen: Aura/Haltung immer passend, danach die teuersten Mods, bis es passt.
+  function suggestPolarity(id) {
+    update(id, (b) => {
+      const idx = modIdx();
+      const L = layout(itemOf(b));
+      for (const k of ["aura", "stance"]) { const m = b.mods[k] && idx.byId[b.mods[k].id]; if (m && !b.pol[k]) b.pol[k] = m.p; }
+      for (let guard = 0; guard < 12 && calc(b).free < 0; guard++) {
+        let best = null, gain = 0;
+        for (const k of slotKeys(L)) {
+          if (k === "aura" || k === "stance" || b.pol[k]) continue;
+          const s = b.mods[k], m = s && idx.byId[s.id];
+          if (!m || !m.p) continue;
+          const g = modCost(m, s.r, k, "") - modCost(m, s.r, k, m.p);
+          if (g > gain) { gain = g; best = [k, m.p]; }
+        }
+        if (!best) break;
+        b.pol[best[0]] = best[1];
+      }
+    });
+  }
+
+  // ---------- Fehlende Mods ----------
+  const hasInventory = () => Object.keys(S().parts.mods || {}).length > 0;
+  function missing(b) {
+    const idx = modIdx();
+    if (!idx) return { miss: [], notMax: [] };
+    const miss = [], notMax = [];
+    for (const s of Object.values(b.mods)) {
+      const m = idx.byId[s.id];
+      if (!m) continue;
+      if (!A.modCount(m.id)) miss.push(m);
+      else if (s.r >= m.max && m.max > 0 && !A.modMaxed(m.id)) notMax.push(m);
+    }
+    return { miss, notMax };
+  }
+
+  // ---------- Teil-Code ----------
+  const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+  function compact(b) {
+    const o = { v: 1, i: b.item, n: b.name, m: Object.entries(b.mods).map(([k, s]) => [k, s.id, s.r]) };
+    const p = Object.entries(b.pol).filter(([, v]) => v);
+    if (p.length) o.p = p;
+    if (b.arcs.length) o.a = b.arcs.map((a) => [a.id, a.r]);
+    if (b.note) o.o = b.note;
+    if (b.url) o.u = b.url;
+    if ((b.cap ?? 60) !== 60) o.c = b.cap;
+    return o;
+  }
+  function expand(o) {
+    if (!o || o.v !== 1 || typeof o.i !== "string") throw new Error("Unbekanntes Format");
+    const str = (x, n = 2000) => (typeof x === "string" ? x.slice(0, n) : "");
+    const mods = {}, pol = {};
+    for (const [k, id, r] of o.m || []) if (/^(aura|stance|ex|\d{1,2})$/.test(k)) mods[k] = { id: str(id, 200), r: Math.max(0, Math.min(10, r | 0)) };
+    for (const [k, v] of o.p || []) if (POLS.includes(v)) pol[k] = v;
+    const url = str(o.u, 300);
+    return { item: o.i, name: str(o.n, 80) || "Build", note: str(o.o), url: /^https:\/\//.test(url) ? url : "", mods, pol,
+      arcs: (o.a || []).slice(0, 2).map(([id, r]) => ({ id: str(id, 200), r: Math.max(0, Math.min(ARC_RANK_MAX, r | 0)) })), cap: o.c === 30 ? 30 : 60 };
+  }
+  async function encode(b) {
+    const json = new TextEncoder().encode(JSON.stringify(compact(b)));
+    if (window.CompressionStream) { try { return "WFH1." + b64u(await pipe(json, new CompressionStream("deflate-raw"))); } catch {} }
+    return "WFH0." + b64u(json);
+  }
+  async function decode(code) {
+    code = String(code).trim();
+    const m = code.match(/#\/bi\/([^\s]+)/);
+    if (m) code = decodeURIComponent(m[1]);
+    const [pre, data] = code.split(".");
+    if (!data) throw new Error("Das ist kein Build-Code.");
+    let bytes = unb64u(data);
+    if (pre === "WFH1") {
+      if (!window.DecompressionStream) throw new Error("Dieser Browser kann den Code nicht entpacken.");
+      bytes = await pipe(bytes, new DecompressionStream("deflate-raw"));
+    } else if (pre !== "WFH0") throw new Error("Das ist kein Build-Code.");
+    return expand(JSON.parse(new TextDecoder().decode(bytes)));
+  }
+  const shareUrl = (code) => `${location.origin}${location.pathname}#/bi/${code}`;
+  function asText(b) {
+    const idx = modIdx(), it = itemOf(b);
+    const lines = [`${it?.name || "?"}: ${b.name}`];
+    for (const [k, r] of Object.entries(calc(b).rows)) if (r.m) lines.push(`${slotLabel(k)}: ${r.m.de} (Rang ${r.s.r})${r.pol ? ` · ${r.pol}` : ""}`);
+    for (const a of b.arcs) { const x = arcById(a.id); if (x) lines.push(`Arkana: ${x.de} (Rang ${a.r})`); }
+    if (b.note) lines.push("", b.note);
+    if (b.url) lines.push(b.url);
+    return lines.join("\n");
+  }
+  async function copy(text, okMsg) {
+    try { await navigator.clipboard.writeText(text); toast(okMsg); }
+    catch { window.prompt("Zum Kopieren markieren:", text); }
+  }
+  function toast(msg) {
+    let t = document.getElementById("b-toast");
+    if (!t) { t = document.createElement("div"); t.id = "b-toast"; t.className = "btoast"; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200);
+  }
+
+  // ---------- Anzeige ----------
+  const esc = (s) => A.escapeHtml(s ?? "");
+  const overframeUrl = (i) => `https://overframe.gg/search/?q=${encodeURIComponent(i.name)}`;
+  const POL_TXT = { Umbra: "U", Universal: "◇" };
+  const polGlyph = (p, cls = "polico") => (p ? (A.polIcon(p, cls) || POL_TXT[p] || p[0]) : "·");
+  const buildHref = (id) => `#/b/${encodeURIComponent(id)}`;
+
+  function capBar(c) {
+    const pct = Math.max(0, Math.min(100, Math.round((c.used / Math.max(1, c.cap)) * 100)));
+    return `<div class="bcap${c.free < 0 ? " over" : ""}"><div class="bcap-t"><span>Kapazität</span><b>${c.used} / ${c.cap}</b></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }
+
+  function cardHtml(id, b) {
+    const it = itemOf(b);
+    const c = calc(b);
+    const n = Object.keys(b.mods).length;
+    const { miss } = missing(b);
+    const inv = hasInventory();
+    return `<a class="item bcard" href="${buildHref(id)}">${A.imgHtml(it)}
+      <div><div class="n">${esc(b.name)}</div><div class="m">${esc(it?.name || "Unbekanntes Item")}${b.from?.startsWith("start:") ? " · Vorschlag" : ""}</div>
+        <div class="tags"><span class="tag">${n} Mods</span>${b.arcs.length ? `<span class="tag aug">${b.arcs.length} Arkana</span>` : ""}
+        ${modIdx() ? (c.free < 0 ? `<span class="tag lock">${-c.free} Kapazität zu viel</span>` : `<span class="tag ok">${c.used}/${c.cap}</span>`) : ""}
+        ${inv && miss.length ? `<span class="tag progress">${miss.length} Mod${miss.length > 1 ? "s" : ""} fehlen</span>` : inv && n ? `<span class="tag ok">alle Mods da</span>` : ""}
+        ${c.forma ? `<span class="tag">${c.forma} Forma</span>` : ""}</div></div></a>`;
+  }
+
+  function starterCards(filterItem) {
+    const taken = new Set(Object.values(builds()).map((b) => b.from));
+    return STARTERS.filter((s) => !taken.has("start:" + s.key)).map((s) => {
+      const it = findItem(s.item);
+      if (!it || (filterItem && baseName(filterItem.name) !== baseName(it.name))) return "";
+      return `<div class="item bcard starter">${A.imgHtml(it)}<div><div class="n">${esc(it.name)}: ${esc(s.name)}</div>
+        <div class="m">${esc(s.note.split(". ")[0])}.</div>
+        <div class="tags">${Object.values(s.mods).slice(0, 4).map((n) => `<span class="tag">${esc(modIdx()?.byName[n]?.de || n)}</span>`).join("")}<span class="tag">…</span></div></div>
+        <button class="btn small" data-bstart="${s.key}">Übernehmen</button></div>`;
+    }).join("");
+  }
+  // Grundversion bevorzugen, außer Tom hat die Prime-Version (dann die)
+  function findItem(name) {
+    const xp = S().profile?.xp || {};
+    const cands = S().items.filter((i) => i.group === "Warframes" && baseName(i.name) === name);
+    return cands.find((i) => xp[i.id] !== undefined && /Prime$/.test(i.name)) || cands.find((i) => xp[i.id] !== undefined) || cands.find((i) => i.name === name) || cands[0];
+  }
+  function takeStarter(key) {
+    const s = STARTERS.find((x) => x.key === key);
+    const it = s && findItem(s.item);
+    const idx = modIdx();
+    if (!it || !idx) return;
+    const mods = {};
+    for (const [k, n] of Object.entries(s.mods)) { const m = idx.byName[n]; if (m) mods[k] = { id: m.id, r: m.max }; }
+    const arcs = s.arcs.map((n) => arcanes?.find((a) => a.n === n)).filter(Boolean).map((a) => ({ id: a.id, r: a.max || ARC_RANK_MAX }));
+    const id = createBuild(it.id, { name: s.name, note: s.note, url: s.url || "", mods, arcs, from: "start:" + key });
+    suggestPolarity(id);
+    location.hash = buildHref(id);
+  }
+
+  // Sammlung (#/builds)
+  let listQuery = "";
+  function renderList() {
+    const box = document.getElementById("builds-list");
+    if (!box) return;
+    A.loadMods(); loadArcanes();
+    const all = Object.entries(builds()).sort((a, b) => (b[1].up || "").localeCompare(a[1].up || ""));
+    const q = listQuery.trim().toLowerCase();
+    const list = all.filter(([, b]) => !q || [b.name, itemOf(b)?.name, b.note].some((s) => s && s.toLowerCase().includes(q)));
+    const starters = modIdx() ? starterCards() : "";
+    document.getElementById("builds-summary").innerHTML = `<div class="hero"><div class="kicker">Arsenal</div><div class="ptitle">Build-Sammlung</div>
+      <div class="m">Deine Mod-Setups pro Frame und Waffe. Tipp auf einen Slot zum Ändern. Fehlende Mods und Kapazität rechnet der Helper mit.</div></div>
+      <div class="bnew">
+        <input id="b-item" list="b-items" type="search" placeholder="Neuer Build für … (z. B. Nekros, Ignis Wraith)" autocomplete="off">
+        <datalist id="b-items">${S().items.filter((i) => layout(i).n || layout(i).arcs).map((i) => `<option value="${esc(i.name)}">`).join("")}</datalist>
+        <button class="btn" id="b-create" type="button">Anlegen</button>
+      </div>
+      <details class="bimport"><summary>Build-Code oder Link einfügen</summary>
+        <div class="bnew"><input id="b-code" type="text" placeholder="WFH1.… oder Link" autocomplete="off"><button class="btn" id="b-import" type="button">Ansehen</button></div>
+        <div class="m" id="b-import-err"></div></details>`;
+    box.innerHTML = (starters ? `<h2>Vorschläge zum Übernehmen</h2><div class="list blist">${starters}</div>` : "") +
+      `<h2>Meine Builds${all.length ? ` · ${all.length}` : ""}</h2>` +
+      (all.length > 4 ? `<input id="b-search" type="search" class="bsearch" placeholder="Builds durchsuchen" value="${esc(listQuery)}" autocomplete="off">` : "") +
+      (list.length ? `<div class="list blist">${list.map(([id, b]) => cardHtml(id, b)).join("")}</div>`
+        : `<div class="empty">${all.length ? "Kein Build passt zur Suche." : "Noch keine eigenen Builds. Übernimm einen Vorschlag oder leg oben einen an. Auf jeder Item-Seite gibt es außerdem den Link zu den Top-Builds auf Overframe."}</div>`) +
+      `<div class="m" id="b-sync">${esc(S().partsSync || "")}</div>`;
+  }
+
+  // Abschnitt auf der Item-Seite
+  function itemSection(item) {
+    const L = layout(item);
+    if (!L.n && !L.arcs) return "";
+    const mine = Object.entries(builds()).filter(([, b]) => b.item === item.id);
+    const st = modIdx() ? starterCards(item) : "";
+    return `<h2>Builds</h2><div class="bitem">
+      <a class="ofbtn" href="${overframeUrl(item)}" target="_blank" rel="noopener"><span>Top-Builds auf Overframe</span><small>overframe.gg ↗</small></a>
+      ${mine.length ? `<div class="linkrow">${mine.map(([id, b]) => { const c = calc(b); const { miss } = missing(b); return `<a class="pill" href="${buildHref(id)}">${esc(b.name)}<small>${hasInventory() && miss.length ? `${miss.length} fehlen` : `${c.used}/${c.cap}`}</small></a>`; }).join("")}</div>` : ""}
+      ${st ? `<div class="list blist">${st}</div>` : ""}
+      <button class="mini" data-bnew="${esc(item.id)}">+ Eigenen Build anlegen</button>
+      <div class="m">Guter Build auf Overframe gefunden? Leg einen Build an, füg den Link ein und trag die Mods ein, dann hast du ihn hier dauerhaft, auch am Handy.</div></div>`;
+  }
+
+  // Build-Seite (#/b/<id>)
+  function page(id) {
+    A.loadMods(); loadArcanes();
+    const b = builds()[id];
+    if (!b) return `<div class="empty">Build nicht gefunden. <a href="#/builds">Zur Sammlung</a></div>`;
+    return editorHtml(b, id, false);
+  }
+  function editorHtml(b, id, preview) {
+    const it = itemOf(b);
+    if (!modIdx()) return `<div class="empty">Lade Mods …</div>`;
+    const c = calc(b);
+    const { miss, notMax } = missing(b);
+    const inv = hasInventory();
+    const slot = (k) => {
+      const r = c.rows[k];
+      const owned = r.m && A.modCount(r.m.id) > 0;
+      const cls = ["bslot", k === "aura" || k === "stance" ? "special" : "", k === "ex" ? "exilus" : "", r.m ? `r-${r.m.r.toLowerCase()}` : "empty", r.m && inv && !owned ? "miss" : ""].join(" ");
+      return `<div class="${cls}" data-bslot="${k}">
+        <button class="bpol${r.pol ? " set" : ""}" data-bpol="${k}" title="Polarität: ${POL_NAME[r.pol]}" ${preview ? "disabled" : ""}>${polGlyph(r.pol)}</button>
+        <div class="bslot-k">${slotLabel(k)}</div>
+        ${r.m ? `<div class="bslot-n">${esc(r.m.de)}</div>
+          <div class="bslot-f"><span class="bdots">${dots(r.s.r, r.m.max)}</span><span class="bcost${r.cost < 0 ? " plus" : ""}">${r.cost < 0 ? "+" + -r.cost : r.cost}<i class="${r.pol && (r.pol === r.m.p || r.pol === "Universal") ? "match" : r.pol ? "mis" : ""}">${polGlyph(r.m.p)}</i></span></div>
+          ${inv ? `<div class="bown">${owned ? (A.modMaxed(r.m.id) ? "✓ max." : "✓ hast du") : "fehlt"}</div>` : ""}`
+        : `<div class="bslot-add">${preview ? "leer" : "+ Mod"}</div>`}</div>`;
+    };
+    const keys = slotKeys(c.L);
+    const top = keys.filter((k) => k === "aura" || k === "stance" || k === "ex");
+    const rest = keys.filter((k) => !top.includes(k));
+    const arcSlots = Array.from({ length: c.L.arcs }, (_, k) => {
+      const a = b.arcs[k], x = a && arcById(a.id);
+      return `<div class="bslot arc${x ? "" : " empty"}" data-barc="${k}"><div class="bslot-k">Arkana ${c.L.arcs > 1 ? k + 1 : ""}</div>
+        ${x ? `<div class="bslot-n">${esc(x.de)}</div><div class="bslot-f"><span class="bdots">${dots(a.r, x.max || ARC_RANK_MAX)}</span></div>` : `<div class="bslot-add">${preview ? "leer" : "+ Arkana"}</div>`}</div>`;
+    }).join("");
+    const missHtml = !inv ? `<div class="note">Dein Mod-Bestand ist noch nicht eingetragen, deshalb kann ich nicht sagen, welche Mods dir fehlen. <a href="#/mods">Im Mods-Bereich eintragen</a></div>`
+      : miss.length ? `<div class="pickbox bmiss"><b>Dir fehlen ${miss.length} Mod${miss.length > 1 ? "s" : ""}</b><ul>${miss.map((m) => `<li><a href="#/mods?q=${encodeURIComponent(m.de)}">${esc(m.de)}</a>${m.src?.[0] ? ` <span class="m">· ${esc(m.src[0].text)}</span>` : ""}${subst(m)}</li>`).join("")}</ul></div>`
+      : Object.keys(b.mods).length ? `<div class="note ok">Du hast alle Mods für diesen Build.${notMax.length ? ` Noch nicht voll aufgewertet: ${notMax.map((m) => esc(m.de)).join(", ")}.` : ""}</div>` : "";
+    const head = `<header class="phead">${A.imgHtml(it, "big")}<div>
+        ${preview ? `<h1>${esc(b.name)}</h1>` : `<input class="bname" id="b-name" value="${esc(b.name)}" aria-label="Name des Builds" maxlength="80">`}
+        <div class="m">${it ? `<a href="${A.itemHref(it.id)}">${esc(it.name)}</a>` : "Unbekanntes Item"}${preview ? " · geteilter Build" : ""}</div></div></header>`;
+    const actions = preview
+      ? `<div class="bactions"><button class="btn" data-bsave="1">In meine Sammlung übernehmen</button></div>`
+      : `<div class="bactions"><button class="btn" data-bshare="${esc(id)}">Teilen</button><button class="mini" data-btext="${esc(id)}">Als Text kopieren</button>
+          <button class="mini" data-bdup="${esc(id)}">Kopie</button><button class="mini danger" data-bdel="${esc(id)}">Löschen</button></div>`;
+    const capNote = c.free < 0 ? `<div class="m bwarn">${-c.free} Kapazität zu viel. ${preview ? "" : `<button class="mini" data-bpolsug="${esc(id)}">Polaritäten vorschlagen</button>`}</div>`
+      : `<div class="m">${c.forma ? `${c.forma} Polarität${c.forma > 1 ? "en" : ""} gesetzt (je 1 Forma, falls der Slot sie nicht schon hat) · ` : ""}${c.free} frei${(b.cap ?? 60) === 60 ? " · mit Orokin-Reaktor/-Katalysator" : " · ohne Reaktor"}</div>`;
+    const of = b.url ? `<a class="ofbtn" href="${esc(b.url)}" target="_blank" rel="noopener"><span>Build auf Overframe öffnen</span><small>↗</small></a>`
+      : it ? `<a class="ofbtn ghost" href="${overframeUrl(it)}" target="_blank" rel="noopener"><span>Top-Builds für ${esc(it.name)} auf Overframe</span><small>↗</small></a>` : "";
+    const meta = preview ? (b.note ? `<div class="note">${esc(b.note)}</div>` : "")
+      : `<label class="bfield"><span>Notiz</span><textarea id="b-note" rows="3" placeholder="Wie spielt man den Build? Helminth, Archon-Scherben …">${esc(b.note)}</textarea></label>
+         <label class="bfield"><span>Overframe-Link (optional)</span><input id="b-url" type="url" inputmode="url" placeholder="https://overframe.gg/build/…" value="${esc(b.url)}"></label>
+         <label class="check"><input type="checkbox" id="b-reactor" ${(b.cap ?? 60) === 60 ? "checked" : ""}> Orokin-Reaktor bzw. -Katalysator eingebaut (doppelte Kapazität)</label>`;
+    return head + actions + capBar(c) + capNote +
+      `<div class="pgrid"><div class="pcol">
+        ${top.length ? `<div class="bslots top">${top.map(slot).join("")}</div>` : ""}
+        ${rest.length ? `<div class="bslots">${rest.map(slot).join("")}</div>` : ""}
+        ${c.L.arcs ? `<div class="bslots arcs">${arcSlots}</div>` : ""}
+        ${preview ? "" : `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den Kreis oben rechts: Polarität setzen (gedrückt halten: rückwärts).</div>`}
+      </div><div class="pcol">${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : esc(S().partsSync || "")}</div></div></div>`;
+  }
+  // Ersatz für fehlende Primed-Mods: die normale Version, wenn vorhanden
+  function subst(m) {
+    if (!m.n.startsWith("Primed ")) return "";
+    const alt = modIdx().byName[m.n.slice(7)];
+    return alt && A.modCount(alt.id) ? `<div class="m">Bis dahin geht ${esc(alt.de)}, die hast du.</div>` : "";
+  }
+  const dots = (r, max) => (max > 10 ? `R${r}/${max}` : "●".repeat(r) + "○".repeat(Math.max(0, max - r)));
+
+  // Geteilter Build (#/bi/<code>)
+  let preview = null;
+  function previewPage(code) {
+    if (preview?.code === code) return preview.b ? editorHtml(preview.b, null, true) : `<div class="empty">${esc(preview.err)}</div>`;
+    preview = { code };
+    A.loadMods(); loadArcanes();
+    decode(code).then((b) => { preview.b = b; }).catch((e) => { preview.err = "Build-Code ungültig: " + e.message; }).finally(() => A.render());
+    return `<div class="empty">Lade Build …</div>`;
+  }
+
+  // ---------- Auswahl (Mods/Arkana) als Bottom-Sheet ----------
+  let pick = null; // { id, slot, kind: "mod"|"arc", q }
+  function openPick(id, slot, kind) {
+    pick = { id, slot, kind, q: "" };
+    let el = document.getElementById("bpick");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "bpick"; el.className = "bpick";
+      el.innerHTML = `<div class="bpick-bg" data-bclose="1"></div><div class="bpick-sheet" role="dialog" aria-modal="true">
+        <div class="bpick-head"><b id="bpick-title"></b><button class="icon-btn" data-bclose="1" aria-label="Schließen">✕</button></div>
+        <div id="bpick-cur"></div>
+        <input id="bpick-q" type="search" placeholder="Suchen, deutsch oder englisch" autocomplete="off">
+        <div id="bpick-list" class="bpick-list"></div></div>`;
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    document.body.classList.add("noscroll");
+    const q = document.getElementById("bpick-q");
+    q.value = "";
+    renderPick();
+    if (window.matchMedia("(pointer: fine)").matches) q.focus();
+  }
+  function closePick() {
+    pick = null;
+    const el = document.getElementById("bpick");
+    if (el) el.hidden = true;
+    document.body.classList.remove("noscroll");
+  }
+  function candidates(b) {
+    const it = itemOf(b), L = layout(it), idx = modIdx();
+    if (pick.kind === "arc") return (arcanes || []).filter((a) => !L.arcKinds?.length || L.arcKinds.includes(a.k));
+    if (!idx) return [];
+    const k = pick.slot;
+    const used = new Set(Object.entries(b.mods).filter(([kk]) => kk !== k).map(([, s]) => s.id));
+    const base = baseName(it?.name || "");
+    return S().mods.filter((m) => {
+      if (used.has(m.id)) return false;
+      if (k === "stance") return m.k === "Haltung";
+      if (k === "aura") return m.c === "Aura";
+      if (m.c === "Aura" || m.k === "Haltung") return false;
+      if (L.kinds.length && !L.kinds.includes(m.k)) return false;
+      if (!m.c) return true;
+      if (m.k === "Warframe") return m.c === base || m.c === it?.name || !frameNames().has(baseName(m.c));
+      return idx.generic.has(m.c) || it?.name.startsWith(m.c) || m.c === base;
+    });
+  }
+  function renderPick() {
+    if (!pick) return;
+    const b = pick.preview ? null : builds()[pick.id];
+    if (!b) return closePick();
+    const isArc = pick.kind === "arc";
+    document.getElementById("bpick-title").textContent = isArc ? "Arkana wählen" : `${slotLabel(pick.slot)}: Mod wählen`;
+    const cur = isArc ? b.arcs[pick.slot] : b.mods[pick.slot];
+    const curItem = cur && (isArc ? arcById(cur.id) : modIdx()?.byId[cur.id]);
+    const max = curItem ? (isArc ? curItem.max || ARC_RANK_MAX : curItem.max) : 0;
+    document.getElementById("bpick-cur").innerHTML = curItem ? `<div class="bpick-cur"><div><b>${esc(curItem.de)}</b><div class="m">${esc(curItem.st?.[0] || "")}</div></div>
+      <div class="stepper small"><button data-brank="-1" aria-label="Rang runter">−</button><span>R${cur.r}</span><button data-brank="1" aria-label="Rang hoch">+</button></div>
+      <button class="mini" data-brank="max">Max (${max})</button><button class="mini danger" data-bremove="1">Leeren</button></div>` : "";
+    const q = pick.q.trim().toLowerCase();
+    let list = candidates(b).filter((m) => !q || [m.de, m.n, m.c].some((s) => s && s.toLowerCase().includes(q)) || (m.st || []).some((s) => s.toLowerCase().includes(q)));
+    const inv = hasInventory();
+    const score = (m) => (isArc ? 0 : (pick.slot === "ex" && m.ex ? -4 : 0) + (inv && A.modCount(m.id) ? -2 : 0) + (A.KERN_MODS.has(m.n) ? -1 : 0) + (m.aug ? -1 : 0));
+    list.sort((a, c) => score(a) - score(c) || a.de.localeCompare(c.de, "de"));
+    const total = list.length;
+    list = list.slice(0, 80);
+    document.getElementById("bpick-list").innerHTML = list.map((m) => {
+      const own = !isArc && inv ? (A.modCount(m.id) ? `<span class="tag ok">hast du</span>` : `<span class="tag missing">fehlt</span>`) : "";
+      return `<button class="bopt r-${(m.r || "common").toLowerCase()}${cur?.id === m.id ? " on" : ""}" data-bpick="${esc(m.id)}">
+        <div class="bopt-n">${esc(m.de)}${m.de !== m.n ? ` <span class="en">${esc(m.n)}</span>` : ""}</div>
+        <div class="bopt-s">${esc((m.st || []).join(" · "))}</div>
+        <div class="tags">${isArc ? `<span class="tag">${esc(m.k)}</span>${m.src ? `<span class="tag">${esc(m.src)}</span>` : ""}` : `<span class="tag">${polGlyph(m.p, "polico inl")} ${esc(m.p || "")} · ${Math.abs(m.dr ?? 0) + m.max}</span>`}
+          ${m.aug ? `<span class="tag aug">Augment</span>` : ""}${m.ex && pick.slot === "ex" ? `<span class="tag">Exilus</span>` : ""}${A.KERN_MODS.has(m.n) ? `<span class="tag kern">Kern</span>` : ""}${own}</div></button>`;
+    }).join("") + (total > list.length ? `<div class="m">${total - list.length} weitere, bitte genauer suchen.</div>` : "") + (!total ? `<div class="empty">${isArc && !arcanes ? "Lade Arkana …" : "Nichts gefunden."}</div>` : "");
+  }
+  function pickChoose(mid) {
+    const { id, slot, kind } = pick;
+    update(id, (b) => {
+      if (kind === "arc") { const a = arcById(mid); b.arcs[slot] = { id: mid, r: a?.max || ARC_RANK_MAX }; b.arcs = b.arcs.filter(Boolean); }
+      else { const m = modIdx().byId[mid]; b.mods[slot] = { id: mid, r: m?.max ?? 0 }; }
+    });
+    closePick();
+  }
+  function pickRank(step) {
+    const { id, slot, kind } = pick;
+    update(id, (b) => {
+      const cur = kind === "arc" ? b.arcs[slot] : b.mods[slot];
+      if (!cur) return;
+      const it = kind === "arc" ? arcById(cur.id) : modIdx().byId[cur.id];
+      const max = kind === "arc" ? it?.max || ARC_RANK_MAX : it?.max ?? 10;
+      cur.r = step === "max" ? max : Math.max(0, Math.min(max, cur.r + Number(step)));
+    });
+    renderPick();
+  }
+  function pickRemove() {
+    const { id, slot, kind } = pick;
+    update(id, (b) => { if (kind === "arc") b.arcs.splice(slot, 1); else delete b.mods[slot]; });
+    closePick();
+  }
+  function cyclePol(id, k, back) {
+    update(id, (b) => {
+      const i = POLS.indexOf(b.pol[k] || "");
+      const next = POLS[(i + (back ? POLS.length - 1 : 1)) % POLS.length];
+      if (next) b.pol[k] = next; else delete b.pol[k];
+    });
+  }
+
+  // ---------- Bedienung ----------
+  function bind() {
+    document.addEventListener("click", async (e) => {
+      const t = e.target;
+      const curId = S().page?.kind === "b" ? S().page.arg : null;
+      if (t.closest("[data-bclose]")) return closePick();
+      const bp = t.closest("[data-bpick]"); if (bp && pick) return pickChoose(bp.dataset.bpick);
+      const br = t.closest("[data-brank]"); if (br && pick) return pickRank(br.dataset.brank);
+      if (t.closest("[data-bremove]") && pick) return pickRemove();
+      if (t.closest("#bpick")) return;
+      const st = t.closest("[data-bstart]"); if (st) return takeStarter(st.dataset.bstart);
+      const nw = t.closest("[data-bnew]");
+      if (nw) { const it = A.byId()[nw.dataset.bnew]; location.hash = buildHref(createBuild(nw.dataset.bnew, { name: `Mein ${baseName(it?.name || "")}-Build` })); return; }
+      if (t.id === "b-create") return createFromInput();
+      if (t.id === "b-import") {
+        const v = document.getElementById("b-code").value;
+        try { await decode(v); const m = v.match(/#\/bi\/([^\s]+)/); location.hash = "#/bi/" + (m ? m[1] : v.trim()); }
+        catch (err) { document.getElementById("b-import-err").textContent = err.message; }
+        return;
+      }
+      if (t.closest("[data-bsave]") && preview?.b) {
+        const id = createBuild(preview.b.item, { ...preview.b, from: "code" });
+        toast("In deine Sammlung übernommen");
+        location.hash = buildHref(id);
+        return;
+      }
+      if (!curId) return;
+      const pol = t.closest("[data-bpol]");
+      if (pol) { e.stopPropagation(); return cyclePol(curId, pol.dataset.bpol); }
+      const sl = t.closest("[data-bslot]"); if (sl) return openPick(curId, sl.dataset.bslot, "mod");
+      const ar = t.closest("[data-barc]"); if (ar) return openPick(curId, Math.min(Number(ar.dataset.barc), builds()[curId].arcs.length), "arc");
+      if (t.closest("[data-bpolsug]")) { suggestPolarity(curId); toast("Polaritäten gesetzt"); return; }
+      const b = builds()[curId];
+      if (t.closest("[data-bshare]")) {
+        const code = await encode(b);
+        const url = shareUrl(code), it = itemOf(b);
+        if (navigator.share && window.matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: `${it?.name}: ${b.name}`, text: `Build für ${it?.name}: ${b.name}`, url }); return; } catch (err) { if (err.name === "AbortError") return; } }
+        return copy(url, "Link kopiert. Der Code steckt im Link.");
+      }
+      if (t.closest("[data-btext]")) return copy(asText(b), "Als Text kopiert");
+      if (t.closest("[data-bdup]")) { location.hash = buildHref(createBuild(b.item, { ...JSON.parse(JSON.stringify(b)), name: b.name + " (Kopie)", from: "" })); return; }
+      if (t.closest("[data-bdel]")) {
+        if (!confirm(`Build „${b.name}“ löschen?`)) return;
+        delete builds()[curId]; save(); location.hash = "#/builds";
+      }
+    });
+    // Rechtsklick/langes Drücken auf die Polarität: rückwärts
+    document.addEventListener("contextmenu", (e) => {
+      const pol = e.target.closest("[data-bpol]");
+      if (pol && S().page?.kind === "b") { e.preventDefault(); cyclePol(S().page.arg, pol.dataset.bpol, true); }
+    });
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "bpick-q" && pick) { pick.q = e.target.value; renderPick(); }
+      if (e.target.id === "b-search") { listQuery = e.target.value; const pos = e.target.selectionStart; renderList(); const q = document.getElementById("b-search"); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
+    });
+    document.addEventListener("change", (e) => {
+      const id = S().page?.kind === "b" ? S().page.arg : null;
+      if (!id) return;
+      if (e.target.id === "b-name") update(id, (b) => { b.name = e.target.value.trim().slice(0, 80) || "Build"; }, true);
+      if (e.target.id === "b-note") update(id, (b) => { b.note = e.target.value.slice(0, 2000); }, true);
+      if (e.target.id === "b-url") {
+        const v = e.target.value.trim();
+        if (v && !/^https:\/\//.test(v)) { toast("Bitte einen https-Link einfügen"); return; }
+        update(id, (b) => { b.url = v; });
+      }
+      if (e.target.id === "b-reactor") update(id, (b) => { b.cap = e.target.checked ? 60 : BASE_CAP; });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && pick) closePick();
+      if (e.key === "Enter" && e.target.id === "b-item") createFromInput();
+      if (e.key === "Enter" && e.target.id === "b-code") document.getElementById("b-import")?.click();
+    });
+    window.addEventListener("hashchange", closePick);
+  }
+  function createFromInput() {
+    const v = document.getElementById("b-item")?.value.trim().toLowerCase();
+    if (!v) return;
+    const it = S().items.find((i) => i.name.toLowerCase() === v) || S().items.find((i) => i.name.toLowerCase().startsWith(v));
+    if (!it) { toast("Item nicht gefunden"); return; }
+    location.hash = buildHref(createBuild(it.id, { name: `Mein ${baseName(it.name)}-Build` }));
+  }
+
+  function init(api) { A = api; bind(); }
+  return {
+    init, renderList, itemSection, loadArcanes,
+    page: (kind, arg) => (kind === "bi" ? previewPage(arg) : page(arg)),
+    // Für Tests
+    _encode: encode, _decode: decode, _calc: calc,
+  };
+})();
