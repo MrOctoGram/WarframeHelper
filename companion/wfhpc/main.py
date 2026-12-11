@@ -180,7 +180,8 @@ class SettingsApi:
 
 # --- Programm ----------------------------------------------------------------------------
 class App:
-    def __init__(self, minimized: bool = False):
+    def __init__(self, minimized: bool = False, smoke: str | None = None):
+        self._smoke = smoke
         self._cfg = config.load()
         self._token_saved = False
         self._bridge = Bridge(self._cfg, lambda c: self._save())
@@ -204,7 +205,12 @@ class App:
     # Fenster -------------------------------------------------------------------------
     def run(self):
         import webview
-        geom = pick_geometry(self._cfg, webview.screens if isinstance(webview.screens, list) else webview.screens())
+        try:
+            screens = list(webview.screens)
+        except Exception as e:
+            log(f"Bildschirme: {e}")
+            screens = []
+        geom = pick_geometry(self._cfg, screens)
         self._geom = dict(geom)
         win = webview.create_window(
             TITLE, self._cfg["appUrl"], js_api=AppApi(self),
@@ -260,6 +266,22 @@ class App:
                 self._window.evaluate_js(self._shim)
         except Exception as e:
             log(f"Brücke einfügen: {e}")
+        if self._smoke:
+            threading.Thread(target=self._smoke_check, daemon=True).start()
+
+    def _smoke_check(self):
+        """Nur für den Build-Test: Fenster offen, Seite geladen, Brücke da? Dann beenden."""
+        import time
+        time.sleep(4)
+        try:
+            bridge = self._window.evaluate_js("document.documentElement.dataset.wfhBridge || ''")
+            title = self._window.evaluate_js("document.title")
+            res = f"ok bridge={bridge} title={title} settings={'ja' if self._settings_win else 'nein'} tray={'ja' if self._icon else 'nein'}"
+        except Exception:
+            res = "FEHLER " + traceback.format_exc()
+        with open(self._smoke, "w", encoding="utf-8") as fh:
+            fh.write(res)
+        self._quit()
 
     def _on_moved(self, x, y):
         self._geom.update(x=x, y=y)
@@ -401,7 +423,12 @@ def selftest(path: str):
 def main():
     if "--selftest" in sys.argv:
         return selftest(sys.argv[sys.argv.index("--selftest") + 1])
-    if already_running():
+    smoke = sys.argv[sys.argv.index("--smoketest") + 1] if "--smoketest" in sys.argv else None
+    if smoke:
+        t = threading.Timer(90, lambda: (open(smoke, "a").write("\nTIMEOUT"), os._exit(3)))
+        t.daemon = True  # soll das Beenden nicht aufhalten
+        t.start()
+    elif already_running():
         return
     if os.name == "nt":
         try:
@@ -410,7 +437,7 @@ def main():
         except Exception:
             pass
     try:
-        App(minimized="--minimized" in sys.argv).run()
+        App(minimized="--minimized" in sys.argv, smoke=smoke).run()
     except Exception:
         log("Absturz: " + traceback.format_exc())
         raise
