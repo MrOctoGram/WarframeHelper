@@ -38,40 +38,70 @@
 .bwarn { color: var(--bad); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bhelp { margin-top: 8px; }
 
-.bslots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.bslots.top { margin-top: 14px; }
-@media (min-width: 560px) { .bslots { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bslots.top, .bslots.arcs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 900px) { .bslots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.bslot { position: relative; min-height: 86px; padding: 8px 10px 8px; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
-  background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 60%), var(--panel); border: 1px solid var(--line);
-  border-radius: 4px 12px 4px 12px; border-top: 2px solid var(--line-2); transition: border-color .15s, transform .1s; }
-.bslot:hover { border-color: rgba(217,180,106,.5); }
+/* Mod-Raster wie im Arsenal: oben Aura/Haltung + Exilus, darunter 2 Reihen à 4 */
+.arsenal { container-type: inline-size; margin-top: 14px; padding: 12px 10px 10px; border-radius: 4px 14px 4px 14px;
+  background: radial-gradient(90% 70% at 50% 0%, rgba(95,211,208,.06), transparent 70%), rgba(8, 12, 18, .55); border: 1px solid var(--line); }
+.bgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.bgrid.top { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+@container (min-width: 430px) {
+  .bgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+  .bgrid.top .bs-aura, .bgrid.top .bs-stance { grid-column: 2; }
+  .bgrid.top .bs-ex { grid-column: 3; }
+  .bgrid.top .bs-ex:only-child { grid-column: 2 / span 2; justify-self: center; width: calc(50% - 4px); }
+}
+.bslot { position: relative; min-height: 78px; cursor: pointer; display: flex; flex-direction: column; }
 .bslot:active { transform: scale(.98); }
-.bslot.r-common { border-top-color: #b9875a; }
-.bslot.r-uncommon { border-top-color: #c7d0da; }
-.bslot.r-rare { border-top-color: var(--gold); }
-.bslot.r-legendary { border-top-color: #e9e4ff; }
-.bslot.special { border-top-color: var(--teal); }
-.bslot.empty { border-style: dashed; border-top-width: 1px; background: rgba(17,25,38,.5); }
-.bslot.miss { box-shadow: inset 0 0 0 1px rgba(224,169,72,.45); }
-.bslot-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); padding-right: 30px; }
-.bslot.special .bslot-k, .bslot.exilus .bslot-k { color: var(--teal); }
-.bslot-n { font-weight: 600; font-size: 14px; line-height: 1.25; }
-.bslot-add { color: var(--muted); margin: auto 0; font-size: 14px; }
-.bslot-f { display: flex; justify-content: space-between; align-items: center; margin-top: auto; gap: 6px; }
-.bdots { font-size: 8px; letter-spacing: 1px; color: var(--gold); white-space: nowrap; overflow: hidden; }
-.bcost { font-family: var(--display); font-size: 14px; color: var(--text); white-space: nowrap; }
-.bcost.plus { color: var(--ok); }
-.bcost i { font-style: normal; margin-left: 3px; color: var(--muted); }
-.bcost i.match { color: var(--ok); }
-.bcost i.mis { color: var(--bad); }
-.bown { font-size: 11px; color: var(--ok); }
-.bslot.miss .bown { color: var(--warn); }
-.bpol { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--bg-2);
-  color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
+/* leerer Slot: dunkler Metallrahmen mit abgeschrägten Ecken */
+.bslot-empty { flex: 1; margin-top: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 66px;
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), #0c1118; border: 1px solid var(--line-2);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+  transition: background .15s; }
+.bslot:hover .bslot-empty { background: linear-gradient(180deg, rgba(217,180,106,.12), rgba(255,255,255,.01)), #0c1118; }
+.bslot.special .bslot-empty, .bslot.exilus .bslot-empty { border-color: rgba(95,211,208,.45); }
+.bslot-add { color: var(--muted); font-size: 13px; }
+.bslot-pol { color: var(--text); opacity: .75; }
+.bslot-pol .polico { width: 22px; height: 22px; }
+.bslot-k { position: absolute; top: -3px; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--teal); background: var(--bg-2, #0b1017); padding: 0 6px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+.bslot .mslot { flex: 1; }
+.bslot.miss .mslot { filter: saturate(.45) brightness(.75) drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+.bstate { position: absolute; left: 50%; bottom: 13px; transform: translateX(-50%); z-index: 4; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  padding: 0 5px; border-radius: 3px; background: rgba(5,8,12,.85); color: var(--gold-2); white-space: nowrap; pointer-events: none; }
+.bstate.miss { color: #1a1206; background: var(--warn, #e0a948); }
+/* Slot-Polarität: kleiner Knopf oben links */
+.bpol { position: absolute; top: 0; left: -3px; z-index: 5; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--bg-2, #0b1017);
+  color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1; padding: 0; display: grid; place-items: center; }
 .bpol.set { color: #1a1408; background: linear-gradient(180deg, var(--gold-2), var(--gold)); border-color: var(--gold); }
 .bpol:disabled { cursor: default; }
-.bslot.arc { border-top-color: var(--teal); min-height: 70px; }
+.bpol:disabled:not(.set) { display: none; }
+.bpol .polico { width: 13px; height: 13px; }
+
+/* kompakte Mod-Karte im Slot */
+.mslot { --cut: 8px; padding-top: 4px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+.mslot .mc-in { min-height: 62px; justify-content: center; padding: 8px 6px 6px; }
+.mslot .mart { position: absolute; inset: 0; }
+.mslot .mart img { opacity: .5; object-position: center 30%; }
+.mslot .mart::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,15,20,.35) 0%, rgba(12,15,20,.85) 75%); }
+.mslot .mdrain { top: 4px; right: 5px; font-size: 12.5px; padding: 0 4px 0 5px; }
+.mslot .mdrain .polico { width: 13px; height: 13px; }
+.mslot .mname { position: relative; z-index: 1; font-size: 12.5px; line-height: 1.15; padding: 10px 2px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mslot .mc-crown { width: 30%; height: 7px; }
+.mslot .mc-foot { min-height: 9px; padding: 2px 6px 3px; width: 70%; }
+.mslot .mc-pips i { width: 4px; height: 4px; }
+.mslot .mc-pips { gap: 2px; }
+@container (min-width: 430px) { .mslot .mname { font-size: 12px; } }
+
+/* Arkana als runde Embleme */
+.barcs { display: flex; justify-content: center; gap: 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.barc { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 104px; cursor: pointer; text-align: center; }
+.barc-ring { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle, #1a2230 0%, #0b1017 70%); box-shadow: 0 0 0 2px var(--teal), 0 0 12px rgba(95,211,208,.35); }
+.barc.r-legendary .barc-ring { box-shadow: 0 0 0 2px #efeaff, 0 0 12px rgba(239,234,255,.35); }
+.barc.empty .barc-ring { box-shadow: 0 0 0 1px var(--line-2); color: var(--muted); font-size: 20px; }
+.barc-ring img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: none; }
+.barc-n { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.barc.empty .barc-n { color: var(--muted); font-weight: 400; }
+.barc:hover .barc-ring { transform: scale(1.04); }
 
 .bmiss ul { margin: 6px 0 0; padding-left: 18px; }
 .bmiss li { margin-bottom: 4px; font-size: 14px; }
@@ -112,6 +142,4 @@ body.noscroll { overflow: hidden; }
 .btoast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--panel-solid); border: 1px solid var(--gold); color: var(--text); padding: 9px 16px; border-radius: 999px; font-size: 14px; z-index: 60; transition: .2s; }
 .btoast.on { opacity: 1; transform: translate(-50%, 0); }
-.bpol .polico { width: 15px; height: 15px; vertical-align: middle; }
-.bcost i .polico { width: 13px; height: 13px; vertical-align: -2px; }
 .bopt .tag .polico.inl { color: var(--muted); }

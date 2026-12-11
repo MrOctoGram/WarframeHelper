@@ -339,25 +339,31 @@ window.WFHBuilds = (() => {
     const c = calc(b);
     const { miss, notMax } = missing(b);
     const inv = hasInventory();
+    // Slot wie im Arsenal: leer = dunkler Rahmen mit Polarität, belegt = kompakte Mod-Karte
     const slot = (k) => {
       const r = c.rows[k];
       const owned = r.m && A.modCount(r.m.id) > 0;
-      const cls = ["bslot", k === "aura" || k === "stance" ? "special" : "", k === "ex" ? "exilus" : "", r.m ? `r-${r.m.r.toLowerCase()}` : "empty", r.m && inv && !owned ? "miss" : ""].join(" ");
-      return `<div class="${cls}" data-bslot="${k}">
-        <button class="bpol${r.pol ? " set" : ""}" data-bpol="${k}" title="Polarität: ${POL_NAME[r.pol]}" ${preview ? "disabled" : ""}>${polGlyph(r.pol)}</button>
-        <div class="bslot-k">${slotLabel(k)}</div>
-        ${r.m ? `<div class="bslot-n">${esc(r.m.de)}</div>
-          <div class="bslot-f"><span class="bdots">${dots(r.s.r, r.m.max)}</span><span class="bcost${r.cost < 0 ? " plus" : ""}">${r.cost < 0 ? "+" + -r.cost : r.cost}<i class="${r.pol && (r.pol === r.m.p || r.pol === "Universal") ? "match" : r.pol ? "mis" : ""}">${polGlyph(r.m.p)}</i></span></div>
-          ${inv ? `<div class="bown">${owned ? (A.modMaxed(r.m.id) ? "✓ max." : "✓ hast du") : "fehlt"}</div>` : ""}`
-        : `<div class="bslot-add">${preview ? "leer" : "+ Mod"}</div>`}</div>`;
+      const special = k === "aura" || k === "stance";
+      const cls = ["bslot", special ? "special" : "", k === "ex" ? "exilus" : "", r.m ? "full" : "empty", r.m && inv && !owned ? "miss" : "", `bs-${k}`].join(" ");
+      const lab = special || k === "ex" ? `<span class="bslot-k">${slotLabel(k)}</span>` : "";
+      const polBtn = `<button class="bpol${r.pol ? " set" : ""}" data-bpol="${k}" title="Slot-Polarität: ${POL_NAME[r.pol]}${preview ? "" : " (tippen zum Ändern)"}" ${preview ? "disabled" : ""}>${r.pol ? polGlyph(r.pol) : "+"}</button>`;
+      if (!r.m) return `<div class="${cls}" data-bslot="${k}" title="${slotLabel(k)}">${lab}${polBtn}
+        <div class="bslot-empty">${r.pol ? `<span class="bslot-pol">${polGlyph(r.pol)}</span>` : ""}<span class="bslot-add">${preview ? "leer" : "+ Mod"}</span></div></div>`;
+      const drainCls = r.cost < 0 ? "plus" : r.pol && (r.pol === r.m.p || r.pol === "Universal") ? "match" : r.pol ? "mis" : "";
+      const state = inv ? (owned ? (A.modMaxed(r.m.id) ? "" : `<span class="bstate">nicht max.</span>`) : `<span class="bstate miss">fehlt</span>`) : "";
+      return `<div class="${cls}" data-bslot="${k}" title="${slotLabel(k)}: ${esc(r.m.de)} · Rang ${r.s.r}/${r.m.max}">${lab}${polBtn}
+        ${A.modSlotCardHtml(r.m, r.s.r, r.cost < 0 ? "+" + -r.cost : r.cost, drainCls)}${state}</div>`;
     };
     const keys = slotKeys(c.L);
     const top = keys.filter((k) => k === "aura" || k === "stance" || k === "ex");
     const rest = keys.filter((k) => !top.includes(k));
+    // Arkana wie im Arsenal als runde Embleme
     const arcSlots = Array.from({ length: c.L.arcs }, (_, k) => {
       const a = b.arcs[k], x = a && arcById(a.id);
-      return `<div class="bslot arc${x ? "" : " empty"}" data-barc="${k}"><div class="bslot-k">Arkana ${c.L.arcs > 1 ? k + 1 : ""}</div>
-        ${x ? `<div class="bslot-n">${esc(x.de)}</div><div class="bslot-f"><span class="bdots">${dots(a.r, x.max || ARC_RANK_MAX)}</span></div>` : `<div class="bslot-add">${preview ? "leer" : "+ Arkana"}</div>`}</div>`;
+      return `<div class="barc${x ? ` r-${(x.r || "rare").toLowerCase()}` : " empty"}" data-barc="${k}" title="Arkana ${c.L.arcs > 1 ? k + 1 : ""}">
+        <div class="barc-ring">${x ? A.imgHtml(x) : `<span>+</span>`}</div>
+        <div class="barc-n">${x ? esc(x.de) : preview ? "leer" : "Arkana"}</div>
+        ${x ? A.pipsHtml(x.max || ARC_RANK_MAX, a.r) : ""}</div>`;
     }).join("");
     const missHtml = !inv ? `<div class="note">Dein Mod-Bestand ist noch nicht eingetragen, deshalb kann ich nicht sagen, welche Mods dir fehlen. <a href="#/mods">Im Mods-Bereich eintragen</a></div>`
       : miss.length ? `<div class="pickbox bmiss"><b>Dir fehlen ${miss.length} Mod${miss.length > 1 ? "s" : ""}</b><ul>${miss.map((m) => `<li><a href="#/mods?q=${encodeURIComponent(m.de)}">${esc(m.de)}</a>${m.src?.[0] ? ` <span class="m">· ${esc(m.src[0].text)}</span>` : ""}${subst(m)}</li>`).join("")}</ul></div>`
@@ -379,10 +385,12 @@ window.WFHBuilds = (() => {
          <label class="check"><input type="checkbox" id="b-reactor" ${(b.cap ?? 60) === 60 ? "checked" : ""}> Orokin-Reaktor bzw. -Katalysator eingebaut (doppelte Kapazität)</label>`;
     return head + actions + capBar(c) + capNote +
       `<div class="pgrid"><div class="pcol">
-        ${top.length ? `<div class="bslots top">${top.map(slot).join("")}</div>` : ""}
-        ${rest.length ? `<div class="bslots">${rest.map(slot).join("")}</div>` : ""}
-        ${c.L.arcs ? `<div class="bslots arcs">${arcSlots}</div>` : ""}
-        ${preview ? "" : `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den Kreis oben rechts: Polarität setzen (gedrückt halten: rückwärts).</div>`}
+        <div class="arsenal">
+          ${top.length ? `<div class="bgrid top">${top.map(slot).join("")}</div>` : ""}
+          ${rest.length ? `<div class="bgrid">${rest.map(slot).join("")}</div>` : ""}
+          ${c.L.arcs ? `<div class="barcs">${arcSlots}</div>` : ""}
+        </div>
+        ${preview ? "" : `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den kleinen Kreis oben links: Slot-Polarität setzen (gedrückt halten: rückwärts). Grüne Kapazität = Polarität passt, rot = passt nicht.</div>`}
       </div><div class="pcol">${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : esc(S().partsSync || "")}</div></div></div>`;
   }
   // Ersatz für fehlende Primed-Mods: die normale Version, wenn vorhanden
@@ -391,7 +399,6 @@ window.WFHBuilds = (() => {
     const alt = modIdx().byName[m.n.slice(7)];
     return alt && A.modCount(alt.id) ? `<div class="m">Bis dahin geht ${esc(alt.de)}, die hast du.</div>` : "";
   }
-  const dots = (r, max) => (max > 10 ? `R${r}/${max}` : "●".repeat(r) + "○".repeat(Math.max(0, max - r)));
 
   // Geteilter Build (#/bi/<code>)
   let preview = null;
@@ -458,7 +465,7 @@ window.WFHBuilds = (() => {
     const cur = isArc ? b.arcs[pick.slot] : b.mods[pick.slot];
     const curItem = cur && (isArc ? arcById(cur.id) : modIdx()?.byId[cur.id]);
     const max = curItem ? (isArc ? curItem.max || ARC_RANK_MAX : curItem.max) : 0;
-    document.getElementById("bpick-cur").innerHTML = curItem ? `<div class="bpick-cur"><div><b>${esc(curItem.de)}</b><div class="m">${esc(curItem.st?.[0] || "")}</div></div>
+    document.getElementById("bpick-cur").innerHTML = curItem ? `<div class="bpick-cur"><div><b>${esc(curItem.de)}</b><div class="m">${A.elemText(curItem.st?.[0] || "")}</div></div>
       <div class="stepper small"><button data-brank="-1" aria-label="Rang runter">−</button><span>R${cur.r}</span><button data-brank="1" aria-label="Rang hoch">+</button></div>
       <button class="mini" data-brank="max">Max (${max})</button><button class="mini danger" data-bremove="1">Leeren</button></div>` : "";
     const q = pick.q.trim().toLowerCase();
@@ -472,7 +479,7 @@ window.WFHBuilds = (() => {
       const own = !isArc && inv ? (A.modCount(m.id) ? `<span class="tag ok">hast du</span>` : `<span class="tag missing">fehlt</span>`) : "";
       return `<button class="bopt r-${(m.r || "common").toLowerCase()}${cur?.id === m.id ? " on" : ""}" data-bpick="${esc(m.id)}">
         <div class="bopt-n">${esc(m.de)}${m.de !== m.n ? ` <span class="en">${esc(m.n)}</span>` : ""}</div>
-        <div class="bopt-s">${esc((m.st || []).join(" · "))}</div>
+        <div class="bopt-s">${A.elemText((m.st || []).join(" · "))}</div>
         <div class="tags">${isArc ? `<span class="tag">${esc(m.k)}</span>${m.src ? `<span class="tag">${esc(m.src)}</span>` : ""}` : `<span class="tag">${polGlyph(m.p, "polico inl")} ${esc(m.p || "")} · ${Math.abs(m.dr ?? 0) + m.max}</span>`}
           ${m.aug ? `<span class="tag aug">Augment</span>` : ""}${m.ex && pick.slot === "ex" ? `<span class="tag">Exilus</span>` : ""}${A.KERN_MODS.has(m.n) ? `<span class="tag kern">Kern</span>` : ""}${own}</div></button>`;
     }).join("") + (total > list.length ? `<div class="m">${total - list.length} weitere, bitte genauer suchen.</div>` : "") + (!total ? `<div class="empty">${isArc && !arcanes ? "Lade Arkana …" : "Nichts gefunden."}</div>` : "");
