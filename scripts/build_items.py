@@ -5,6 +5,7 @@
   data/relics.json pro Relikt: Belohnungen (mit zugehörigem meisterbarem Item) und beste Farm-Orte
                    (Mission + Rotation aus den offiziellen Belohnungstabellen, warframe-public-export-plus)
   data/mods.json   alle Mods mit deutschem Namen, Werten auf Maximalrang und besten Fundorten
+  data/inventory-names.json  deutsche Spielnamen -> Schlüssel der App (für das Inventur-Programm in inventur/)
 
 Läuft wöchentlich per GitHub Action, damit neuer Content automatisch auftaucht.
 Aufruf: python scripts/build_items.py [ausgabe-ordner]
@@ -19,7 +20,9 @@ import urllib.request
 REGISTRY = "https://registry.npmjs.org/@wfcd/items/latest"
 ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
               "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
-EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests", "Misc", "Mods"]
+EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests", "Misc", "Mods", "Arcanes", "Fish", "Railjack"]
+# Für die Inventur zusätzlich alles, was sonst noch im Inventar stehen kann (Kategorie "other").
+OTHER_FILES = ["Skins", "Glyphs", "Sigils"]
 WORLDSTATE = "https://registry.npmjs.org/warframe-worldstate-data/latest"
 # Offizieller Public Export (aufbereitet): enthält die Rezepte der Bauteil-Blaupausen (Chassis, Neuroptik …)
 EXPORT_PLUS = "https://registry.npmjs.org/warframe-public-export-plus/latest"
@@ -66,7 +69,7 @@ def fetch_package():
         blob = r.read()
     data = {}
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
-        for name in ITEM_FILES + EXTRA_FILES:
+        for name in ITEM_FILES + EXTRA_FILES + OTHER_FILES:
             data[name] = json.load(tar.extractfile(f"package/data/json/{name}.json"))
         # Offizielle deutsche Namen aus dem Spiel (Items, Bauteile, Ressourcen, Knoten)
         data["de"] = json.load(tar.extractfile("package/data/json/i18n/de.json"))
@@ -577,6 +580,8 @@ def build(out_dir):
     write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']} (Belohnungstabellen)", "relics": relics})
     mods = build_mods(data["Mods"], de)
     write(f"{out_dir}/mods.json", {"source": f"@wfcd/items {version}", "count": len(mods), "mods": mods})
+    names = build_inventory_names(data, de, items, farm, mods, used_res)
+    write(f"{out_dir}/inventory-names.json", {"source": f"@wfcd/items {version}", "count": len(names), "names": names})
     glossary = GLOSSARY_FULL
     write(f"{out_dir}/glossary-de.json", {"source": f"@wfcd/items {version} + warframe-worldstate-data", "terms": glossary})
     print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte, {len(mods)} Mods, {len(glossary)} Begriffe (@wfcd/items {version})")
@@ -797,6 +802,69 @@ def build_glossary(data, ws, part_owner, items):
     for it in items.values():
         add(f"{it['name']} Blueprint", f"{it['de']} Blaupause")
     return gl
+
+
+def build_inventory_names(data, de, items, farm, mods, used_res):
+    """Liste [deutscher Name wie im Spiel, Kategorie, Schlüssel, englischer Name] für das Inventur-Programm.
+
+    Kategorien und Schlüssel passen zu den Dateien auf Branch data:
+      part   -> owned-parts.json have  "<uid>|<Teil>"     (gebautes Bauteil bzw. Prime-Teil)
+      partbp -> owned-parts.json bp    "<uid>|<Teil>"     (Bauteil-Blaupause)
+      mainbp -> owned-parts.json have  "<uid>|Blueprint"  (Haupt-Blaupause)
+      item   -> gebautes Item (uid)
+      relic  -> owned-relics.json "Meso D8"
+      mod    -> owned-parts.json mods  (Mod-id aus mods.json)
+      res    -> owned-parts.json res   (englischer Name)
+      arcane / other -> nur im vollen Bestand (owned-inventory.json)
+    """
+    out, seen = [], set()
+
+    def add(dn, cat, key, en=""):
+        dn = (dn or "").strip()
+        if not dn or (dn.lower(), cat) in seen:
+            return
+        seen.add((dn.lower(), cat))
+        out.append([dn, cat, key, en])
+
+    for uid, f in farm.items():
+        it = items.get(uid)
+        if not it:
+            continue
+        for p in f.get("parts") or []:
+            if p["part"] == "Item":
+                continue
+            if p["part"] == "Blueprint":
+                add(f"{it['de']} Blaupause", "mainbp", f"{uid}|Blueprint", f"{it['name']} Blueprint")
+                continue
+            pde = p.get("de") or p["part"]
+            # Im Spiel: "Lex Prime: Gehäuse", "Gyre: Chassis Blaupause"; ohne Doppelpunkt als Ausweichform
+            for full in (f"{it['de']}: {pde}", f"{it['de']} {pde}"):
+                add(full, "part", f"{uid}|{p['part']}", f"{it['name']} {p['part']}")
+                add(f"{full} Blaupause", "partbp", f"{uid}|{p['part']}", f"{it['name']} {p['part']} Blueprint")
+    for uid, it in items.items():
+        add(it["de"], "item", uid, it["name"])
+    for r in data["Relics"]:
+        if r.get("name", "").endswith(" Intact"):
+            base = r["name"][: -len(" Intact")]
+            era, code = base.split(" ", 1)
+            add(f"{era}-Relikt: {code}", "relic", base, f"{base} Relic")
+    for m in mods:
+        add(m["de"], "mod", m["id"], m["n"])
+    for a in data["Arcanes"]:
+        if a.get("name"):
+            add(nice((de.get(a["uniqueName"]) or {}).get("name") or a["name"]), "arcane", a["uniqueName"], a["name"])
+    for en, (uid, dn) in used_res.items():
+        add(dn, "res", en, en)
+    for f in ["Resources", "Fish"]:
+        for x in data[f]:
+            if x.get("name"):
+                add(nice((de.get(x["uniqueName"]) or {}).get("name") or x["name"]), "res", x["name"], x["name"])
+    for f in ITEM_FILES + ["Misc", "Gear", "Railjack", "Components"] + OTHER_FILES:
+        for x in data[f]:
+            if x.get("name") and x["uniqueName"] not in items:
+                add(nice((de.get(x["uniqueName"]) or {}).get("name") or x["name"]), "other", x["uniqueName"], x["name"])
+    out.sort(key=lambda e: (e[1], e[0]))
+    return out
 
 
 def write(path, obj):

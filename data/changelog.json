@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-inventur-pc",
+      "date": "2026-12-11",
+      "title": "Inventur per Tastendruck am PC",
+      "items": [
+        "Neues kleines Windows-Programm „Warframe-Inventur“: Im Spiel F9 drücken, dann liest es Void-Relikte, Inventar und Mods selbst aus und lädt alles hierher.",
+        "Relikte, Teile, Blaupausen, Ressourcen und Mods werden dabei automatisch aktualisiert, dazu ein vollständiger Bestand mit allem Erkannten.",
+        "Download und Anleitung: github.com/MrOctoGram/WarframeHelper/releases/tag/inventur"
+      ]
+    },
+    {
       "id": "2026-12-11-changelog",
       "date": "2026-12-11",
       "title": "Neuigkeiten in der App",
