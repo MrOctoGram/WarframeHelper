@@ -52,8 +52,8 @@ for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures")))
     print("WORDS", key, json.dumps([[w["t"], w["x"], w["y"], w["w"], w["h"]] for w in words], ensure_ascii=False))
     class G:
         @staticmethod
-        def ocr_crop(img, box):
-            return crop_words(ocr, img, box)
+        def ocr_crop(img, box, **kw):
+            return crop_words(ocr, img, box, **kw)
     bl = blocks(fragments(in_region(words, st.get("region"), im.width, im.height)))
     extra = Runner(G(), {}, log=print).reread_badges(st, im, bl)
     print("   nachgelesen:", [(w["t"], w["x"], w["y"]) for w in extra])

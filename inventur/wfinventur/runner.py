@@ -251,14 +251,22 @@ class Runner:
                 continue
             cx = c["x"] + c["w"] / 2
             box = (cx + dx1 * h, c["y"] + dy1 * h, cx + dx2 * h, c["y"] + dy2 * h)
-            try:
-                ws = self.g.ocr_crop(img, box)
-            except Exception as e:
-                self.log(f"Nachlesen fehlgeschlagen: {e}")
-                return extra
-            ws = join_badge(ws)
-            ws = [w for w in ws if parse_count(w["t"]) is not None or len(w["t"]) <= 2]
-            extra.extend(ws)
+            # Winzige Plaketten liest die Texterkennung je nach Vergrößerung mal so, mal so:
+            # mehrere Varianten probieren, bis eine Anzahl herauskommt.
+            got = []
+            for kw in BADGE_TRIES:
+                try:
+                    ws = self.g.ocr_crop(img, box, **kw)
+                except TypeError:
+                    ws = self.g.ocr_crop(img, box) if not got else []
+                except Exception as e:
+                    self.log(f"Nachlesen fehlgeschlagen: {e}")
+                    return extra
+                ws = [w for w in join_badge(ws) if parse_count(w["t"]) is not None]
+                if ws:
+                    got = ws
+                    break
+            extra.extend(got)
         return extra
 
     # --- Gesamtlauf -----------------------------------------------------------------
@@ -286,6 +294,10 @@ class Runner:
         if not only_current and self.cfg.get("close_menu_at_end", True):
             self.g.key_esc()
         return {"stations": out, "seconds": round(time.time() - started, 1)}
+
+
+BADGE_TRIES = [{"scale": 3.0, "invert": True}, {"scale": 4.0, "invert": False}, {"scale": 2.2, "invert": False},
+               {"scale": 5.0, "invert": True}]
 
 
 def join_badge(ws):
