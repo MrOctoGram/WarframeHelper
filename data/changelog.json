@@ -1,0 +1,82 @@
+{
+  "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
+  "entries": [
+    {
+      "id": "2026-12-11-inventur-pc",
+      "date": "2026-12-11",
+      "title": "Inventur per Tastendruck am PC",
+      "items": [
+        "Neues kleines Windows-Programm „Warframe-Inventur“: Im Spiel F9 drücken, dann liest es Void-Relikte, Inventar und Mods selbst aus und lädt alles hierher.",
+        "Relikte, Teile, Blaupausen, Ressourcen und Mods werden dabei automatisch aktualisiert, dazu ein vollständiger Bestand mit allem Erkannten.",
+        "Download und Anleitung: github.com/MrOctoGram/WarframeHelper/releases/tag/inventur"
+      ]
+    },
+    {
+      "id": "2026-12-11-changelog",
+      "date": "2026-12-11",
+      "title": "Neuigkeiten in der App",
+      "items": [
+        "Nach einem Update öffnet sich dieses Fenster einmal von selbst und zeigt, was neu ist.",
+        "Über den Knopf „✦“ oben neben ↻ (oder „Neuigkeiten“ ganz unten) kannst du es jederzeit wieder öffnen."
+      ]
+    },
+    {
+      "id": "2026-12-11-sell-fokus",
+      "date": "2026-12-11",
+      "title": "Verkaufen statt horten, Fokus und Intrinsics",
+      "items": [
+        "Neue Seite „Verkaufen statt horten“: zeigt überzählige Prime-Teile, doppelte Mods und doppelte Sets mit Platin-Preis und sagt, ob sich Verkaufen, Dukaten oder Endo mehr lohnt.",
+        "Neue Seite „Fokus“: Railjack- und Drifter-Intrinsics kommen automatisch aus deinem Profil, mit freien Punkten und was du jetzt steigern kannst. Fokus-Knoten der 5 Schulen hakst du selbst ab.",
+        "Zu finden im Plan und am PC in der Seitenleiste. Die Preise kommen wie bisher über die Erweiterung, eine neue Version brauchst du nicht."
+      ]
+    },
+    {
+      "id": "2026-12-11-builds",
+      "date": "2026-12-11",
+      "title": "Builds",
+      "items": [
+        "Neuer Bereich „Builds“: eigene Ausrüstungen für Frames und Waffen anlegen, mit Mods, Arkana, Rang und Polarität je Platz.",
+        "Die App rechnet die Mod-Kapazität aus und schlägt Polaritäten vor, wenn es nicht passt.",
+        "Fehlende Mods werden mit Fundort angezeigt. Ein Build lässt sich als Link teilen, und es gibt Such-Links zu Overframe."
+      ]
+    },
+    {
+      "id": "2026-12-11-heute-vault",
+      "date": "2026-12-11",
+      "title": "Heute-Checkliste und Vault-Hinweis",
+      "items": [
+        "Neuer Bereich „Heute“: Tages- und Wochenaufgaben (Sortie, Nightwave, Archon-Jagd, Circuit, Teshin, Archimedea und mehr) zum Abhaken, mit Countdown bis zum Reset.",
+        "Häkchen setzen sich zum Reset von selbst zurück, eigene Aufgaben kannst du ergänzen.",
+        "Prime-Items, die bald aus den Relikten verschwinden („Vault“), sind markiert, und der Plan erinnert dich, sie vorher zu sichern."
+      ]
+    },
+    {
+      "id": "2026-12-11-mod-karten",
+      "date": "2026-12-11",
+      "title": "Mods wie im Spiel",
+      "items": [
+        "Mods sehen jetzt aus wie Karten im Spiel, mit Seltenheits-Rahmen und Polaritäts-Symbol.",
+        "Du kannst mehrere Kopien eines Mods in verschiedenen Rängen eintragen (z. B. 1× max. und 2× Rang 0)."
+      ]
+    },
+    {
+      "id": "2026-12-11-farm-kette",
+      "date": "2026-12-11",
+      "title": "Farm-Kette",
+      "items": [
+        "Für jedes fehlende Teil zeigt die App den ganzen Weg: welches Relikt, in welcher Mission und Rotation es droppt, und welcher Void-Riss gerade offen ist.",
+        "Zu finden unter Teile → „Farm-Kette“ und auf jeder Teil- und Relikt-Seite."
+      ]
+    },
+    {
+      "id": "2026-12-11-mods",
+      "date": "2026-12-11",
+      "title": "Neuer Bereich Mods",
+      "items": [
+        "Alle rund 1.400 Mods mit deutschen Namen, Werten und Fundorten.",
+        "Filter nach Art, Seltenheit, Augments, Primed und mehr, plus eine Liste wichtiger Kern-Mods.",
+        "Deinen Mod-Bestand pflegst du von Hand, er wird wie die Teile gesichert."
+      ]
+    }
+  ]
+}

@@ -11,7 +11,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app/icon-180.png">
-  <link rel="stylesheet" href="app/style.css?v=18">
+  <link rel="stylesheet" href="app/style.css?v=23">
+  <link rel="stylesheet" href="app/builds.css?v=23">
+  <link rel="stylesheet" href="app/changelog.css?v=23">
 </head>
 <body>
   <aside class="side">
@@ -26,10 +28,12 @@
 
   <nav class="tabs" id="tabs" aria-label="Bereiche">
     <a href="#/plan" data-view="plan" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h7" /><circle cx="18" cy="17" r="3" /></svg><span>Plan</span></a>
+    <a href="#/heute" data-view="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z" /><path d="M8 12.2l2.8 2.8L16 9.6" /></svg><span>Heute</span></a>
     <a href="#/mastery" data-view="mastery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg><span>Mastery</span></a>
     <a href="#/parts" data-view="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg><span>Teile</span></a>
     <a href="#/relics" data-view="relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 2 6.5 5.6 6.5 9.5S15.6 20.5 12 21.5C8.4 20.5 5.5 16 5.5 12S8 4.5 12 2.5z" /><path d="M12 7v10M9 10l3-3 3 3" /></svg><span>Relikte</span></a>
     <a href="#/mods" data-view="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l2 3v12l-2 3H6l-2-3V6z" /><path d="M8 8h8M8 12h8M10 16h4" /></svg><span>Mods</span></a>
+    <a href="#/builds" data-view="builds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l7.5 4.3v9.8L12 21.2l-7.5-4.3V7.1z" /><path d="M12 7.5l3.6 2.1v4.8L12 16.5l-3.6-2.1V9.6z" /></svg><span>Builds</span></a>
   </nav>
   <section class="hud" id="hud" aria-label="Überblick"></section>
   </aside>
@@ -72,6 +76,7 @@
       <input id="parts-search" type="search" placeholder="Item oder Teil suchen, z. B. Gara oder Neuroptik" autocomplete="off">
       <div class="seg" id="parts-filter">
         <button data-pf="close" class="on">Fast fertig</button>
+        <button data-pf="chain">Farm-Kette</button>
         <button data-pf="value">Mastery</button>
         <button data-pf="all">Alle</button>
         <button data-pf="buy">Kaufen</button>
@@ -172,6 +177,22 @@
     <section id="mods-list" class="list"></section>
    </div>
 
+   <!-- Build-Sammlung (app/builds.js) -->
+   <div id="builds-view" class="view" hidden>
+    <section id="builds-summary"></section>
+    <section id="builds-list"></section>
+   </div>
+
+   <!-- Verkaufen statt horten: überzählige Teile und Mods mit Platin-Preisen -->
+   <div id="sell-view" class="view" hidden>
+    <section id="sell"></section>
+   </div>
+
+   <!-- Fokus und Intrinsics -->
+   <div id="fokus-view" class="view" hidden>
+    <section id="fokus"></section>
+   </div>
+
    <!-- Detailseite: Item, Teil oder Relikt (persönliches Wiki) -->
    <div id="page-view" class="view" hidden>
     <button class="back" id="back" type="button">‹ Zurück</button>
@@ -182,10 +203,13 @@
   <footer class="foot">
     Itemdaten: <a href="https://github.com/WFCD/warframe-items" target="_blank" rel="noopener">WFCD/warframe-items</a> ·
     Texte: <a href="https://wiki.warframe.com" target="_blank" rel="noopener">wiki.warframe.com</a> ·
-    Profil: offizieller Warframe-Profil-Endpunkt · Inoffizielles Fan-Tool
+    Profil: offizieller Warframe-Profil-Endpunkt · Builds-Links: overframe.gg · Inoffizielles Fan-Tool
   </footer>
 
-  <script src="app/meta.js?v=18"></script>
-  <script src="app/app.js?v=18"></script>
+  <script src="app/meta.js?v=23"></script>
+  <script src="app/daily.js?v=23"></script>
+  <script src="app/builds.js?v=23"></script>
+  <script src="app/app.js?v=23"></script>
+  <script src="app/changelog.js?v=23"></script>
 </body>
 </html>

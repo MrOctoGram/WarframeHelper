@@ -78,7 +78,10 @@
     for (const e of r.LoadOutInventory?.XPInfo || []) xp[e.ItemType] = e.XP;
     // DisplayName enthält ein Plattform-Symbol aus dem privaten Unicode-Bereich, das ohne Spiel-Schrift als Kästchen erscheint.
     const name = (r.DisplayName || "?").replace(/[\uE000-\uF8FF]/g, "").trim();
-    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source };
+    // Intrinsics (Railjack/Drifter), aktive Fokus-Schule und Linsen an ausgerüsteten Items
+    const lenses = [];
+    for (const [slot, list] of Object.entries(r.LoadOutInventory || {})) if (Array.isArray(list) && slot !== "XPInfo") for (const it of list) if (it.FocusLens) lenses.push({ slot, lens: it.FocusLens });
+    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses };
   }
 
   function bridgeAvailable() {
@@ -243,7 +246,7 @@
     const ready = pr && pr.need && !pr.missing.length;
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
-      i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · Vault" : ""}</span>` : "",
+      i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
       i.mr > state.profile.mr ? `<span class="tag lock">ab MR ${i.mr}</span>` : "",
       ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
     ].join("");
@@ -643,7 +646,7 @@
       const r = await saveViaBridge("owned-parts.json", state.parts);
       state.partsSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
     }
-    for (const id of ["#parts-sync", "#mods-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
+    for (const id of ["#parts-sync", "#mods-sync", "#b-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
   }
 
   function partRow(i, p, opts = {}) {
@@ -694,6 +697,26 @@
           <div><div class="n">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</div><div class="m">${x.pr.have}/${x.pr.need} Teile da · +${fmt(x.st.open)} Mastery${x.i.vaulted ? " · im Vault" : ""}</div></div>
           <div class="pts">${x.price != null ? `<b>${x.price} Pl.</b>` : "<b>–</b>"}<small>${txt}</small></div></a>`; }).join("")
         + (all.length > (state.partsShown || 40) ? `<button class="more" id="parts-more">${all.length - (state.partsShown || 40)} weitere anzeigen</button>` : "") || `<div class="empty">Keine fehlenden Prime-Teile.</div>`;
+      const el = $("#parts-sync");
+      if (el) el.textContent = state.partsSync;
+      return;
+    }
+    // Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss
+    if (mode === "chain") {
+      const rows = chainRows(statusMap, (i) => inGroup(i) && matches(i));
+      const heads = ["Sofort öffnen: Relikt da, Riss offen", "Relikt da, auf passenden Riss warten", "Relikt farmen", "Nur im Vault"];
+      const n = [0, 1, 2, 3].map((k) => rows.filter((r) => r.rank === k).length);
+      $("#parts-summary").innerHTML = `<div class="pickbox">${rows.length ? `<b>${rows.length} fehlende Teile</b> aus Relikten: ${n[0] ? `${n[0]} sofort öffnen, ` : ""}${n[1] ? `${n[1]} Relikt schon da, ` : ""}${n[2]} farmbar, ${n[3]} nur im Vault.` : "Keine fehlenden Relikt-Teile."}
+        <div class="m">Je Teil: aus welchem Relikt (Seltenheit, Chance), wo du das Relikt bekommst (Mission und Rotation) und ob gerade ein passender Void-Riss offen ist. ${state.world ? "" : "Risse werden noch geladen."}</div></div>`;
+      let last = -1;
+      const shown = rows.slice(0, state.partsShown || 40);
+      box.innerHTML = shown.map((r) => {
+        const h = r.rank !== last ? `<h3 class="ch-head">${heads[r.rank]} <span class="muted">(${n[r.rank]})</span></h3>` : "";
+        last = r.rank;
+        return `${h}<div class="item chainrow">${imgHtml(r.i)}<div><a class="n" href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>
+          <div class="m">+${fmt(r.st.open)} Mastery${(r.p.count || 1) > 1 ? ` · ${r.p.count}× nötig, ${partCount(r.i.id, r.p)} da` : ""}</div></div>
+          <div class="chainbox">${chainHtml(r.i, r.p, { relics: 1, missions: 1 })}</div></div>`;
+      }).join("") + (rows.length > shown.length ? `<button class="more" id="parts-more">${rows.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
       if (el) el.textContent = state.partsSync;
       return;
@@ -884,7 +907,10 @@
         <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
         <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
         <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
-        <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).length)} Sorten</b></a>
+        <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).filter((id) => modCount(id) > 0).length)} Sorten</b></a>
+        ${D().hud()}
+        ${(() => { const ss = state.farm && state.relics ? sellSummary() : null; return ss?.plat ? `<a href="#/sell"><span>Verkaufen</span><b>≈ ${fmt(ss.plat)} Pl.</b></a>` : ""; })()}
+        ${(() => { const x = intrinsicsInfo(); return x ? `<a href="#/fokus"><span>Intrinsics</span><b>${x.ranks} / ${x.max}</b></a>` : ""; })()}
         <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
         <a href="#/inventur" class="${inv.due ? "due" : ""}"><span>Inventur</span><b>${inv.due ? "fällig" : `in ${INV_DAYS - inv.days} T.`}</b></a>
       </div>`;
@@ -932,7 +958,7 @@
             <div class="m">${x.r.v ? "Im Vault: droppt aktuell nicht." : `Farmen: ${escapeHtml(x.r.best[0]?.text || "?")}${x.r.best[0]?.tip ? ` · Tipp: ${escapeHtml(x.r.best[0].tip)}` : ""}`}</div></div>`
         : "";
       return `${head}<div class="item relic-own e-${e.toLowerCase()}${x.count ? " has" : ""}" data-owned="${escapeHtml(x.name)}">
-        <div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a>${x.r.v ? `<div class="tag">Vault</div>` : ""}</div>
+        <div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a>${D().badge(D().relicVault(x.name))}</div>
         <div><div class="n">${x.needed.length ? `${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für dich` : "nichts mehr für Mastery"}</div>
           <div class="m">${x.items.length ? linkify(x.items.join(", ")) : escapeHtml(x.r.rw.slice(0, 3).map((rw) => rwName(rw, statusMap)).join(", "))}</div></div>
         <div class="stepper"><button data-step="-1" aria-label="weniger">−</button><span>${x.count}</span><button data-step="1" aria-label="mehr">+</button></div>
@@ -994,9 +1020,73 @@
   }
   const RARITY_DE = { Common: "gewöhnlich", Uncommon: "ungewöhnlich", Rare: "selten" };
 
-  function relicChips(list) {
+  // ---------- Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss ----------
+  // Aktive Void-Risse je Stufe (normal zuerst, Überleben/Verteidigung bevorzugt)
+  function fissuresFor(era) {
+    const now = Date.now();
+    return (state.world?.fissures || []).filter((f) => new Date(f.expiry) > now && (f.tier === era || f.tier === "Omnia"))
+      .sort((a, b) => (a.isHard - b.isHard) || (PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)));
+  }
+  function varziaRelics() {
+    const vt = state.world?.vaultTrader;
+    if (!vt?.inventory?.length || new Date(vt.expiry) <= Date.now()) return new Set();
+    const byU = {};
+    for (const [n, r] of Object.entries(state.relics || {})) if (r.u) byU[r.u] = n;
+    return new Set(vt.inventory.map((x) => byU[(x.uniqueName || "").split("/").pop()]).filter(Boolean));
+  }
+  // Relikte für ein Teil, beste zuerst: im Bestand, dann farmbar (nach Chance), dann Vault
+  function chainFor(i, p) {
+    const list = partRelics()[partKey(i.id, p.part)] || [];
     const counts = state.owned.counts;
-    return `<div class="rchips">${list.map((x) => `<a class="rchip${x.v ? " vault" : ""}${counts[x.relic] ? " has" : ""}" href="${relicHref(x.relic)}">${escapeHtml(x.relic)}<small>${x.v ? "Vault" : RARITY_DE[x.r] || ""}${counts[x.relic] ? ` · ${counts[x.relic]}× da` : ""}</small></a>`).join("")}</div>`;
+    const varzia = varziaRelics();
+    return list.map((x) => ({ ...x, own: counts[x.relic] || 0, varzia: varzia.has(x.relic), best: state.relics?.[x.relic]?.best || [] }))
+      .sort((a, b) => (!!b.own - !!a.own) || (a.v - b.v) || (b.varzia - a.varzia) || (b.c || 0) - (a.c || 0));
+  }
+  function fisLine(f) {
+    return `${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}${f.isHard ? " (Stahlpfad)" : ""}, bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function chainStepHtml(x, missions) {
+    const era = x.relic.split(" ")[0];
+    const fis = fissuresFor(era);
+    const pct = x.c != null ? ` · ${String(x.c).replace(".", ",")} %` : "";
+    const badge = x.own ? `<span class="tag ready">${x.own}× im Bestand</span>` : x.varzia ? `<span class="tag ready">gerade bei Varzia</span>` : x.v ? `<span class="tag lock">Vault</span>` : "";
+    const head = `<div class="ch-relic"><span class="ch-ico ${escapeHtml(era.toLowerCase())}">◆</span><a href="${relicHref(x.relic)}"><b>${escapeHtml(x.relic)}</b></a> <span class="muted">${RARITY_DE[x.r] || ""}${pct}</span> ${badge}</div>`;
+    const open = fis.length ? `<div class="ch-step fis"><span class="ch-k">Öffnen</span><span><b>Riss offen:</b> ${fisLine(fis[0])}${fis.length > 1 ? ` <span class="muted">+${fis.length - 1} weitere</span>` : ""}</span></div>`
+      : `<div class="ch-step"><span class="ch-k">Öffnen</span><span class="muted">in einem ${escapeHtml(era)}-Riss (gerade keiner offen, Risse wechseln laufend)</span></div>`;
+    let get = "";
+    if (x.own) get = "";
+    else if (x.v) get = `<div class="ch-step"><span class="ch-k">Holen</span><span class="muted">${x.varzia ? "Jetzt bei Varzia (Maroos Basar, Mars) für Aya." : "Im Vault: droppt nirgends. Nur per Handel oder wenn Varzia es anbietet."}</span></div>`;
+    else get = x.best.slice(0, missions).map((o, k) => `<div class="ch-step${k ? " alt" : ""}"><span class="ch-k">${k ? "oder" : "Farmen"}</span><span>${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip && !k ? `<small class="tip">Tipp: ${linkify(o.tip)}</small>` : ""}</span></div>`).join("");
+    return `<div class="chain${x.own ? " own" : x.v && !x.varzia ? " vault" : ""}">${head}${get}${x.v && !x.own && !x.varzia ? "" : open}</div>`;
+  }
+  // relics: wie viele Relikte zeigen, missions: Orte je Relikt
+  function chainHtml(i, p, { relics = 3, missions = 2 } = {}) {
+    const all = chainFor(i, p);
+    if (!all.length) return "";
+    const live = all.filter((x) => x.own || !x.v || x.varzia);
+    const vault = all.filter((x) => !(x.own || !x.v || x.varzia));
+    const shown = live.slice(0, relics);
+    const more = live.length - shown.length;
+    return `<div class="chains">${shown.map((x) => chainStepHtml(x, missions)).join("")}
+      ${more > 0 ? `<div class="m">${more} weitere Relikt${more > 1 ? "e" : ""}: ${live.slice(relics).map((x) => `<a href="${relicHref(x.relic)}">${escapeHtml(x.relic)}</a>`).join(", ")}</div>` : ""}
+      ${vault.length ? `<div class="m ch-vault">${live.length ? "Außerdem im Vault" : "Nur im Vault (Handel oder Varzia)"}: ${vault.map((x) => `<a href="${relicHref(x.relic)}">${escapeHtml(x.relic)}</a>`).join(", ")}</div>` : ""}</div>`;
+  }
+  // Überblick: alle fehlenden Relikt-Teile mit ihrer Kette, sortiert nach "geht sofort"
+  function chainRows(statusMap, keep) {
+    const rows = [];
+    for (const i of state.items) {
+      const st = statusMap[i.id];
+      if (st.status !== "missing" || !keep(i)) continue;
+      for (const p of partsOf(i)) {
+        if (partCount(i.id, p) >= (p.count || 1)) continue;
+        const ch = chainFor(i, p);
+        if (!ch.length) continue;
+        const top = ch[0];
+        const rank = top.own ? (fissuresFor(top.relic.split(" ")[0]).length ? 0 : 1) : !top.v ? 2 : top.varzia ? 2 : 3;
+        rows.push({ i, p, st, ch, top, rank });
+      }
+    }
+    return rows.sort((a, b) => a.rank - b.rank || b.st.open - a.st.open || a.i.name.localeCompare(b.i.name, "de"));
   }
 
   function stepperHtml(key, c, kind = "p") {
@@ -1023,7 +1113,7 @@
     const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
-      i.prime ? `<span class="tag prime">Prime${i.vaulted ? " · im Vault" : ""}</span>` : "",
+      i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
       i.mr ? `<span class="tag${i.mr > state.profile.mr ? " lock" : ""}">ab MR ${i.mr}</span>` : "",
       i.cap > 30 ? `<span class="tag">Rang ${i.cap}</span>` : "",
       i.released ? `<span class="tag">seit ${escapeHtml(i.released.slice(0, 4))}</span>` : "",
@@ -1040,11 +1130,12 @@
       const need = done ? 0 : p.count || 1;
       const ok = need && c >= need;
       const rel = pr2[partKey(id, p.part)] || [];
-      const opts = ok || done ? "" : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
+      const chain = !ok && !done && rel.length ? chainHtml(i, p, { relics: 2, missions: 1 }) : "";
+      const opts = ok || done ? "" : chain ? chain : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
         : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}${k ? "" : elemHtml(o.text, true)}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
           <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
-          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
+          ${opts}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
@@ -1060,7 +1151,8 @@
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
       : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
-    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${market}${famHtml}${wiki}</div></div>`;
+    const buildsHtml = window.WFHBuilds ? WFHBuilds.itemSection(i) : "";
+    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {
@@ -1079,9 +1171,9 @@
     return `<header class="phead">${imgHtml(i, "big")}<div><div class="m"><a href="${itemHref(id)}">${escapeHtml(i.name)}</a></div><h1>${escapeHtml(partDe(p))}</h1>
         <div class="tags"><span class="tag">${escapeHtml(i.group)}</span>${d ? `<span class="tag prime">${d} Dukaten</span>` : ""}</div></div></header>
       <div class="pstat${need && c < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
-      ${p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
+      ${rel.length ? `<h2>Farm-Kette</h2><div class="m sub">Teil → Relikt → Mission und Rotation → im passenden Void-Riss öffnen.</div>${chainHtml(i, p, { relics: 6, missions: 3 })}`
+        : p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
         : `<h2>So bekommst du es</h2><ul class="opts">${(p.options || []).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`}
-      ${rel.length ? `<h2>In diesen Relikten</h2>${relicChips(rel)}` : ""}
       <h2>Andere Teile von ${escapeHtml(i.name)}</h2><div class="linkrow">${partsOf(i).filter((x) => x !== p).map((x) => `<a class="pill${partCount(id, x) >= (x.count || 1) ? " done" : ""}" href="${partHref(id, x.part)}">${escapeHtml(partDe(x))}<small>${partCount(id, x)}× da</small></a>`).join("")}</div>`;
   }
 
@@ -1100,11 +1192,14 @@
         ${count ? `<button class="mini got" data-got="${escapeHtml(name)}" data-rw="${escapeHtml(rw.n)}">Bekommen</button>` : ""}</div>`;
     }).join("");
     const where = r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
-      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+    const era = name.split(" ")[0];
+    const fis = fissuresFor(era);
+    const fisHtml = `<h2>Öffnen</h2>${fis.length ? `<div class="linkrow small">${fis.slice(0, 4).map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${fisLine(f)}</span>`).join("")}</div>` : `<div class="m">Gerade kein ${escapeHtml(era)}-Riss offen. Risse wechseln laufend, schau später nochmal.</div>`}`;
     return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
-        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? `<span class="tag lock">Vault</span>` : `<span class="tag ok">droppt aktuell</span>`}</div></div></header>
+        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? "" : `<span class="tag ok">droppt aktuell</span>`}${D().badge(D().relicVault(name))}</div></div></header>
       <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
-      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}`;
+      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
 
   function renderPage() {
@@ -1112,7 +1207,8 @@
     if (!state.page) return;
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : "";
+    $("#back").hidden = kind === "today";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1262,6 +1358,8 @@
       d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") });
     if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
       d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partDe(x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
+    const vs = D().vaultStep();
+    if (vs) steps.push(vs);
     if (d.topMissions.length) steps.push({ t: "Farmen", sub: "Missionen, in denen die meisten fehlenden Teile droppen", body:
       d.topMissions.map((m) => `<div class="mission"><div class="mn">${linkify(m.node)}</div><div class="m">${m.parts.length} Teil${m.parts.length > 1 ? "e" : ""} für ${m.items.size} Item${m.items.size > 1 ? "s" : ""} · +${fmt(m.mastery)} Mastery${m.tip ? ` · Tipp: ${linkify(m.tip)}` : ""}</div>${elemHtml(m.node)}
         <div class="linkrow small">${m.parts.slice(0, 6).map((x) => `<a class="pill" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</a>`).join("")}${m.parts.length > 6 ? `<span class="muted">+${m.parts.length - 6}</span>` : ""}</div></div>`).join("") });
@@ -1269,8 +1367,8 @@
     const buys = buyList().filter((x) => x.price != null && x.price <= BUY_MAX);
     if (buys.length) steps.push({ t: "Günstig kaufen statt farmen", sub: `${buys.length === 1 ? "1 fehlendes Teil" : `${buys.length} fehlende Teile`} für je höchstens ${BUY_MAX} Platin · zusammen ${fmt(buys.reduce((s2, x) => s2 + x.price, 0))} Platin`, body:
       `<div class="linkrow small">${buys.slice(0, 8).map((x) => `<a class="pill ready" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}<small>${x.price} Pl.</small></a>`).join("")}</div><a class="btn" href="#/parts?buy">Einkaufsliste</a>` });
-    if (d.spare) steps.push({ t: "Aufräumen", sub: `${d.spare} überzählige Teile${d.spareD ? ` · ${fmt(d.spareD)} Dukaten` : ""}`, body:
-      `<a class="btn" href="#/parts?cleanup">Liste ansehen</a>` });
+    if (d.spare) { const ss = sellSummary(); steps.push({ t: "Verkaufen statt horten", sub: `${d.spare} überzählige Teile${ss.plat ? ` · etwa ${fmt(ss.plat)} Platin` : ""}${ss.duc ? ` · ${fmt(ss.duc)} Dukaten` : ""}`, body:
+      `<div class="linkrow"><a class="btn" href="#/sell">Was bringt Platin?</a><a class="pill" href="#/parts?cleanup">Aufräumen-Liste</a></div>` }); }
 
     const meta = window.WFH_META;
     const metaRow = (list) => list.map((x) => {
@@ -1281,7 +1379,7 @@
       const badge = s.status === "done" ? "gemeistert" : s.status === "progress" ? `Rang ${s.rank}` : pr && pr.have ? `${pr.have}/${pr.need} Teile` : "fehlt";
       return `<a class="meta" href="${itemHref(it.id)}">${imgHtml(it)}<div><div class="n">${escapeHtml(x.name)}${x.like ? ` <span class="muted">${escapeHtml(x.like)}</span>` : ""}</div><div class="m">${escapeHtml(x.why)}</div></div><span class="tag ${s.status}">${badge}</span></a>`;
     }).join("");
-    const inv = inventurBanner();
+    const inv = inventurBanner() + D().strip();
     el.innerHTML = `${inv}
       <div class="hero"><div class="kicker">Deine nächste Welle</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
       <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div></div>
@@ -1290,7 +1388,7 @@
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
         <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      </div><aside class="plan-side">${worldHtml()}
+      </div><aside class="plan-side">${worldHtml()}${progressCardHtml()}
       <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
   }
 
@@ -1385,13 +1483,13 @@
     if (c) state.parts.res[name] = c; else delete state.parts.res[name];
     touchParts();
   }
-  function touchParts() {
+  function touchParts(noRender) {
     state.parts.updatedAt = new Date().toISOString();
     localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
     state.partsSync = "Lokal gespeichert …";
     clearTimeout(partsTimer);
     partsTimer = setTimeout(syncParts, 2000);
-    render();
+    if (!noRender) render();
   }
   function resStepper(name, c) {
     return `<div class="resstep" data-xkey="${escapeHtml(name)}"><button data-xstep="-1" aria-label="weniger">−</button><input inputmode="numeric" value="${c}" data-xinput aria-label="Anzahl ${escapeHtml(name)}"><button data-xstep="1" aria-label="mehr">+</button></div>`;
@@ -1455,13 +1553,20 @@
   }
 
   // ---------- Live-Weltzustand (api.warframestat.us): Varzia, Baro, Void-Risse ----------
-  const WS_KEY = "wfh.world.v2";
+  const WS_KEY = "wfh.world.v3";
+  // Tages-/Wochen-Checkliste und Vault-Hinweis stehen in app/daily.js
+  let dailyApi = null;
+  const D = () => dailyApi ||= window.WFH_DAILY({ state, esc: escapeHtml, gloss: glossCell, fmt, render, loadWorld, touchParts, itemStatusMap, partProgress,
+    partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId });
   async function loadWorld() {
     try {
       const c = JSON.parse(localStorage.getItem(WS_KEY) || "null");
       if (c && Date.now() - c.at < 10 * 60000) { state.world = c.d; return render(); }
       const d = await (await fetch("https://api.warframestat.us/pc/?language=de", { cache: "no-store" })).json();
-      const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired) };
+      const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired),
+        sortie: d.sortie, archonHunt: d.archonHunt, steelPath: d.steelPath, dailyDeals: d.dailyDeals,
+        nightwave: d.nightwave && { expiry: d.nightwave.expiry, activeChallenges: d.nightwave.activeChallenges },
+        archimedeas: (d.archimedeas || []).map((a) => ({ type: a.typeKey || a.type, expiry: a.expiry })) };
       localStorage.setItem(WS_KEY, JSON.stringify({ at: Date.now(), d: slim }));
       state.world = slim;
     } catch { state.world = state.world || null; }
@@ -1569,7 +1674,18 @@
   const MOD_KINDS = ["Warframe", "Primär", "Sekundär", "Nahkampf", "Haltung", "Begleiter", "Archwing", "Necramech", "Parazon", "K-Drive", "Railjack", "Sonstiges"];
   const MOD_RARITY = { Common: "Gewöhnlich", Uncommon: "Ungewöhnlich", Rare: "Selten", Legendary: "Legendär" };
   const RARITY_ORDER = { Legendary: 0, Rare: 1, Uncommon: 2, Common: 3 };
-  const POL_GLYPH = { Madurai: "V", Vazarin: "D", Naramon: "—", Zenurik: "=", Unairu: "Ψ", Penjaga: "Π", Umbra: "U", Universal: "◇", Aura: "A" };
+  // Polaritäts-Symbole wie im Spiel (Vektorgrafiken aus wiki.warframe.com), Farbe kommt per CSS (currentColor)
+  const POL_SVG = {
+    Madurai: [50, `<path d="m 10.59322,45.127118 0.635593,-29.449152 c 0,0 -2.3305077,-2.542373 -5.5084737,-4.025424 C 13.559322,8.2627119 19.915254,4.8728813 19.915254,4.8728813 l 0.211865,18.6440677 c 8.68644,-6.991526 16.313559,-13.9830507 16.313559,-13.9830507 5.932204,-1.2711865 9.322034,5.2966097 9.322034,5.2966097 0,0 -26.483051,7.415255 -35.169492,30.29661 z"/>`],
+    Vazarin: [50, `<path d="M 37.640856,5.1003873 C 36.765017,5.2841879 37.028695,6.7637876 35.901504,6.308675 26.719831,6.602264 17.523026,6.6025768 8.3526715,7.15241 7.5312902,7.0176536 6.7787941,7.9655835 7.6243876,8.5229078 11.40461,11.59298 15.425424,14.356797 18.925202,17.760941 c 7.318042,6.861254 13.4384,15.241864 16.215076,24.977241 0.705891,1.031852 1.741461,-0.291445 2.158368,-0.93601 C 41.62747,35.649636 43.195017,27.881506 42.40768,20.465226 41.853131,15.267761 40.540519,10.085642 38.225966,5.3904595 38.100324,5.1997821 37.878597,5.0560634 37.640856,5.1003873 Z m 0.525938,11.8751657 c 0.841342,4.226753 -0.293565,8.723053 -2.760444,12.237653 -3.277079,-3.736753 -6.494106,-7.526665 -9.656797,-11.35585 4.074873,-0.432813 8.315945,-0.644555 12.417241,-0.881803 z"/>`],
+    Naramon: [50, `<path d="m 10.242086,35.426443 c 0,0 -2.7932962,-7.44879 -6.8901312,-15.642458 l 20.6703922,-0.558659 15.828677,-0.18622 0.744879,-5.027933 3.165736,7.63501 3.351955,6.89013 -22.346368,0.186219 -12.849162,-0.186219 z"/>`],
+    Zenurik: [50, `<g transform="translate(2.9033123,12.232624)"><path d="M -0.29103557,0.1444304 C 1.5711614,5.451692 6.9715343,9.8278559 6.9715343,9.8278559 12.092577,3.8688249 30.621441,6.7552299 30.621441,6.7552299 c 0,0 -6.517691,-8.7523273 -30.91247657,-6.6107995 z"/><path d="m 11.440807,14.297129 c 1.955307,4.841713 7.91434,9.869646 7.91434,9.869646 8.752327,-6.517691 24.487895,-2.048417 24.487895,-2.048417 0,0 -9.217877,-10.800743 -32.402235,-7.821229 z"/></g>`],
+    Unairu: [50, `<path d="m 45.24285,24.981603 c -23.070858,-2.696593 -31.010828,0.299621 -31.010828,0.299621 -3.895079,1.947541 -1.94754,13.632779 -1.94754,13.632779 0.125247,4.420632 -3.3480364,1.041886 -3.5954584,0.299622 C 0.14981062,22.43482 12.883725,12.54731 12.883725,12.54731 18.276914,7.3039335 31.759881,7.0043121 31.759881,7.0043121 c 1.198486,2.3969718 -1.498107,4.9437549 -1.498107,4.9437549 -9.438078,4.044891 -5.393187,6.741484 -5.393187,6.741484 16.179561,3.295838 20.374263,6.292052 20.374263,6.292052 z"/>`],
+    Penjaga: [50, `<path d="m 30.528858,39.849889 c 0,0 -7.44879,2.793296 -15.642457,6.890131 L 14.327742,26.069628 14.141522,10.240951 9.1135894,9.4960727 l 7.6350086,-3.165736 6.89013,-3.351955 0.186219,22.3463673 -0.186219,12.849162 z"/><path d="m 30.167597,31.564245 0,-0.558659 0.18622,-10.893855 11.080074,-4.748603 0.27933,11.824953 z"/>`],
+    Umbra: [52, `<path d="M47.9,1.2c-5.2,1.9-9.3,6.9-9.3,6.9l0,0c2.1,2.2,3.4,5,3.4,8c0,5.9-4.9,10.9-11.5,12.5c0,0,0,0,0,0l0,0C27.6,26.1,27.9,18,27.9,18c0-1.5-0.7-3.1-1.9-3.1s-1.9,1.6-1.9,3.1c0,0,0.3,8.2-2.6,10.7C14.9,27,10,22.1,10,16.1c0-3,1.3-5.8,3.4-8c0,0-4.5-5.2-9.4-7C8.6,5.5,7.4,10,6.9,12s-1.7,5-1.3,8.2c0,0,0,0,0-0.1c0,0,0,0,0,0.1c0,7.2,5.7,13.4,13.7,15.6c0,0.7,0,1.5,0,2.4c0,2.1,0.9,3.7,2.2,4.7v3.3c0,2.5,2,4.6,4.4,4.6s4.4-2.1,4.4-4.6v-3.3c1.4-1,2.2-2.6,2.2-4.7c0-0.9,0-1.7,0-2.4c8-2.2,13.7-8.4,13.7-15.6c0.4-3.2-0.8-6.3-1.3-8.2S43.4,5.5,47.9,1.2z M28.4,45.2c0,1.6-1.1,3-2.4,3s-2.4-1.3-2.4-3v-5.9c0-1.6,1.1-3,2.4-3s2.4,1.3,2.4,3V45.2z"/>`],
+    Universal: [52, `<path d="M33.9,14.8c5.4,6.2,2.6,29.5-24.8,36C35.8,55,49.6,36.6,47.4,22.2C45.7,18.4,37.9,14.8,33.9,14.8z"/><path d="M18.2,37.3c-5.4-6.2-2.6-29.5,24.8-36C16.3-2.9,2.5,15.5,4.7,29.9C6.4,33.7,14.2,37.3,18.2,37.3z"/>`],
+  };
+  const polIcon = (p, cls = "polico") => POL_SVG[p] ? `<svg class="${cls}" viewBox="0 0 ${POL_SVG[p][0]} ${POL_SVG[p][0]}" aria-hidden="true">${POL_SVG[p][1]}</svg>` : "";
   const MOD_PAGE = 60;
   // Kern-Mods: Claudes Auswahl der Mods, die fast jeder Build braucht (passend zu Ember/Banshee/Nekros, Ignis Wraith, Amprex).
   const KERN_MODS = new Set(("Vitality,Redirection,Steel Fiber,Intensify,Continuity,Streamline,Stretch,Flow,Primed Flow,Primed Continuity," +
@@ -1580,26 +1696,51 @@
     "Deep Freeze,Pathogen Rounds,Convulsion,Galvanized Diffusion,Galvanized Crosshairs,Pressure Point,Primed Pressure Point,Organ Shatter," +
     "Blood Rush,Weeping Wounds,Condition Overload,Primed Reach,Fever Strike,Molten Impact,North Wind,Shocking Touch,Berserker Fury," +
     "Gladiator Might,Drifting Contact,Point Blank,Hell's Chamber,Blaze,Ravage,Galvanized Hell,Galvanized Savvy,Primed Animal Instinct").split(","));
-  Object.assign(state, { mods: null, modSearch: "", modKind: "Alle", modOwn: "all", modKern: false, modRarity: "", modExtra: "", modSort: "name", modShown: MOD_PAGE, modOpen: new Set() });
+  Object.assign(state, { mods: null, modSearch: "", modKind: "Alle", modOwn: "all", modKern: false, modRarity: "", modExtra: "", modSort: "name", modShown: MOD_PAGE, modSheet: null });
 
   function loadMods() {
     if (state.mods || state.modsLoading) return;
     state.modsLoading = true;
-    fetch("data/mods.json?v=18").then((r) => r.json()).then((d) => { state.mods = d.mods; render(); })
+    fetch("data/mods.json?v=23").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
       .catch(() => { state.modsLoading = false; const el = $("#mods-list"); if (el) el.innerHTML = `<div class="empty">Mod-Daten konnten nicht geladen werden.</div>`; });
   }
-  const modCount = (id) => state.parts.mods?.[id] || 0;
-  const modMaxed = (id) => !!state.parts.modsMax?.[id];
-  function setMod(id, count) {
-    const c = Math.max(0, Math.min(99, count | 0));
-    state.parts.mods ||= {};
-    if (c) state.parts.mods[id] = c; else { delete state.parts.mods[id]; if (state.parts.modsMax) delete state.parts.modsMax[id]; }
+  // Bestand je Mod: { Rang: Anzahl }, z. B. { "0": 2, "10": 1 } = zwei unaufgewertete und eine maximierte Kopie.
+  // Ältere Stände (nur Anzahl, modsMax) werden beim ersten Zugriff umgerechnet.
+  function copies(id) {
+    const all = (state.parts.mods ||= {});
+    let c = all[id];
+    if (typeof c === "number") {
+      c = all[id] = c > 0 ? { 0: c } : {};
+      const mx = state.parts.modsMax?.[id] && modById(id)?.max;
+      if (mx) { if (c[0] > 1) c[0]--; else delete c[0]; c[mx] = (c[mx] || 0) + 1; }
+      if (state.parts.modsMax) delete state.parts.modsMax[id];
+    }
+    return c || {};
+  }
+  let modIndex = null;
+  const modById = (id) => { if (!modIndex && state.mods) modIndex = Object.fromEntries(state.mods.map((m) => [m.id, m])); return modIndex?.[id]; };
+  const modCount = (id) => Object.values(copies(id)).reduce((a, b) => a + b, 0);
+  const modTop = (id) => Math.max(-1, ...Object.entries(copies(id)).filter(([, n]) => n > 0).map(([r]) => Number(r)));
+  const modMaxed = (id) => { const m = modById(id); return !!m && (copies(id)[m.max] || 0) > 0; };
+  function addCopy(id, rank, delta) {
+    const c = { ...copies(id) };
+    c[rank] = Math.max(0, Math.min(99, (c[rank] || 0) + delta));
+    if (!c[rank]) delete c[rank];
+    if (Object.keys(c).length) state.parts.mods[id] = c; else delete state.parts.mods[id];
     touchParts();
   }
-  function toggleModMax(id) {
-    state.parts.modsMax ||= {};
-    if (state.parts.modsMax[id]) delete state.parts.modsMax[id];
-    else { state.parts.modsMax[id] = 1; if (!modCount(id)) (state.parts.mods ||= {})[id] = 1; }
+  // Schnell-Knöpfe auf der Karte: + = neue Kopie auf Rang 0, − = niedrigste Kopie weg
+  function quickMod(id, delta) {
+    if (delta > 0) return addCopy(id, 0, 1);
+    const ranks = Object.keys(copies(id)).map(Number).sort((a, b) => a - b);
+    if (ranks.length) addCopy(id, ranks[0], -1);
+  }
+  function moveCopy(id, from, to) {
+    const c = { ...copies(id) };
+    if (!c[from]) return;
+    c[from]--; if (!c[from]) delete c[from];
+    c[to] = (c[to] || 0) + 1;
+    state.parts.mods[id] = c;
     touchParts();
   }
   function modMatches(m, q) {
@@ -1639,11 +1780,12 @@
     };
     list.sort(sorters[state.modSort] || byName);
     renderModSummary();
-    if (!list.length) { box.innerHTML = `<div class="empty">Keine Mods für diesen Filter.</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">Keine Mods für diesen Filter.</div>`; renderModSheet(); return; }
     const vis = list.slice(0, state.modShown);
     box.innerHTML = vis.map(modHtml).join("") + (list.length > vis.length ? `<button class="more" id="mods-more">${list.length - vis.length} weitere anzeigen</button>` : "");
     const el = $("#mods-sync");
     if (el) el.textContent = state.partsSync;
+    renderModSheet();
   }
   function renderModSummary() {
     const all = state.mods;
@@ -1659,51 +1801,375 @@
       </div>
       ${have.length ? (kernMissing.length ? `<div class="pickbox">Kern-Mods, die dir noch fehlen: ${firstMissing.map((m) => `<a href="#/mods?q=${encodeURIComponent(m.de)}">${escapeHtml(m.de)}</a>`).join(", ")}${kernMissing.length > firstMissing.length ? ` und ${kernMissing.length - firstMissing.length} weitere` : ""}
           <div class="m">Kern-Mods = Mods, die in fast jeden Build gehören (Claudes Auswahl). Filter „Kern-Mods“ zeigt alle.</div></div>` : "")
-        : `<div class="m sub">Das Warframe-Profil verrät leider nicht, welche Mods du hast. Trag deinen Bestand mit + ein (im Spiel: Arsenal → Mods). „Max“ markiert, dass du eine Kopie voll aufgewertet hast.</div>`}`;
+        : `<div class="m sub">Das Warframe-Profil verrät leider nicht, welche Mods du hast. Trag deinen Bestand mit + ein (im Spiel: Arsenal → Mods). Mehrere Kopien mit verschiedenen Rängen trägst du ein, wenn du die Karte antippst.</div>`}`;
+  }
+  const RANK_TXT = (r, m) => (r === m.max ? `Rang ${r} (max.)` : `Rang ${r}`);
+  function copiesText(m) {
+    const c = copies(m.id);
+    const ranks = Object.keys(c).map(Number).sort((a, b) => b - a);
+    if (!ranks.length) return "";
+    return ranks.map((r) => `${c[r]}× ${r === m.max ? "max." : `R${r}`}`).join(" · ");
+  }
+  function pipsHtml(m, top) {
+    if (!m.max) return "";
+    return `<div class="mpips" title="${top >= 0 ? `Beste Kopie: Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`}">${Array.from({ length: m.max }, (_, i) => `<i class="${i < top ? "on" : ""}"></i>`).join("")}</div>`;
+  }
+  // Karte im Stil des Spiels: Motiv, Kapazität + Polarität oben rechts, Name, Wirkung, Art, Rang-Punkte
+  function modCardHtml(m, big = false) {
+    const top = modTop(m.id);
+    // Werte gibt es nur für Rang 0 und max.: unaufgewertete Kopie -> Rang 0, sonst max.
+    const shownSt = top === 0 && m.st0 ? m.st0 : m.st;
+    const drain = m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr;
+    return `<div class="mcard r-${m.r.toLowerCase()}${big ? " big" : ""}${top >= 0 ? " has" : ""}">
+        <div class="mart">${imgHtml(m)}<span class="mdrain" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span><span class="mflags">${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}</span></div>
+        <div class="mname">${escapeHtml(m.de)}</div>
+        <div class="mstat">${escapeHtml(shownSt.join(" · ") || (m.stance ? "Haltung" : ""))}</div>
+        <div class="mtype">${escapeHtml((m.c || m.k).toUpperCase())}</div>
+        ${pipsHtml(m, top)}
+      </div>`;
   }
   function modHtml(m) {
-    const c = modCount(m.id), mx = modMaxed(m.id), open = state.modOpen.has(m.id);
-    const tags = [
-      m.c ? `<span class="tag">${escapeHtml(m.c)}</span>` : "",
-      m.aug ? `<span class="tag aug">Augment</span>` : "",
-      m.prime ? `<span class="tag prime">Primed</span>` : "",
-      m.ex ? `<span class="tag">Exilus</span>` : "",
-      m.set ? `<span class="tag">Set: ${escapeHtml(m.set)}</span>` : "",
-      KERN_MODS.has(m.n) ? `<span class="tag kern">Kern</span>` : "",
-    ].join("");
+    const c = modCount(m.id);
+    return `<div class="mcell${c ? " has" : ""}${KERN_MODS.has(m.n) ? " kern" : ""}" data-mod="${escapeHtml(m.id)}">
+      ${modCardHtml(m)}
+      <div class="mown">
+        <button class="qb" data-mq="-1" aria-label="Kopie entfernen"${c ? "" : " disabled"}>−</button>
+        <span class="mcopies">${c ? escapeHtml(copiesText(m)) : `<span class="muted">nicht da</span>`}</span>
+        <button class="qb" data-mq="1" aria-label="Kopie auf Rang 0 hinzufügen">+</button>
+      </div>
+    </div>`;
+  }
+  // Detail-Ansicht: große Karte, Kopien je Rang, Werte, Fundorte
+  function renderModSheet() {
+    let el = $("#mod-sheet");
+    const m = state.modSheet && modById(state.modSheet);
+    if (!m) { if (el) el.remove(); document.body.classList.remove("sheet-open"); return; }
+    if (!el) { el = document.createElement("div"); el.id = "mod-sheet"; el.className = "sheet"; document.body.appendChild(el); }
+    document.body.classList.add("sheet-open");
+    const c = copies(m.id);
+    const ranks = Object.keys(c).map(Number).sort((a, b) => b - a);
     const src = m.src?.length ? m.src : [{ text: "Kein Drop in den Tabellen: meist Quest-, Event- oder Händler-Belohnung, siehe Wiki" }];
-    const detail = open ? `<div class="farm moddetail">
-        ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
-        <div class="h3">Wo bekommen</div>
-        <ul>${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
-        ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
-        <div class="m">${m.nt ? "Nicht handelbar · " : ""}Polarität ${escapeHtml(m.p || "–")} · Kapazität ${m.dr ?? "?"} (Rang 0) · ${m.w ? `<a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
-      </div>` : "";
-    return `<div class="item mod r-${m.r.toLowerCase()}${c ? " has" : ""}" data-mod="${escapeHtml(m.id)}">
-      ${imgHtml(m)}
-      <div class="minfo"><div class="n">${escapeHtml(m.de)}${m.de !== m.n ? ` <span class="en">${escapeHtml(m.n)}</span>` : ""}</div>
-        <div class="m"><span class="rar">${MOD_RARITY[m.r] || m.r}</span> · ${escapeHtml(m.k)} · <span class="pol" title="Polarität ${escapeHtml(m.p)}">${POL_GLYPH[m.p] || ""} ${escapeHtml(m.p)}</span> · Rang ${m.max}</div>
-        ${m.st.length ? `<div class="mst">${escapeHtml(m.st.join(" · "))}</div>` : ""}
-        <div class="tags">${tags}</div></div>
-      <div class="modctl">${stepperHtml(m.id, c, "m")}<button class="mini maxb${mx ? " on" : ""}" data-modmax="${escapeHtml(m.id)}" title="Eine Kopie voll aufgewertet">${mx ? "✓ Max" : "Max"}</button></div>
-      ${detail}</div>`;
+    const rankOpts = Array.from({ length: (m.max || 0) + 1 }, (_, r) => `<option value="${r}"${r === (state.modAddRank ?? 0) ? " selected" : ""}>${RANK_TXT(r, m)}</option>`).join("");
+    el.innerHTML = `<div class="sheet-bg" data-close="1"></div>
+      <div class="sheet-panel" role="dialog" aria-label="${escapeHtml(m.de)}">
+        <button class="sheet-x" data-close="1" aria-label="Schließen">✕</button>
+        <div class="sheet-grid">
+          <div>${modCardHtml(m, true)}
+            <div class="m center">${escapeHtml(m.n)} · ${MOD_RARITY[m.r] || m.r} · ${escapeHtml(m.k)}${KERN_MODS.has(m.n) ? ` · <b class="kerntxt">Kern-Mod</b>` : ""}</div></div>
+          <div>
+            <div class="h3">Deine Kopien</div>
+            ${ranks.length ? `<div class="copies">${ranks.map((r) => `<div class="copyrow">
+                <span class="cr">${RANK_TXT(r, m)}</span>
+                <div class="stepper small"><button data-cstep="-1" data-rank="${r}" aria-label="weniger">−</button><span>${c[r]}</span><button data-cstep="1" data-rank="${r}" aria-label="mehr">+</button></div>
+                ${r < m.max ? `<button class="mini" data-cmax="${r}" title="Eine Kopie auf max. Rang setzen">↑ max.</button>` : `<span class="okmark">✓</span>`}</div>`).join("")}</div>`
+              : `<div class="m">Noch keine Kopie eingetragen.</div>`}
+            <div class="addcopy"><select id="add-rank" aria-label="Rang der neuen Kopie">${rankOpts}</select><button class="btn" data-cadd="1">+ Kopie</button></div>
+            <div class="h3">Werte</div>
+            ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
+            <div class="m">Rang ${m.max}: ${escapeHtml(m.st.join(" · ") || "–")}</div>
+            <div class="h3">Wo bekommen</div>
+            <ul class="srclist">${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
+            ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
+            <div class="m">${m.nt ? "Nicht handelbar · " : "Handelbar · "}Polarität ${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")} · Kapazität ${m.dr ?? "?"} auf Rang 0${m.w ? ` · <a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+
+  // ---------- Verkaufen statt horten: überzählige Prime-Teile und Mods mit Platin-Preisen ----------
+  // Nur Anzeige. Gehandelt wird von Hand im Spiel bzw. auf warframe.market, die App kauft und verkauft nie selbst.
+  Object.assign(state, { sellKind: "all", sellSort: "plat", sellStatus: "", sellShown: 40 });
+  const marketUrl = (slug) => `https://warframe.market/items/${slug}`;
+  const priceEntry = (slug) => (slug ? prices().p[slug] || null : null);
+  function sellRows() {
+    const statusMap = itemStatusMap();
+    const rows = [], spareBy = {};
+    for (const i of state.items) {
+      const st = statusMap[i.id];
+      for (const p of partsOf(i)) {
+        const c = partCount(i.id, p);
+        if (!c) continue;
+        const need = st.status === "missing" ? p.count || 1 : 0;
+        const spare = c - need;
+        if (spare <= 0) continue;
+        (spareBy[i.id] ||= {})[p.part] = spare;
+        rows.push({ kind: "part", i, p, name: `${i.name} ${partDe(p)}`, img: i, href: partHref(i.id, p.part), spare, d: ducats(i, p),
+          slug: i.prime ? slugOf(marketName(i, p)) : null, trade: !!i.prime,
+          why: need ? `${c} da, ${need} brauchst du noch` : st.status === "done" ? `${c} da · Item schon gemeistert` : `${c} da · Item schon gebaut` });
+      }
+    }
+    // Komplette Sets aus überzähligen Teilen: bringen oft mehr als die Teile einzeln
+    const sets = [];
+    for (const [id, sp] of Object.entries(spareBy)) {
+      const i = byId()[id];
+      if (!i?.prime) continue;
+      const ps = partsOf(i);
+      const n = Math.min(...ps.map((p) => Math.floor((sp[p.part] || 0) / (p.count || 1))));
+      if (n > 0 && ps.length > 1) sets.push({ kind: "set", i, name: `${i.name} Set`, img: i, href: itemHref(i.id), spare: n, slug: `${slugOf(i.name)}_set`, trade: true, d: null,
+        parts: ps.map((p) => ({ slug: slugOf(marketName(i, p)), c: p.count || 1 })), why: `alle ${ps.length} Teile doppelt` });
+    }
+    for (const m of state.mods || []) {
+      const c = modCount(m.id);
+      if (c < 2) continue;
+      rows.push({ kind: "mod", m, name: m.de, img: m, href: `#/mods?q=${encodeURIComponent(m.de)}`, spare: c - 1, d: null, slug: m.nt ? null : slugOf(m.n), trade: !m.nt,
+        why: `${c} da, 1 behalten${modMaxed(m.id) ? " (die maximierte)" : ""}${m.nt ? " · nicht handelbar, in Endo umwandeln" : ""}` });
+    }
+    return { rows, sets };
+  }
+  // Faustregel: lohnt der Verkauf an Spieler, oder lieber Dukaten bzw. Endo?
+  function sellVerdict(r) {
+    const pr = priceEntry(r.slug);
+    if (!r.trade) return r.d ? ["v-duc", "Dukaten", 0] : ["v-low", r.kind === "mod" ? "Endo" : "Credits", 0];
+    if (pr?.sell == null) return r.d ? ["v-duc", "Dukaten?", 0] : ["", "Preis fehlt", 0];
+    const p = pr.sell;
+    if (r.d && p * 10 < r.d) return ["v-duc", "Dukaten", 0];
+    if (p >= 8) return ["v-sell", "verkaufen", p];
+    if (p >= 4) return ["v-think", "lohnt etwas", p];
+    return r.d ? ["v-duc", "Dukaten", 0] : ["v-low", r.kind === "mod" ? "Endo" : "lohnt kaum", 0];
+  }
+  function sellSummary() {
+    const { rows, sets } = sellRows();
+    let plat = 0, duc = 0, n = 0;
+    for (const r of rows) {
+      const [cls, , p] = sellVerdict(r);
+      n += r.spare;
+      if (p) plat += p * r.spare;
+      else if (cls === "v-duc" && r.d) duc += r.d * r.spare;
+    }
+    return { rows, sets, plat, duc, n };
+  }
+  async function loadSellPrices(all) {
+    const { rows, sets } = sellRows();
+    const want = [...new Set([...rows.filter((r) => r.slug).map((r) => r.slug), ...sets.flatMap((s) => [s.slug, ...s.parts.map((x) => x.slug)])])];
+    const cur = prices().p;
+    const slugs = all ? want : want.filter((s) => !(s in cur));
+    if (!slugs.length) { state.sellStatus = "Alle Preise sind schon da. „Alle aktualisieren“ holt sie neu."; return renderSell(); }
+    if (!(await bridgeAvailable())) { state.sellStatus = "Preise holt die App nur am PC mit der Chrome-Erweiterung. Das iPhone zeigt danach den gespeicherten Stand."; return renderSell(); }
+    const CHUNK = 100;
+    for (let k = 0; k < slugs.length; k += CHUNK) {
+      const part = slugs.slice(k, k + CHUNK);
+      state.sellStatus = `Frage warframe.market ab … ${Math.min(k + part.length, slugs.length)} von ${slugs.length} (dauert ca. ${Math.ceil(((slugs.length - k) * 0.45) / 60)} Min.)`;
+      renderSell();
+      const requestId = String(Math.random());
+      const res = await new Promise((resolve) => {
+        const onMsg = (e) => { const d = e.data; if (e.source === window && d?.source === "wfh-ext" && d.type === "prices" && d.requestId === requestId) { window.removeEventListener("message", onMsg); resolve(d); } };
+        window.addEventListener("message", onMsg);
+        setTimeout(() => { window.removeEventListener("message", onMsg); resolve({ ok: false, error: "Keine Antwort von der Erweiterung." }); }, 150000);
+        window.postMessage({ source: "wfh-page", type: "marketPrices", requestId, slugs: part }, location.origin);
+      });
+      if (!res.ok) { state.sellStatus = `Preise nicht geladen: ${res.error}`; return renderSell(); }
+      const next = { at: res.at, p: { ...prices().p, ...res.prices } };
+      localStorage.setItem(PRICE_KEY, JSON.stringify(next));
+    }
+    saveViaBridge("market-prices.json", prices()).catch(() => {});
+    state.sellStatus = `Preise von warframe.market, ${fmtTime(prices().at)}`;
+    renderSell();
+  }
+  function renderSell() {
+    const el = $("#sell");
+    if (!el) return;
+    if (!state.farm || !state.relics) { el.innerHTML = `<div class="empty">Lade Teile- und Relikt-Daten …</div>`; return; }
+    if (!state.mods) loadMods();
+    const s = sellSummary();
+    const pr = prices();
+    const tradeRows = s.rows.filter((r) => r.trade);
+    const missing = [...new Set(tradeRows.map((r) => r.slug))].filter((x) => !(x in pr.p)).length;
+    const top = s.rows.map((r) => ({ r, v: sellVerdict(r) })).filter((x) => x.v[2]).sort((a, b) => b.v[2] * b.r.spare - a.v[2] * a.r.spare).slice(0, 5);
+    const setRows = s.sets.map((x) => {
+      const sp = priceEntry(x.slug)?.sell ?? null;
+      const single = x.parts.every((q) => priceEntry(q.slug)?.sell != null) ? x.parts.reduce((t, q) => t + priceEntry(q.slug).sell * q.c, 0) : null;
+      return { ...x, setP: sp, single };
+    });
+    const kind = state.sellKind;
+    let list = kind === "sets" ? setRows : s.rows.filter((r) => kind === "all" || (kind === "parts" ? r.kind === "part" : r.kind === "mod"));
+    const val = (r) => (r.kind === "set" ? r.setP || 0 : sellVerdict(r)[2]) * r.spare;
+    const sorters = {
+      plat: (a, b) => val(b) - val(a) || (b.d || 0) * b.spare - (a.d || 0) * a.spare,
+      duc: (a, b) => (b.d || 0) * b.spare - (a.d || 0) * a.spare || val(b) - val(a),
+      count: (a, b) => b.spare - a.spare,
+      name: (a, b) => a.name.localeCompare(b.name, "de"),
+    };
+    list = list.slice().sort((a, b) => (a.trade === b.trade ? 0 : a.trade ? -1 : 1) || sorters[state.sellSort](a, b) || a.name.localeCompare(b.name, "de"));
+    const counts = { all: s.rows.length, parts: s.rows.filter((r) => r.kind === "part").length, mods: s.rows.filter((r) => r.kind === "mod").length, sets: setRows.length };
+    const row = (r) => {
+      if (r.kind === "set") {
+        const better = r.setP != null && r.single != null ? (r.setP >= r.single ? `als Set ${r.setP - r.single >= 0 ? `+${r.setP - r.single}` : r.setP - r.single} Pl. besser` : `einzeln ${r.single - r.setP} Pl. besser`) : "";
+        return `<div class="item sellrow">${imgHtml(r.img)}<div><a class="n" href="${r.href}">${escapeHtml(r.name)}</a><div class="m">${escapeHtml(r.why)}${r.single != null ? ` · einzeln zusammen ${r.single} Pl.` : ""}</div>${better ? `<div class="m"><span class="vchip ${r.setP >= r.single ? "v-sell" : "v-think"}">${escapeHtml(better)}</span></div>` : ""}</div>
+          <div class="pts">${r.spare > 1 ? `<small>${r.spare}×</small>` : ""}<b class="plat">${r.setP != null ? `${r.setP} Pl.` : "–"}</b><a class="mkt" href="${marketUrl(r.slug)}" target="_blank" rel="noopener">Markt ↗</a></div></div>`;
+      }
+      const [cls, txt, p] = sellVerdict(r);
+      const e = priceEntry(r.slug);
+      const priceTxt = e?.sell != null ? `${e.sell} Pl.` : r.trade ? "–" : "";
+      return `<div class="item sellrow ${cls}">${imgHtml(r.img)}<div><a class="n" href="${r.href}">${escapeHtml(r.name)}</a>${r.kind === "mod" ? ` <span class="tag">Mod</span>` : ""}<div class="m">${escapeHtml(r.why)}</div>
+          <div class="m"><span class="vchip ${cls}">${escapeHtml(txt)}</span>${r.d ? ` <span class="duc">${r.d} Dukaten</span>` : ""}${e?.buy != null ? ` <span class="muted">· Kaufgesuch bis ${e.buy} Pl.</span>` : ""}</div></div>
+        <div class="pts"><small>${r.spare}×</small><b class="${p ? "plat" : "muted"}">${priceTxt}</b>${p && r.spare > 1 ? `<small>= ${p * r.spare} Pl.</small>` : ""}${r.slug ? `<a class="mkt" href="${marketUrl(r.slug)}" target="_blank" rel="noopener">Markt ↗</a>` : ""}</div></div>`;
+    };
+    const vis = list.slice(0, state.sellShown);
+    el.innerHTML = `<div class="hero"><div class="kicker">Platin statt Staub</div><h1 class="ptitle">Verkaufen statt horten</h1>
+        <div class="m sub">Was du doppelt hast oder nicht mehr brauchst, mit Preisen von warframe.market. Die App zeigt nur an, verkaufen tust du selbst.</div></div>
+      <section class="stats sellstats">
+        <div class="stat wide gold"><div class="k">Lohnt zu verkaufen</div><div class="v">≈ ${fmt(s.plat)}<span class="s"> Platin</span></div></div>
+        <div class="stat"><div class="k">Für den Dukaten-Kiosk</div><div class="v">${fmt(s.duc)}<span class="s"> Dukaten</span></div></div>
+        <div class="stat"><div class="k">Überzählig</div><div class="v">${fmt(s.n)}<span class="s"> Stück</span></div></div>
+      </section>
+      <div class="pricebar"><button class="mini" data-sellload="missing">${pr.at ? (missing ? `${missing} fehlende Preise holen` : "Fehlende Preise holen") : "Platin-Preise holen"}</button>${pr.at ? `<button class="mini ghost" data-sellload="all">Alle aktualisieren</button>` : ""}
+        <span class="m">${escapeHtml(state.sellStatus || (pr.at ? `Stand ${fmtTime(pr.at)} · günstigstes Verkaufsangebot (PC)` : "Nur am PC mit der Erweiterung; das iPhone zeigt danach den gespeicherten Stand."))}</span></div>
+      ${top.length ? `<div class="pickbox"><b>Zuerst verkaufen</b><div class="linkrow small">${top.map((x) => `<a class="pill ready" href="${marketUrl(x.r.slug)}" target="_blank" rel="noopener">${escapeHtml(x.r.name)}<small>${x.r.spare > 1 ? `${x.r.spare}× ` : ""}${x.v[2]} Pl.</small></a>`).join("")}</div>
+        <div class="m">Faustregel: ab 8 Platin lohnt das Einstellen auf warframe.market, unter 1 Platin je 10 Dukaten lieber zum Dukaten-Kiosk im Relais (für Baro Ki'Teer). Doppelte Mods unter 4 Platin in Endo umwandeln.</div></div>` : ""}
+      <div class="seg seg4" id="sell-kind">${[["all", "Alles"], ["parts", "Teile"], ["mods", "Mods"], ["sets", "Sets"]].map(([k, t]) => `<button data-sellkind="${k}" class="${kind === k ? "on" : ""}">${t}<small>${counts[k]}</small></button>`).join("")}</div>
+      <div class="toolrow one"><select id="sell-sort" aria-label="Sortierung">${[["plat", "Meiste Platin"], ["duc", "Meiste Dukaten"], ["count", "Meiste Stück"], ["name", "Name"]].map(([k, t]) => `<option value="${k}"${state.sellSort === k ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <section class="list">${vis.map(row).join("") || `<div class="empty">${kind === "sets" ? "Kein komplettes Set doppelt." : s.rows.length ? "Nichts in dieser Auswahl." : "Nichts überzählig. Trag unter „Teile“ und „Mods“ auch doppelte Stücke ein, dann siehst du hier, was Platin bringt."}</div>`}
+        ${list.length > vis.length ? `<button class="more" data-sellmore>${list.length - vis.length} weitere anzeigen</button>` : ""}</section>
+      ${!state.mods ? `<div class="m">Lade Mods …</div>` : ""}`;
+  }
+
+  // ---------- Fokus und Intrinsics ----------
+  // Railjack- und Drifter-Intrinsics stehen im Profil (PlayerSkills); Fokus-Knoten nicht, die pflegst du grob von Hand
+  // (owned-parts.json: focus {"Schule|Knoten": 1 frei, 2 max, 3 Way-Bound gelöst}).
+  const RJ_SCHOOLS = [ // offizielle deutsche Namen und Freischaltungen aus warframe-public-export-plus (dict.de)
+    { k: "LPS_TACTICAL", n: "Taktiken", r: ["Taktisches System", "Fähigkeiten-Kinese und Aufseher", "Kommando-Link", "Rückruf-Teleport", "Necramech Einsatz", "Taktische Effizienz", "Taktische Reaktion", "Archwing Taktischer Blink und Necramech Abklingzeit", "Schnelle Taktiken", "Gruppen-Teleport"] },
+    { k: "LPS_PILOTING", n: "Steuerung", r: ["Boost", "Vektor-Manöver", "Vektor-Umgehung", "Drift-Manöver", "Geschickter Plünderer", "Enter-Störer", "Necramech Eile", "Aeronaut", "Ramm-Geschwindigkeit", "Railjack Blink"] },
+    { k: "LPS_GUNNERY", n: "Kampfmanöver", r: ["Elektrisierte Läufe", "Phantomauge", "Archwing-Schleuder", "Archwing Wut", "Necramech Wut", "Kalter Auslöser", "Fortgeschrittene Kampfmanöver", "Rachsüchtiger Archwing", "Kühlkörper-Wechsel", "Zielreflex"] },
+    { k: "LPS_ENGINEERING", n: "Technik", r: ["Angewandtes Omni", "Schnelle Unterstützung", "Bewaffnungs-Werkstätte", "Kuppelladung-Werkstätte", "Optimierte Werkstätte", "Werkstätten-Beschleuniger", "Vollständige Optimierung", "Wachsamer Archwing", "Wachsamer Necramech", "Anastasi"] },
+    { k: "LPS_COMMAND", n: "Kommando", r: ["1. Crew-Mitglied", "Kompetenzgewinn", "2. Crew-Mitglied", "Kompetenzgewinn", "3. Crew-Mitglied", "Kompetenzgewinn", "Kompetenz-Umschulung", "Ungewöhnliche Crew-Mitglieder", "Auf Abruf", "Elite Crew-Mitglieder"] },
+  ];
+  const RJ_COST = (rank) => 2 ** (rank - 1); // Rang 1 kostet 1 Punkt, Rang 10 kostet 512
+  // Drifter: Namen der Klassen und Stufen sind Claudes Übersetzung (nicht in den Spieldaten), Kosten laut Wiki
+  const DR_SCHOOLS = [
+    { k: "LPS_DRIFT_COMBAT", n: "Kampf", r: { 1: "+10 % Schaden je Dekret", 3: "Transferenz-Woge", 7: "Waffenmeister (+20 % Krit-Chance)", 9: "Muskelmasse (+25 % Schaden, auch außerhalb Duviri)", 10: "Überwältigende Fähigkeiten" } },
+    { k: "LPS_DRIFT_RIDING", n: "Reiten", r: { 1: "Kaithe rufen", 3: "Hufstampfer", 4: "Schnellreise in Duviri", 6: "150 Overguard beim Absteigen", 9: "Kaithe in Erkundungs-Missionen (auch außerhalb Duviri)", 10: "Zu anderen Driftern reisen" } },
+    { k: "LPS_DRIFT_OPPORTUNITY", n: "Gelegenheit", r: { 1: "4 Dekrete zur Wahl", 2: "6 Waffen zur Wahl", 3: "Gratis-Dekret zu Beginn", 4: "4 Warframes zur Wahl", 6: "Dekrete 3× neu würfeln", 7: "8 Waffen zur Wahl", 9: "Bonus auch außerhalb Duviri", 10: "Stalker spielbar" } },
+    { k: "LPS_DRIFT_ENDURANCE", n: "Ausdauer", r: { 1: "+25 Gesundheit je Dekret", 3: "+1 Wiederbelebung", 5: "+50 % Gesundheit", 8: "+1 Wiederbelebung", 9: "Bonus auch außerhalb Duviri", 10: "Tod überlisten" } },
+  ];
+  const DR_COST = [20, 25, 30, 45, 65, 90, 125, 160, 205, 255];
+  const INTR_MASTERY = 1500; // Mastery je Intrinsics-Rang (Railjack und Drifter)
+  const FOCUS_SCHOOLS = [
+    { k: "AP_ATTACK", n: "Madurai", what: "Schaden", main: ["Phoenix Talons", "Power Transfer", "Void Strike", "Void Fuel", "Contamination Wave", "Distilled Contamination", "Chained Sling", "Sling Strength", "Inner Gaze", "Eternal Gaze"], wb: ["Inner Gaze", "Eternal Gaze"], tauron: ["Thara Tauron Strike", "Rain of Arrows", "Surging Storm", "Downpour", "Overwhelming Power"] },
+    { k: "AP_DEFENSE", n: "Vazarin", what: "Heilen und Schützen", main: ["Mending Unity", "Mending Soul", "Enduring Tides", "Rejuvenating Tides", "Guardian Shell", "Guardian Break", "Void Snare", "Protective Sling", "Void Regen", "Squad Regen"], wb: ["Enduring Tides", "Rejuvenating Tides"], tauron: ["Nidri Tauron Strike", "Rift Waters", "Eroding Rapids", "Deathless Currents", "Swelling Deluge"] },
+    { k: "AP_TACTIC", n: "Naramon", what: "Nahkampf und Combo", main: ["Power Spike", "Affinity Spike", "Mind Step", "Far Sling", "Void Levitation", "Lethal Levitation", "Sling Stun", "Killer's Rush", "Opening Slam", "Amp Spike"], wb: ["Mind Step", "Far Sling"], tauron: ["Vexoric Tauron Strike", "Astral Cut", "Spectral Blades", "Flowing Strikes", "Hungering Blades"] },
+    { k: "AP_POWER", n: "Zenurik", what: "Energie für Fähigkeiten", main: ["Energy Pulse", "Inner Might", "Void Siphon", "Void Flow", "Wellspring", "Hardened Wellspring", "Temporal Drag", "Temporal Shot", "Disarming Sling", "No Quarter"], wb: ["Void Siphon", "Void Flow"], tauron: ["Lorak Tauron Strike", "Prismatic Beam", "Spectral Pages", "Boundless Energy", "Brilliant Insight"] },
+    { k: "AP_WARD", n: "Unairu", what: "Rüstung und Überleben", main: ["Poise", "Stone Skin", "Last Gasp", "Vengeance", "Magnetic Flare", "Magnetic Boost", "Caustic Strike", "Unairu Wisp", "Reinforced Return", "Static Purge"], wb: ["Last Gasp", "Vengeance"], tauron: ["Cogron Tauron Strike", "Sundered Bounty", "Seismic Impact", "Tempered Benison", "Great Quake"] },
+  ];
+  const LENS_SCHOOL = { Attack: "Madurai", Defense: "Vazarin", Tactic: "Naramon", Power: "Zenurik", Ward: "Unairu" };
+  const SLOT_DE = { Suits: "Warframe", LongGuns: "Primär", Pistols: "Sekundär", Melee: "Nahkampf" };
+  function lensName(path) {
+    const m = /Focus\/(Attack|Defense|Tactic|Power|Ward)?Lens(Greater|Lua|Ostron)?$/.exec(path || "");
+    if (!m) return "Fokuslinse";
+    const s = m[1] ? LENS_SCHOOL[m[1]] : "";
+    const pre = { Greater: "Stärkere", Lua: "Lua", Ostron: "Eidolon" }[m[2]] || "";
+    return s ? `${pre ? pre + " " : ""}${s}-Linse` : `${pre ? pre + " " : ""}Fokuslinse`;
+  }
+  const focusState = (school, node) => state.parts.focus?.[`${school}|${node}`] || 0;
+  function cycleFocus(school, node, wb) {
+    const k = `${school}|${node}`;
+    const next = (focusState(school, node) + 1) % (wb ? 4 : 3);
+    state.parts.focus ||= {};
+    if (next) state.parts.focus[k] = next; else delete state.parts.focus[k];
+    touchParts();
+  }
+  function intrinsicsInfo() {
+    const sk = state.profile?.skills;
+    if (!sk) return null;
+    const rj = RJ_SCHOOLS.map((s) => ({ ...s, rank: Math.min(10, sk[s.k] || 0) }));
+    const dr = DR_SCHOOLS.map((s) => ({ ...s, rank: Math.min(10, sk[s.k] || 0) }));
+    const ranks = [...rj, ...dr].reduce((t, s) => t + s.rank, 0);
+    return { rj, dr, rjPts: Math.floor((sk.LPP_SPACE || 0) / 1000), drPts: Math.floor((sk.LPP_DRIFTER || 0) / 1000), ranks, max: 90, open: (90 - ranks) * INTR_MASTERY };
+  }
+  function focusProgress(f) {
+    const main = f.main.reduce((t, n) => t + Math.min(2, focusState(f.n, n)), 0);
+    return { main, mainMax: 20, wb: f.wb.filter((n) => focusState(f.n, n) === 3).length, tauron: f.tauron.filter((n) => focusState(f.n, n) === 2).length, pct: Math.round((main / 20) * 100) };
+  }
+  // Kleine Karte für Plan und Seitenleiste
+  function progressCardHtml() {
+    const x = intrinsicsInfo();
+    const sell = state.farm && state.relics ? sellSummary() : null;
+    const rows = [];
+    if (sell && (sell.plat || sell.duc)) rows.push(`<a class="prow2" href="#/sell"><span>Verkaufen statt horten</span><b>${sell.plat ? `≈ ${fmt(sell.plat)} Pl.` : `${fmt(sell.duc)} Dukaten`}</b></a>`);
+    if (x) rows.push(`<a class="prow2" href="#/fokus"><span>Intrinsics</span><b>${x.ranks} / ${x.max} Ränge${x.open ? ` · +${fmt(x.open)} Mastery offen` : ""}</b></a>`);
+    const fs = FOCUS_SCHOOLS.find((f) => f.k === state.profile?.focusSchool);
+    rows.push(`<a class="prow2" href="#/fokus"><span>Fokus</span><b>${fs ? `aktiv: ${fs.n}` : "Schulen eintragen"}</b></a>`);
+    return `<section class="side-card progress-card"><h2>Platin und Fortschritt</h2>${rows.join("")}</section>`;
+  }
+  function renderFocus() {
+    const el = $("#fokus");
+    if (!el) return;
+    const x = intrinsicsInfo();
+    const pips = (rank, max = 10) => `<span class="pips">${Array.from({ length: max }, (_, k) => `<i class="${k < rank ? "on" : ""}"></i>`).join("")}</span>`;
+    let rjHtml = `<div class="m">Im gespeicherten Profil fehlen die Intrinsics. Tipp oben auf ↻, dann lädt die App sie neu.</div>`, drHtml = "";
+    if (x) {
+      const rjNeed = (s) => (s.rank < 10 ? RJ_COST(s.rank + 1) : 0);
+      const rjNext = x.rj.filter((s) => s.rank < 10).sort((a, b) => a.rank - b.rank)[0];
+      const rjLeft = x.rj.reduce((t, s) => t + (1023 - (2 ** s.rank - 1)), 0);
+      rjHtml = `<div class="ihead"><div><b>${x.rj.reduce((t, s) => t + s.rank, 0)}</b> / 50 Ränge</div><div class="ipts">${fmt(x.rjPts)} Punkte frei</div></div>
+        ${x.rj.map((s) => { const need = rjNeed(s), ok = need && x.rjPts >= need;
+          return `<div class="irow${ok ? " can" : ""}"><div class="in"><b>${s.n}</b>${pips(s.rank)}<span class="rk">${s.rank}</span></div>
+          <div class="m">${s.rank < 10 ? `Rang ${s.rank + 1}: ${escapeHtml(s.r[s.rank])} · ${need} Punkte${ok ? ` <span class="vchip v-sell">jetzt möglich</span>` : ""}` : "Maximal ✓"}</div></div>`; }).join("")}
+        <div class="m">${rjNext ? `Günstigster nächster Rang: <b>${rjNext.n} ${rjNext.rank + 1}</b> für ${rjNeed(rjNext)} Punkte${x.rjPts < rjNeed(rjNext) ? `, dir fehlen noch ${rjNeed(rjNext) - x.rjPts}` : ", geht jetzt (am Railjack-Konfigurator im Dock)"}. ` : ""}Bis alles auf 10 steht: ${fmt(rjLeft)} Punkte. Jeder Rang kostet doppelt so viel wie der vorige; 1 Punkt = 1.000 Intrinsics-Erfahrung (10 % der Railjack-Affinität, Reparaturen zählen extra).</div>`;
+      const drNext = x.dr.filter((s) => s.rank < 10).sort((a, b) => DR_COST[a.rank] - DR_COST[b.rank])[0];
+      drHtml = `<div class="ihead"><div><b>${x.dr.reduce((t, s) => t + s.rank, 0)}</b> / 40 Ränge</div><div class="ipts">${fmt(x.drPts)} Punkte frei</div></div>
+        ${x.dr.map((s) => { const need = s.rank < 10 ? DR_COST[s.rank] : 0, ok = need && x.drPts >= need;
+          const nextKey = Object.keys(s.r).map(Number).find((r) => r > s.rank);
+          return `<div class="irow${ok ? " can" : ""}"><div class="in"><b>${s.n}</b>${pips(s.rank)}<span class="rk">${s.rank}</span></div>
+          <div class="m">${s.rank < 10 ? `Rang ${s.rank + 1}: ${need} Punkte${nextKey ? ` · bei Rang ${nextKey}: ${escapeHtml(s.r[nextKey])}` : ""}${ok ? ` <span class="vchip v-sell">jetzt möglich</span>` : ""}` : "Maximal ✓"}</div></div>`; }).join("")}
+        <div class="m">${drNext ? `Günstigster nächster Rang: <b>${drNext.n} ${drNext.rank + 1}</b> für ${DR_COST[drNext.rank]} Punkte${x.drPts < DR_COST[drNext.rank] ? `, dir fehlen noch ${DR_COST[drNext.rank] - x.drPts}` : ", geht jetzt"}. ` : ""}Punkte gibt es in Duviri: Spirale (3 je Stufe), Untergewölbe (6), Orowyrm (15, Stahlpfad 22), dazu Angeln, Shawzin-Lieder und verlorene Inseln. Rang 9 jeder Klasse wirkt auch außerhalb von Duviri.</div>
+        <div class="m muted">Klassennamen hier von Claude übersetzt, im Spiel können sie leicht anders heißen.</div>`;
+    }
+    const active = state.profile?.focusSchool;
+    const mr = state.profile?.mr || 0;
+    const cap = 250000 + 5000 * mr;
+    const today = state.profile?.fetchedAt && new Date(state.profile.fetchedAt).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
+    const lenses = state.profile?.lenses || [];
+    const sel = state.focusOpen || active || "AP_POWER";
+    const schoolCards = FOCUS_SCHOOLS.map((f) => { const p = focusProgress(f);
+      return `<button class="fschool${f.k === sel ? " on" : ""}${f.k === active ? " active" : ""}" data-fopen="${f.k}" style="--p:${p.pct}"><span class="fring"><b>${p.pct}%</b></span><span class="fn">${f.n}</span><small>${f.k === active ? "aktiv · " : ""}${escapeHtml(f.what)}</small></button>`; }).join("");
+    const f = FOCUS_SCHOOLS.find((s) => s.k === sel);
+    const fp = focusProgress(f);
+    const LBL = ["offen", "frei", "max", "gelöst"];
+    const node = (n, wb, tauron) => { const v = focusState(f.n, n);
+      return `<button class="fnode s${v}${wb ? " wb" : ""}" data-fnode="${escapeHtml(n)}" data-fwb="${wb ? 1 : ""}" data-ftau="${tauron ? 1 : ""}"><span>${escapeHtml(n)}</span><small>${wb ? "Way-Bound · " : ""}${LBL[v]}</small></button>`; };
+    const totalWb = FOCUS_SCHOOLS.reduce((t, s) => t + focusProgress(s).wb, 0);
+    el.innerHTML = `<div class="hero"><div class="kicker">Operator, Railjack und Duviri</div><h1 class="ptitle">Fokus und Intrinsics</h1>
+        <div class="m sub">Intrinsics liest die App aus deinem Profil. Fokus-Knoten verrät das Profil nicht: tipp sie grob an, dann weißt du nach der Pause, wo du stehst.</div></div>
+      ${x ? `<section class="stats sellstats">
+        <div class="stat wide gold"><div class="k">Mastery aus Intrinsics</div><div class="v">+${fmt(x.open)}<span class="s"> noch offen</span></div><div class="bar"><i style="width:${Math.round((x.ranks / x.max) * 100)}%"></i></div><div class="m">${x.ranks} von ${x.max} Rängen · je Rang ${fmt(INTR_MASTERY)} Mastery</div></div>
+        <div class="stat"><div class="k">Railjack frei</div><div class="v">${fmt(x.rjPts)}<span class="s"> Pkt.</span></div></div>
+        <div class="stat"><div class="k">Drifter frei</div><div class="v">${fmt(x.drPts)}<span class="s"> Pkt.</span></div></div>
+      </section>` : ""}
+      <div class="igrid">
+        <section class="side-card"><h2>Railjack-Intrinsics</h2>${rjHtml}</section>
+        ${drHtml ? `<section class="side-card"><h2>Drifter-Intrinsics</h2>${drHtml}</section>` : ""}
+      </div>
+      <section class="side-card focus-card"><h2>Fokus</h2>
+        <div class="m">Tageslimit bei MR ${mr}: ${fmt(cap)} Fokus${today && state.profile.dailyFocus != null ? ` · heute beim letzten Abruf noch ${fmt(state.profile.dailyFocus)} frei` : ""}${totalWb ? ` · ${totalWb} Way-Bound gelöst` : ""}</div>
+        <div class="fschools">${schoolCards}</div>
+        <div class="fdetail"><div class="ihead"><div><b>${f.n}</b> · ${escapeHtml(f.what)}</div><div class="ipts">${fp.pct}% · Way-Bound ${fp.wb}/2 · Tauron ${fp.tauron}/5</div></div>
+          <div class="fnodes">${f.main.map((n) => node(n, f.wb.includes(n))).join("")}</div>
+          <div class="h3">Tauron-Schlag</div>
+          <div class="fnodes tau">${f.tauron.map((n) => node(n, false, true)).join("")}</div>
+          <div class="m">Antippen schaltet weiter: offen → frei → max${" "}(→ gelöst bei Way-Bound). Way-Bound-Knoten wirken nach dem Lösen in jeder Schule; das kostet je 750.000 Fokus und 1 Glänzende Eidolon Scherbe.</div></div>
+        <div class="note"><b>Tipp für deinen Stil:</b> Zu Ember, Banshee und Nekros passt Zenurik (Energy Pulse, Inner Might, Wellspring). Lohnende Way-Bounds für alle Schulen: Void Siphon und Void Flow (Zenurik), Mind Step (Naramon), Last Gasp (Unairu). Fokus farmst du nebenbei: eine Linse an das Item stecken, das du gerade levelst, und Gegner mit dieser Waffe töten; im Überleben mit Fokus-Booster geht das Tageslimit schnell voll.</div>
+        ${lenses.length ? `<div class="m">Linsen an deinen ausgerüsteten Items: ${lenses.map((l) => `${escapeHtml(lensName(l.lens))} <span class="muted">(${SLOT_DE[l.slot] || l.slot})</span>`).join(", ")}</div>` : ""}
+      </section>`;
   }
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
-  const VIEWS = ["plan", "mastery", "parts", "relics", "mods"];
+  const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
-    const m = path.match(/^([ipr])\/(.+)$/);
+    const m = path.match(/^(i|p|r|b|bi)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
+    if (state.modSheet) { state.modSheet = null; renderModSheet(); }
     state.scroll[prev] = window.scrollY;
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
+    else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
-      if (state.view === "parts" && ["cleanup", "res", "buy"].includes(query)) setPartsMode(query);
+      if (state.view === "parts" && ["cleanup", "res", "buy", "chain"].includes(query)) setPartsMode(query);
       if (state.view === "mods" && query?.startsWith("q=")) {
         state.modSearch = query.slice(2); state.modKind = "Alle"; state.modOwn = "all"; state.modKern = false; state.modRarity = ""; state.modExtra = ""; state.modShown = MOD_PAGE;
         syncModControls();
@@ -1711,7 +2177,7 @@
     }
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", !state.page && a.dataset.view === state.view));
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === (state.page ? state.page.kind : state.view)));
     if (!state.page) document.title = "WarframeHelper";
     render();
     window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
@@ -1749,6 +2215,9 @@
     if (state.view === "relics") { setRelicMode(state.relicMode); if (state.relicMode === "mine") renderOwned(); else renderRelics(); }
     if (state.view === "parts") renderParts();
     if (state.view === "mods") renderMods();
+    if (state.view === "builds") WFHBuilds.renderList();
+    if (state.view === "sell") renderSell();
+    if (state.view === "fokus") renderFocus();
   }
   function syncModControls() {
     $("#mods-search").value = state.modSearch;
@@ -1838,19 +2307,25 @@
     $("#mod-sort").addEventListener("change", (e) => { state.modSort = e.target.value; renderMods(); });
     $("#mods-list").addEventListener("click", (e) => {
       if (e.target.id === "mods-more") { state.modShown += MOD_PAGE; renderMods(); return; }
-      if (e.target.closest("a, .modctl, .moddetail")) {
-        const st = e.target.closest("button[data-mstep]");
-        if (st) setMod(st.closest("[data-mkey]").dataset.mkey, modCount(st.closest("[data-mkey]").dataset.mkey) + Number(st.dataset.mstep));
-        const mx = e.target.closest("button[data-modmax]");
-        if (mx) toggleModMax(mx.dataset.modmax);
-        return;
-      }
-      const row = e.target.closest("[data-mod]");
-      if (!row) return;
-      const id = row.dataset.mod;
-      state.modOpen.has(id) ? state.modOpen.delete(id) : state.modOpen.add(id);
-      renderMods();
+      const cell = e.target.closest("[data-mod]");
+      if (!cell) return;
+      const q = e.target.closest("button[data-mq]");
+      if (q) { quickMod(cell.dataset.mod, Number(q.dataset.mq)); return; }
+      state.modSheet = cell.dataset.mod; state.modAddRank = 0;
+      renderModSheet();
     });
+    document.addEventListener("click", (e) => {
+      const sheet = e.target.closest("#mod-sheet");
+      if (!sheet) return;
+      const id = state.modSheet;
+      if (e.target.closest("[data-close]")) { state.modSheet = null; renderModSheet(); return; }
+      const cs = e.target.closest("button[data-cstep]");
+      if (cs) { addCopy(id, Number(cs.dataset.rank), Number(cs.dataset.cstep)); return; }
+      const cm = e.target.closest("button[data-cmax]");
+      if (cm) { moveCopy(id, Number(cm.dataset.cmax), modById(id).max); return; }
+      if (e.target.closest("button[data-cadd]")) { const r = Number($("#add-rank").value) || 0; state.modAddRank = r; addCopy(id, r, 1); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.modSheet) { state.modSheet = null; renderModSheet(); } });
     $("#parts-search").addEventListener("input", (e) => { state.partsSearch = e.target.value; state.partsShown = 40; renderParts(); });
     $("#parts-filter").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-pf]");
@@ -1918,6 +2393,20 @@
     document.addEventListener("input", (e) => {
       if (e.target.id === "plan-search") { state.planQuery = e.target.value; planSearch(e.target.value); }
     });
+    $("#sell").addEventListener("click", (e) => {
+      const k = e.target.closest("[data-sellkind]");
+      if (k) { state.sellKind = k.dataset.sellkind; state.sellShown = 40; renderSell(); return; }
+      const l = e.target.closest("[data-sellload]");
+      if (l) { l.disabled = true; loadSellPrices(l.dataset.sellload === "all"); return; }
+      if (e.target.closest("[data-sellmore]")) { state.sellShown += 40; renderSell(); }
+    });
+    $("#sell").addEventListener("change", (e) => { if (e.target.id === "sell-sort") { state.sellSort = e.target.value; renderSell(); } });
+    $("#fokus").addEventListener("click", (e) => {
+      const o = e.target.closest("[data-fopen]");
+      if (o) { state.focusOpen = o.dataset.fopen; renderFocus(); return; }
+      const n = e.target.closest("[data-fnode]");
+      if (n) { const f = FOCUS_SCHOOLS.find((s) => s.k === (state.focusOpen || state.profile?.focusSchool || "AP_POWER")); cycleFocus(f.n, n.dataset.fnode, !!n.dataset.fwb); }
+    });
     $("#relic-input").addEventListener("input", (e) => { state.relicQuery = e.target.value; renderRelics(); });
     $("#relic-farm").addEventListener("click", (e) => {
       if (e.target.closest("a")) return;
@@ -1951,7 +2440,7 @@
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
-    setInterval(() => { if (document.visibilityState === "visible") { render(); if (state.view === "plan") loadWorld(); } }, 5 * 60000);
+    setInterval(() => { if (document.visibilityState === "visible") { render(); loadWorld(); } }, 5 * 60000);
     fetch("data/relics.json")
       .then((r) => r.json())
       .then((d) => {
@@ -1966,6 +2455,9 @@
     setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
   }
+
+  // Schnittstelle für app/builds.js (Build-Sammlung)
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });
 
   init().catch((err) => renderSource(err.message));
 })();

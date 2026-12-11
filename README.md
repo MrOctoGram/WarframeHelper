@@ -8,13 +8,15 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Itemliste, Farm-Hinweise, Relikte:** [`data/items.json`](data/items.json), [`data/farm.json`](data/farm.json) [`data/relics.json`](data/relics.json) und [`data/mods.json`](data/mods.json), gebaut aus dem npm-Paket [@wfcd/items](https://github.com/WFCD/warframe-items) per `scripts/build_items.py`. Eine GitHub Action aktualisiert sie jeden Montag, damit neuer Content automatisch auftaucht.
 - **Deutsche Begriffe:** [`data/glossary-de.json`](data/glossary-de.json) mit den offiziellen deutschen Namen aus den Spieldaten (`@wfcd/items` i18n und `warframe-worldstate-data`), ebenfalls wöchentlich neu gebaut.
 - **Wiki-Texte auf Deutsch:** [`data/wiki-de.json`](data/wiki-de.json) enthält die Beschaffungs-Abschnitte aus dem Wiki, einmalig übersetzt. Jeder Eintrag hat eine Prüfsumme des englischen Texts; ändert sich das Wiki, zeigt die App einen Hinweis (am PC optional eine maschinelle Notfall-Übersetzung mit den offiziellen Begriffen).
-- **Eigener Bestand:** Relikte (`owned-relics.json`), Bauteile und Mods (beide in `owned-parts.json`, Mods unter `mods`/`modsMax`) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
+- **Eigener Bestand:** Relikte (`owned-relics.json`), Bauteile und Mods (beide in `owned-parts.json`, Mods unter `mods` als {Mod-ID: {Rang: Anzahl}}) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
 
 ## Bereiche der App
 
 - **Plan:** „Was mache ich diese Welle?“ – bauen, was komplett ist, eigene Relikte öffnen, fast fertige Items abschließen, beste Farm-Missionen, leveln, aufräumen. Dazu Meta-Tipps (von Hand gepflegt in `app/meta.js`) und eine Suche.
 - **Mastery, Teile, Relikte:** Listen mit Filtern. Relikte = eigener Bestand, Belohnung wählen, lohnende Relikte.
 - **Mods:** alle Mods im Spiel (deutsche Namen und Werte), Filter nach Art, Seltenheit, Augment/Primed/Exilus/Set, Suche, Fundorte, eigener Bestand mit „Max“-Markierung und Kern-Mods.
+- **Verkaufen statt horten** (`#/sell`): überzählige Prime-Teile, doppelte Mods und komplette doppelte Sets mit Platin-Preisen von warframe.market (über die Erweiterung, gespeichert in `market-prices.json`), dazu Dukaten-Wert und eine Empfehlung „verkaufen / Dukaten / Endo“. Nur Anzeige, die App handelt nie selbst.
+- **Fokus und Intrinsics** (`#/fokus`): Railjack- und Drifter-Intrinsics automatisch aus dem Profil (`PlayerSkills`), mit nächstem Rang, freien Punkten und offener Mastery (1.500 je Rang). Fokus-Knoten pflegst du per Antippen (in `owned-parts.json` unter `focus`), die aktive Schule und Linsen kommen aus dem Profil.
 - **Persönliches Wiki:** Jede Karte öffnet eine Seite für Item (`#/i/<id>`), Teil (`#/p/<id>|<Teil>`) oder Relikt (`#/r/<Name>`). Item- und Relikt-Namen im Text sind verlinkt.
 - **Inventur:** `#/inventur`, Erinnerung nach 7 Tagen im Plan, Termin als Kalenderdatei (.ics). Datum steht als `inventurAt` in `owned-parts.json`.
 
@@ -27,3 +29,6 @@ python3 -m http.server 8000
 ```
 Dann http://localhost:8000 öffnen.
 - **Wiki:** Beim Aufklappen eines Items lädt die App den Abschnitt „Acquisition“ live aus dem offiziellen Wiki (wiki.warframe.com).
+
+## Neuigkeiten (Changelog)
+Jede Änderung an der App bekommt einen Eintrag oben in `data/changelog.json` (neue, eindeutige `id`, Datum, Titel, kurze Punkte für Laien). Die App (`app/changelog.js`) öffnet das Fenster einmal automatisch, wenn es Einträge gibt, die neuer sind als der zuletzt gesehene (`localStorage` `wfh.changelog.seen`). Erneut aufrufbar über ✦ in der Kopfzeile oder „Neuigkeiten“ im Fuß.
