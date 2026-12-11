@@ -59,7 +59,7 @@ window.WFHBuilds = (() => {
   function loadArcanes() {
     if (arcanes || arcLoading) return;
     arcLoading = true;
-    fetch("data/arcanes.json?v=20").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
+    fetch("data/arcanes.json?v=21").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
   }
   const builds = () => (S().parts.builds ||= {});
   const modIdx = () => {
