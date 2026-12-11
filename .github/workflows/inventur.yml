@@ -1,0 +1,59 @@
+name: Inventur-Programm bauen
+on:
+  push:
+    paths:
+      - "inventur/**"
+      - "data/inventory-names.json"
+      - ".github/workflows/inventur.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r inventur/requirements.txt pyinstaller pytest
+      - name: Tests (Erkennung, Zusammenführen, Upload-Logik)
+        run: python -m pytest -q inventur/tests/test_parse.py
+      - name: Texterkennung an echten Screenshots (Windows-OCR)
+        continue-on-error: true
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python inventur/tests/ocr_check.py
+      - name: WarframeInventur.exe bauen
+        working-directory: inventur
+        run: >
+          pyinstaller --noconfirm --onefile --noconsole --name WarframeInventur
+          --collect-submodules winrt --collect-binaries winrt --hidden-import pystray._win32
+          --paths . WarframeInventur.pyw
+      - name: Start-Test der exe (Import aller Module)
+        working-directory: inventur
+        shell: pwsh
+        run: |
+          python -c "import wfinventur.app, wfinventur.winapi, wfinventur.ocr; print('Module ok')"
+          Get-Item dist/WarframeInventur.exe | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarframeInventur
+          path: inventur/dist/WarframeInventur.exe
+      - name: Als Download veröffentlichen (nur main)
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python -c "import sys; sys.path.insert(0,'inventur'); import wfinventur; print(wfinventur.__version__)")
+          NOTES="Warframe-Inventur $V. Anleitung: https://github.com/${{ github.repository }}/blob/main/inventur/README.md"
+          if gh release view inventur >/dev/null 2>&1; then
+            gh release upload inventur inventur/dist/WarframeInventur.exe --clobber
+            gh release edit inventur --title "Warframe-Inventur $V" --notes "$NOTES"
+          else
+            gh release create inventur inventur/dist/WarframeInventur.exe --title "Warframe-Inventur $V" --notes "$NOTES" --latest=false
+          fi

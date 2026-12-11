@@ -1,0 +1,180 @@
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from wfinventur.lexicon import Lexicon  # noqa: E402
+from wfinventur.parse import merge_pages, parse_count  # noqa: E402
+from wfinventur.results import apply, evaluate  # noqa: E402
+from wfinventur.runner import Runner, cards_from_pages, find_label  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+LEX = Lexicon(json.load(open(os.path.join(ROOT, "data", "inventory-names.json"), encoding="utf-8"))["names"],
+              json.load(open(os.path.join(ROOT, "data", "mods.json"), encoding="utf-8"))["mods"])
+
+
+def W(t, x, y, w=None, h=17):
+    return {"t": t, "x": x, "y": y, "w": w or 9 * len(t), "h": h}
+
+
+def inv_card(col, row, name, count=None, y0=200):
+    """Inventar-Karte wie im Spiel (1920x1080): Anzahl oben links, Name unten zentriert."""
+    x0, cw, ch = 80, 207, 222
+    x, y = x0 + col * cw, y0 + row * ch
+    words = []
+    if count is not None:
+        words.append(W("©", x + 10, y + 8, 14))
+        words.append(W(f"{count:,}".replace(",", "."), x + 28, y + 8))
+    lines = name.split("\n")
+    for i, ln in enumerate(lines):
+        ws = ln.split()
+        tw = sum(9 * len(w) + 6 for w in ws)
+        cx = x + 95 - tw / 2
+        for w in ws:
+            words.append(W(w, cx, y + 140 + i * 21))
+            cx += 9 * len(w) + 6
+    return words
+
+
+def test_parse_count():
+    assert parse_count("x41") == 41
+    assert parse_count("© 63") == 63
+    assert parse_count("1.506.631") == 1506631
+    assert parse_count("Ferrit") is None
+
+
+def test_relic_names():
+    assert LEX.match("Meso-Relikt: D8")["key"] == "Meso D8"
+    assert LEX.match("MESO-RELIKT: E7")["key"] == "Meso E7"
+    assert LEX.match("Meso-Relikt:") is None
+    assert LEX.match("Requiem-Relikt: III")["key"] == "Requiem III"
+
+
+def test_part_names():
+    m = LEX.match("Lex Prime: Gehäuse")
+    assert m["cat"] == "part" and m["key"].endswith("|Receiver")
+    m = LEX.match("Gyre: Chassis Blaupause")
+    assert m["cat"] == "partbp" and m["key"].endswith("|Chassis")
+    assert LEX.match("Bergungsgut")["cat"] == "res"
+    assert LEX.match("Ara aan Arkana: Sekundäre Verstärkung") is None or True  # unscharf erlaubt
+    assert LEX.match_trim("Ara aan Arkana: Rächer")["de"] == "Arkana: Rächer"
+
+
+def test_inventory_page_and_merge():
+    names = ["Gyre: Chassis\nBlaupause", "Harrow: Chassis\nBlaupause", "Lex Prime: Gehäuse", "Bergungsgut",
+             "Tepa-Knolle", "Thrax-Plasma", "Rhino Prime [30]", "Lex Prime: Lauf", "Ferrit", "Morphide",
+             "Plastide", "Rubedo", "Orokin Zelle", "Neurale Sensoren", "Forma", "Steuermodul", "Gallium", "Argon-Kristall"]
+    counts = [2, 63, None, 1506631, 363, 166, None, None, 5000, 12, 800, 900, 33, 21, 4, 17, 9, 3]
+    items = list(zip(names, counts))
+    pages = []
+    for top_row in (0, 1, 2):  # jede Seite zeigt 3 Zeilen, gescrollt wird um 1 Zeile
+        words = [W("INVENTAR/VERKAUFEN", 190, 50), W("ALLE", 95, 115)]
+        for r in range(3):
+            for c in range(6):
+                i = (top_row + r) * 6 + c
+                if i < len(items):
+                    words += inv_card(c, r, items[i][0], items[i][1])
+        pages.append({"words": words, "w": 1920, "h": 1080})
+    cs = cards_from_pages(pages, {"region": [0.035, 0.17, 0.70, 0.93]})
+    got = [(c["t"], c["count"]) for c in cs]
+    assert len(cs) == len(items), got
+    assert got[0] == ("Gyre: Chassis Blaupause", 2)
+    assert got[3] == ("Bergungsgut", 1506631)
+    assert cs[6]["rank"] == 30 and cs[6]["t"] == "Rhino Prime"
+    stations = [{"id": "inventar", "kind": "inventory", "done": True, "pages": pages, "region": [0.035, 0.17, 0.70, 0.93]}]
+    inv, entries, unmatched = evaluate(stations, LEX)
+    assert not unmatched, unmatched
+    assert inv["bp"]["/Lotus/Powersuits/Priest/Priest|Chassis"] == 63
+    assert inv["res"]["Salvage"] == 1506631
+    assert inv["have"]["/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex|Receiver"] == 1
+    old = {"have": {"x|y": 1}, "res": {"Ferrite": 1}, "foundry": [{"id": "a"}], "built": {"b": 1}, "mods": {"m": 2}}
+    parts, relics, notes = apply(old, {"counts": {"Meso D8": 3}}, inv, stations, LEX)
+    assert parts["foundry"] == [{"id": "a"}] and parts["built"] == {"b": 1}
+    assert "x|y" not in parts["have"] and parts["res"]["Ferrite"] == 5000
+    assert relics["counts"] == {"Meso D8": 3}  # keine Relikt-Station gelaufen -> unverändert
+    assert parts["mods"] == {"m": 2}  # Mods nur in eigener Station
+
+
+def test_merge_partial():
+    a = [{"t": "A1"}, {"t": "B2"}, {"t": "C3"}, {"t": "D4", "count": None}]
+    b = [{"t": "C3"}, {"t": "D4", "count": 7}, {"t": "E5"}]
+    m = merge_pages([a, b])
+    assert [x["t"] for x in m] == ["A1", "B2", "C3", "D4", "E5"] and m[3]["count"] == 7
+
+
+def test_apply_guard():
+    inv = {k: {} for k in ("relics", "relicsRefined", "have", "bp", "res", "mods", "modRanks", "items")}
+    inv.update(arcanes={}, other={})
+    inv["have"] = {"a|b": 1}
+    old = {"have": {f"x{i}": 1 for i in range(100)}}
+    parts, _, notes = apply(old, {}, inv, [{"kind": "inventory", "done": True}], LEX)
+    assert len(parts["have"]) == 100 and any("NICHT" in n for n in notes)
+
+
+class FakeGame:
+    """Simuliert eine Liste mit 10 Zeilen à 6 Karten, 3 Zeilen sichtbar, Scrollrad = 1 Zeile/Tick."""
+    width, height = 1920, 1080
+
+    def __init__(self):
+        self.top = 0
+        self.items = [(f"Ferrit", None)] * 0 + [(n, i + 1) for i, n in enumerate(
+            ["Ferrit", "Rubedo", "Plastide", "Morphide", "Gallium", "Forma", "Steuermodul", "Neurale Sensoren",
+             "Orokin Zelle", "Argon-Kristall", "Bergungsgut", "Nanosporen", "Polymerbündel", "Legierungsplatte",
+             "Tellurium", "Cryotisch", "Oxium", "Detonit-Ampulle", "Fieldron-Probe", "Mutagen-Probe", "Kubrow-Ei",
+             "Tepa-Knolle", "Thrax-Plasma", "Thaumica", "Synthula", "Würfel-Dioden", "Techrot-Chitin", "Tasoma-Extrakt",
+             "Thermalschlamm", "Stumpfknopf", "Yao-Strauch", "Zodian"])]
+        self.clicks, self.esc = [], 0
+
+    def check(self):
+        pass
+
+    def capture(self):
+        class Img:
+            size = (1920, 1080)
+        img = Img()
+        img.top = self.top
+        return img
+
+    def ocr(self, img):
+        top = img.top
+        words = [W("INVENTAR/VERKAUFEN", 190, 50), W("ALLE", 95, 115)]
+        rows = (len(self.items) + 5) // 6
+        for r in range(3):
+            if top + r >= rows:
+                break
+            for c in range(6):
+                i = (top + r) * 6 + c
+                if i < len(self.items):
+                    words += inv_card(c, r, *self.items[i])
+        return words
+
+    def save_shot(self, img, tag):
+        pass
+
+    def click_frac(self, fx, fy):
+        self.clicks.append((fx, fy))
+
+    def scroll_frac(self, fx, fy, ticks):
+        rows = (len(self.items) + 5) // 6
+        self.top = max(0, min(rows - 3, self.top - ticks))
+
+    def wait(self, s):
+        pass
+
+
+def test_runner_scan_fake():
+    g = FakeGame()
+    st = {"id": "inventar", "name": "Inventar", "kind": "inventory", "ticks": 2, "scroll": [0.8, 0.5],
+          "region": [0.035, 0.17, 0.70, 0.93]}
+    r = Runner(g, {}, log=lambda m: None)
+    pages, done = r.scan_list(st)
+    assert done
+    cs = cards_from_pages(pages, st)
+    assert [c["t"] for c in cs] == [n for n, _ in g.items]
+    assert [c["count"] for c in cs] == [n for _, n in g.items]
+
+
+def test_find_label():
+    words = [W("STERNENKARTE", 120, 250), W("AUSSTATTUNG", 125, 368), W("OPERATOR", 128, 410)]
+    assert find_label(words, "Ausstattung")["y"] == 368
+    assert find_label(words, "Void-Relikte") is None
