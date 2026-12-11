@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import time
 
-from .parse import (blocks, cards, fragments, is_static, median_h, merge_pages, norm, page_similarity, parse_count,
-                    static_keys)
+from .parse import (blocks, cards, collected_count, fragments, is_static, median_h, merge_pages, norm, page_similarity,
+                    parse_count, relic_id, static_keys)
 from .pips import find_pips
 
 try:
@@ -28,7 +28,7 @@ class Aborted(Exception):
 # Scrollpunkte liegen bewusst auf leeren Flächen: dort erscheint kein Tooltip und nichts lässt sich anklicken.
 DEFAULT_STATIONS = [
     {"id": "relikte", "name": "Void-Relikte", "kind": "relics", "path": ["Ausstattung", "Void-Relikte"],
-     "scroll": [0.755, 0.73], "ticks": 2, "region": [0.04, 0.17, 0.61, 0.93], "badge": [-5.5, -9, 0.5, -4.5],
+     "scroll": [0.755, 0.73], "ticks": 2, "region": [0.04, 0.17, 0.61, 0.93], "badge": [-5.3, -8.3, -1.2, -5.9],
      "enabled": True},
     {"id": "inventar", "name": "Inventar (Alle)", "kind": "inventory", "path": ["Ausstattung", "Inventar"],
      "prep": {"filter_all": [0.0598, 0.1514]}, "scroll": [0.824, 0.56], "ticks": 2, "region": [0.035, 0.17, 0.70, 0.93],
@@ -66,6 +66,20 @@ def in_region(words, region, W, H):
         return words
     x1, y1, x2, y2 = region[0] * W, region[1] * H, region[2] * W, region[3] * H
     return [w for w in words if x1 <= w["x"] + w["w"] / 2 <= x2 and y1 <= w["y"] + w["h"] / 2 <= y2]
+
+
+def page_cards(pages, station=None):
+    """Rohe Seiten -> Karten je Seite (ohne Zusammenführen). Dazu "GESAMMELT n" der ersten Seite, falls da."""
+    st = station or {}
+    pages = [p if isinstance(p, dict) else {"words": p} for p in pages]
+    pb = [blocks(fragments(in_region(p["words"], st.get("region"), p.get("w"), p.get("h")))) for p in pages]
+    static = static_keys(pb) if len(pb) > 1 else set()
+    out = []
+    for p, bl in zip(pages, pb):
+        bl = [b for b in bl if not is_static(b, static)]
+        out.append(cards(bl, pips=p.get("pips"), width=p.get("w"), order=st.get("order", "rows"),
+                         edge_drop=st.get("order") == "cols"))
+    return out
 
 
 def cards_from_pages(pages, station=None):
@@ -151,7 +165,13 @@ class Runner:
         scroll_at = self.point(st, "scroll")
         scroll_px = None
         done = False
+        relic_limit, relic_seen = None, set()
+        if scroll_at:  # Maus zuerst auf die leere Scroll-Fläche, sonst steht sie nach dem Menüklick auf einer Kachel (Tooltip)
+            self.g.scroll_frac(scroll_at[0], scroll_at[1], 0)
+            self.g.wait(0.8)
         for i in range(max_pages):
+            if i > 0:
+                self.wait_stable()
             words, img = self.look(f"{st['id']}-{i:03d}", with_img=True)
             bl = blocks(fragments(in_region(words, st.get("region"), img.size[0], img.size[1])))
             if st.get("badge") and hasattr(self.g, "ocr_crop") and (last_blocks is None or page_similarity(last_blocks, bl) < 0.95):
@@ -171,6 +191,20 @@ class Runner:
                         self.log(f"Rang-Punkte nicht lesbar: {e}")
                 pages.append(page)
                 last_blocks = bl
+                if st.get("kind") == "relics":
+                    # "GESAMMELT 79/840": so viele Relikt-Kacheln besitzt du; danach folgen nur nicht besessene
+                    if relic_limit is None:
+                        relic_limit = collected_count(words)
+                        if relic_limit:
+                            self.log(f"Relikte im Besitz laut Spiel: {relic_limit}")
+                    for b in bl:
+                        rid = relic_id(b["t"]) if b["k"] == "name" else None
+                        if rid:
+                            relic_seen.add(rid)
+                    if relic_limit and len(relic_seen) >= relic_limit + 10:
+                        self.log(f"Relikte: {len(relic_seen)} Kacheln gesehen, Rest ist nicht im Besitz")
+                        done = True
+                        break
             if st.get("single"):
                 done = True
                 break
@@ -186,6 +220,25 @@ class Runner:
             self.g.wait(settle)
         self.log(f"{st['name']}: {len(pages)} Seiten, Ende erreicht: {done}")
         return pages, done
+
+    def wait_stable(self, timeout=3.0, step=0.2):
+        """Nach dem Scrollen warten, bis das Bild stillsteht (das Spiel scrollt weich nach)."""
+        try:
+            from PIL import ImageChops, ImageStat
+        except ImportError:  # pragma: no cover
+            return
+        prev = None
+        t = 0.0
+        while t < timeout:
+            img = self.g.capture()
+            if not hasattr(img, "convert"):
+                return  # Test-Spiel ohne echte Bilder
+            small = img.convert("L").resize((192, 108))
+            if prev is not None and ImageStat.Stat(ImageChops.difference(small, prev)).mean[0] < 1.0:
+                return
+            prev = small
+            self.g.wait(step)
+            t += step
 
     def reread_badges(self, st, img, bl):
         """Anzahl-Plaketten, die die Seitenerkennung verpasst hat, einzeln vergrößert nachlesen."""
