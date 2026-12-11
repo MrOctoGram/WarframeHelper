@@ -4,72 +4,143 @@
 <meta charset="utf-8">
 <title>WarframeHelper PC – Einstellungen</title>
 <style>
-  :root { --bg:#0d131c; --panel:#141d29; --gold:#d6b25e; --cyan:#50dcdc; --txt:#e6e9ee; --muted:#8a96a8; }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:22px 26px; background:var(--bg); color:var(--txt); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
-  h1 { margin:0 0 4px; font-size:19px; color:var(--gold); letter-spacing:.04em; }
-  p.lead { margin:0 0 18px; color:var(--muted); }
-  label { display:block; margin:14px 0 4px; font-weight:600; }
-  .hint { color:var(--muted); font-size:12.5px; margin-top:4px; }
-  input[type=text], input[type=password] { width:100%; padding:8px 10px; border-radius:6px; border:1px solid #2a3749; background:var(--panel); color:var(--txt); font:inherit; }
-  input:focus { outline:none; border-color:var(--cyan); }
-  .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:400; }
-  .row { display:flex; gap:10px; margin-top:20px; }
-  button { padding:9px 16px; border-radius:6px; border:1px solid var(--gold); background:transparent; color:var(--gold); font:inherit; font-weight:600; cursor:pointer; }
-  button.primary { background:var(--gold); color:#141414; }
-  #status { margin-top:16px; min-height:40px; white-space:pre-wrap; color:var(--cyan); }
-  #status.err { color:#ff8a7a; }
-  code { background:#1d2836; padding:1px 5px; border-radius:4px; }
+  :root {
+    --bg:#070b12; --panel:rgba(17,25,38,.86); --panel-2:#1a2434; --line:#243247; --line-2:#33465f;
+    --text:#ecebe6; --muted:#8f9bad; --gold:#d9b46a; --gold-2:#f3d79a; --teal:#5fd3d0; --ok:#55c08a; --bad:#e06c61;
+    --display:"Bahnschrift","Segoe UI",system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; padding:22px 24px 90px; color:var(--text); font:14px/1.5 "Segoe UI",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 80% -10%, rgba(217,180,106,.10), transparent 55%), var(--bg); min-height:100vh; }
+  header { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  header svg { width:34px; height:34px; fill:none; stroke:var(--gold); stroke-width:1.4; stroke-linejoin:round; filter:drop-shadow(0 0 6px rgba(217,180,106,.45)); }
+  h1 { margin:0; font:600 18px var(--display); letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  h1 b { color:var(--gold); }
+  .ver { margin-left:auto; font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:20px; padding:2px 10px; }
+  section { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:4px 16px 4px 16px; padding:14px 16px 16px; margin:0 0 14px; }
+  section::after { content:""; position:absolute; top:0; left:14px; right:14px; height:1px; background:linear-gradient(90deg,transparent,rgba(217,180,106,.55),transparent); }
+  h2 { display:flex; align-items:center; gap:10px; margin:0 0 4px; font:600 12px var(--display); letter-spacing:.16em; text-transform:uppercase; color:var(--gold); }
+  h2::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,rgba(217,180,106,.45),transparent); }
+  .lead { margin:0 0 10px; color:var(--muted); font-size:13px; }
+  label.f { display:block; margin:12px 0 5px; font-weight:600; font-size:13px; }
+  .field { display:flex; gap:6px; }
+  input[type=text], input[type=password] { flex:1; min-width:0; padding:9px 11px; border-radius:8px; border:1px solid var(--line-2); background:#0c1320; color:var(--text); font:inherit; }
+  input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(217,180,106,.15); }
+  input.bad { border-color:var(--bad); }
+  .eye { flex:none; width:40px; border-radius:8px; border:1px solid var(--line-2); background:#0c1320; color:var(--muted); cursor:pointer; font-size:15px; }
+  .eye:hover { color:var(--text); }
+  details { margin-top:6px; color:var(--muted); font-size:12.5px; }
+  summary { cursor:pointer; color:var(--teal); width:max-content; }
+  details p { margin:6px 0 0; }
+  code { background:#1d2836; padding:1px 5px; border-radius:4px; color:var(--text); }
+  .sw { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-top:1px solid var(--line); cursor:pointer; }
+  .sw:first-of-type { border-top:0; }
+  .sw input { appearance:none; flex:none; position:relative; width:38px; height:22px; margin:1px 0 0; border-radius:11px; background:var(--panel-2); border:1px solid var(--line-2); cursor:pointer; transition:background .15s; }
+  .sw input::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--muted); transition:transform .15s, background .15s; }
+  .sw input:checked { background:rgba(217,180,106,.3); border-color:var(--gold); }
+  .sw input:checked::after { transform:translateX(16px); background:var(--gold-2); }
+  .sw input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .sw b { display:block; font-weight:600; }
+  .sw small { display:block; color:var(--muted); font-size:12.5px; }
+  .note { font-size:12.5px; color:var(--muted); margin-top:4px; }
+  footer { position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; gap:10px; padding:12px 24px; background:rgba(7,11,18,.94); border-top:1px solid rgba(217,180,106,.25); }
+  button.b { padding:9px 18px; border-radius:4px 12px 4px 12px; border:1px solid var(--gold); background:transparent; color:var(--gold); font:inherit; font-weight:600; cursor:pointer; }
+  button.b.primary { background:linear-gradient(180deg,var(--gold-2),var(--gold)); color:#1a1408; box-shadow:0 0 14px rgba(217,180,106,.25); }
+  button.b:disabled { opacity:.5; cursor:default; }
+  #close { margin-left:auto; }
+  #status { flex:1; min-width:0; font-size:13px; white-space:pre-wrap; display:flex; gap:8px; align-items:flex-start; }
+  #status:empty { display:none; }
+  #status::before { content:""; flex:none; width:8px; height:8px; margin-top:6px; border-radius:50%; background:var(--teal); }
+  #status.ok::before { background:var(--ok); } #status.err { color:#ff9c8f; } #status.err::before { background:var(--bad); }
 </style>
 </head>
 <body>
-  <h1>WarframeHelper PC</h1>
-  <p class="lead">Einmal ausfüllen, danach holt das Programm dein Profil und die Platin-Preise selbst. Die Chrome-Erweiterung brauchst du dann nicht mehr.</p>
+  <header>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l5 9-5 19-5-19z"/><path d="M4 12l7-1-1 6zM28 12l-7-1 1 6z"/><circle cx="16" cy="11" r="2.2"/></svg>
+    <h1>Warframe<b>Helper</b> PC</h1>
+    <span class="ver" id="ver"></span>
+  </header>
 
-  <label for="playerId">Account-ID</label>
-  <input id="playerId" type="text" maxlength="24" spellcheck="false" placeholder="24 Zeichen, z. B. 5d…">
-  <div class="hint">Auf warframe.com einloggen, F12 drücken, dann Anwendung → Cookies → warframe.com → Wert von <code>gid</code>. Steht auch in den Einstellungen deiner Chrome-Erweiterung.</div>
+  <section>
+    <h2>Dein Konto</h2>
+    <p class="lead">Einmal ausfüllen. Danach holt das Programm dein Profil und die Platin-Preise selbst.</p>
+    <label class="f" for="playerId">Account-ID</label>
+    <div class="field"><input id="playerId" type="text" maxlength="24" spellcheck="false" placeholder="24 Zeichen, z. B. 5dfe…"></div>
+    <details><summary>Wo finde ich die ID?</summary>
+      <p>Auf warframe.com einloggen, F12 drücken, dann Anwendung → Cookies → warframe.com → Wert von <code>gid</code>. Steht auch in den Einstellungen der alten Chrome-Erweiterung.</p>
+    </details>
+  </section>
 
-  <label for="githubToken">GitHub-Token</label>
-  <input id="githubToken" type="password" spellcheck="false" placeholder="github_pat_…">
-  <div class="hint">Derselbe Token wie in der Chrome-Erweiterung bzw. im Inventur-Programm. Damit sichert das Programm deinen Stand fürs iPhone.</div>
+  <section>
+    <h2>Stand fürs iPhone</h2>
+    <p class="lead">Mit dem GitHub-Token sichert das Programm Profil, Relikte und Teile, damit das iPhone denselben Stand zeigt.</p>
+    <label class="f" for="githubToken">GitHub-Token</label>
+    <div class="field"><input id="githubToken" type="password" spellcheck="false" placeholder="github_pat_…"><button class="eye" id="eye" type="button" title="Token zeigen" aria-label="Token zeigen">👁</button></div>
+    <label class="f" for="repo">Repo</label>
+    <div class="field"><input id="repo" type="text" spellcheck="false"></div>
+  </section>
 
-  <label for="repo">Repo</label>
-  <input id="repo" type="text" spellcheck="false">
+  <section>
+    <h2>Einblendungen im Spiel</h2>
+    <p class="lead">Brauchen „Randloses Vollbild“ oder „Fenster“ (Warframe: Optionen → Anzeige). Auch in der PC-Zentrale umschaltbar.</p>
+    <label class="sw"><input id="overlays" type="checkbox"><span><b>Einblendungen an</b><small>Relikt-Belohnung, Relikt-Auswahl, Hinweise und Bilanz über dem Spiel</small></span></label>
+    <label class="sw"><input id="overlayBar" type="checkbox"><span><b>Missionsleiste oben</b><small>Mission, Gegner, Zeit, Welle und nächste Rotation</small></span></label>
+    <label class="sw"><input id="autoTrack" type="checkbox"><span><b>Relikte und Belohnungen automatisch eintragen</b><small>Geöffnete Relikte abziehen, erhaltene Teile eintragen (aus der EE.log)</small></span></label>
+  </section>
 
-  <label class="check"><input id="autostart" type="checkbox"> Mit Windows starten</label>
-  <label class="check"><input id="closeToTray" type="checkbox"> Beim Schließen im Infobereich weiterlaufen</label>
+  <section>
+    <h2>Programm</h2>
+    <label class="sw"><input id="autostart" type="checkbox"><span><b>Mit Windows starten</b><small>Startet unauffällig im Infobereich</small></span></label>
+    <label class="sw"><input id="closeToTray" type="checkbox"><span><b>Beim Schließen weiterlaufen</b><small>Das X versteckt das Fenster nur, Einblendungen und F9 bleiben aktiv</small></span></label>
+  </section>
 
-  <div class="row">
-    <button class="primary" id="save">Speichern und testen</button>
-    <button id="close">Schließen</button>
-  </div>
-  <div id="status"></div>
+  <footer>
+    <div id="status" role="status"></div>
+    <button class="b" id="close" type="button">Schließen</button>
+    <button class="b primary" id="save" type="button">Speichern und testen</button>
+  </footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
   const fields = ["playerId", "githubToken", "repo"];
-  const checks = ["autostart", "closeToTray"];
-  const status = (text, err) => { $("status").textContent = text; $("status").className = err ? "err" : ""; };
+  const checks = ["overlays", "overlayBar", "autoTrack", "autostart", "closeToTray"];
+  const status = (text, kind) => { $("status").textContent = text || ""; $("status").className = kind || ""; };
 
   async function load() {
     const s = await window.pywebview.api.get_settings();
     for (const f of fields) $(f).value = s[f] || "";
-    for (const c of checks) $(c).checked = !!s[c];
+    for (const c of checks) $(c).checked = s[c] !== undefined ? !!s[c] : true;
+    if (s.version) $("ver").textContent = "Version " + s.version;
     if (s.tokenFromInventur) status("Token aus dem Inventur-Programm übernommen.");
+    if (!s.playerId) $("playerId").focus();
   }
+  $("playerId").addEventListener("input", (e) => {
+    const v = e.target.value.trim();
+    e.target.classList.toggle("bad", v.length > 0 && !/^[0-9a-fA-F]{0,24}$/.test(v));
+  });
+  $("eye").addEventListener("click", () => {
+    const t = $("githubToken");
+    t.type = t.type === "password" ? "text" : "password";
+  });
   $("save").addEventListener("click", async () => {
     const values = {};
     for (const f of fields) values[f] = $(f).value;
     for (const c of checks) values[c] = $(c).checked;
-    status("Speichere …");
-    const r = await window.pywebview.api.save_settings(values);
-    if (!r.ok) return status(r.error, true);
-    status("Gespeichert. Rufe Profil ab …");
-    const t = await window.pywebview.api.test();
-    status(t.ok ? t.message : "Fehler: " + t.error, !t.ok);
+    $("save").disabled = true;
+    try {
+      status("Speichere …");
+      const r = await window.pywebview.api.save_settings(values);
+      if (!r.ok) return status(r.error, "err");
+      status("Gespeichert. Rufe Profil ab …");
+      const t = await window.pywebview.api.test();
+      status(t.ok ? t.message : "Fehler: " + t.error, t.ok ? "ok" : "err");
+    } finally {
+      $("save").disabled = false;
+    }
   });
   $("close").addEventListener("click", () => window.pywebview.api.close_settings());
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") window.pywebview.api.close_settings(); });
   window.addEventListener("pywebviewready", load);
 </script>
 </body>
