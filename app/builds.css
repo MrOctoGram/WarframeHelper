@@ -112,3 +112,6 @@ body.noscroll { overflow: hidden; }
 .btoast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--panel-solid); border: 1px solid var(--gold); color: var(--text); padding: 9px 16px; border-radius: 999px; font-size: 14px; z-index: 60; transition: .2s; }
 .btoast.on { opacity: 1; transform: translate(-50%, 0); }
+.bpol .polico { width: 15px; height: 15px; vertical-align: middle; }
+.bcost i .polico { width: 13px; height: 13px; vertical-align: -2px; }
+.bopt .tag .polico.inl { color: var(--muted); }

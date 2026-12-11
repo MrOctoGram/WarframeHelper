@@ -59,7 +59,7 @@ window.WFHBuilds = (() => {
   function loadArcanes() {
     if (arcanes || arcLoading) return;
     arcLoading = true;
-    fetch("data/arcanes.json?v=19").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
+    fetch("data/arcanes.json?v=20").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
   }
   const builds = () => (S().parts.builds ||= {});
   const modIdx = () => {
@@ -231,7 +231,8 @@ window.WFHBuilds = (() => {
   // ---------- Anzeige ----------
   const esc = (s) => A.escapeHtml(s ?? "");
   const overframeUrl = (i) => `https://overframe.gg/search/?q=${encodeURIComponent(i.name)}`;
-  const polGlyph = (p) => (p ? (A.POL_GLYPH[p] || p[0]) : "·");
+  const POL_TXT = { Umbra: "U", Universal: "◇" };
+  const polGlyph = (p, cls = "polico") => (p ? (A.polIcon(p, cls) || POL_TXT[p] || p[0]) : "·");
   const buildHref = (id) => `#/b/${encodeURIComponent(id)}`;
 
   function capBar(c) {
@@ -472,7 +473,7 @@ window.WFHBuilds = (() => {
       return `<button class="bopt r-${(m.r || "common").toLowerCase()}${cur?.id === m.id ? " on" : ""}" data-bpick="${esc(m.id)}">
         <div class="bopt-n">${esc(m.de)}${m.de !== m.n ? ` <span class="en">${esc(m.n)}</span>` : ""}</div>
         <div class="bopt-s">${esc((m.st || []).join(" · "))}</div>
-        <div class="tags">${isArc ? `<span class="tag">${esc(m.k)}</span>${m.src ? `<span class="tag">${esc(m.src)}</span>` : ""}` : `<span class="tag">${A.POL_GLYPH[m.p] || ""} ${esc(m.p || "")} · ${Math.abs(m.dr ?? 0) + m.max}</span>`}
+        <div class="tags">${isArc ? `<span class="tag">${esc(m.k)}</span>${m.src ? `<span class="tag">${esc(m.src)}</span>` : ""}` : `<span class="tag">${polGlyph(m.p, "polico inl")} ${esc(m.p || "")} · ${Math.abs(m.dr ?? 0) + m.max}</span>`}
           ${m.aug ? `<span class="tag aug">Augment</span>` : ""}${m.ex && pick.slot === "ex" ? `<span class="tag">Exilus</span>` : ""}${A.KERN_MODS.has(m.n) ? `<span class="tag kern">Kern</span>` : ""}${own}</div></button>`;
     }).join("") + (total > list.length ? `<div class="m">${total - list.length} weitere, bitte genauer suchen.</div>` : "") + (!total ? `<div class="empty">${isArc && !arcanes ? "Lade Arkana …" : "Nichts gefunden."}</div>` : "");
   }
