@@ -95,7 +95,9 @@
       };
       window.addEventListener("message", onMsg);
       window.postMessage({ source: "wfh-page", type: "ping" }, location.origin);
-      setTimeout(() => { window.removeEventListener("message", onMsg); resolve(false); }, 700);
+      // Im PC-Programm kommt die Brücke erst nach dem Laden der Seite dazu: dort länger warten.
+      const pcApp = /WarframeHelperPC\//.test(navigator.userAgent);
+      setTimeout(() => { window.removeEventListener("message", onMsg); resolve(false); }, pcApp ? 10000 : 700);
     });
   }
 
