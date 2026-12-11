@@ -258,9 +258,9 @@ class WarframeGame:
     def ocr(self, img):
         return self.ocr_engine.words(img)
 
-    def ocr_crop(self, img, box):
+    def ocr_crop(self, img, box, **kw):
         from .ocr import crop_words
-        return crop_words(self.ocr_engine, img, box)
+        return crop_words(self.ocr_engine, img, box, **kw)
 
     def save_shot(self, img, tag):
         if self.shot_dir:

@@ -43,7 +43,12 @@ class WindowsOcr:
         self.scale, self.invert = scale, invert
 
     def words(self, img: Image.Image):
-        scale = self.scale or (2.0 if img.height < 1300 else 1.4)
+        scale = self.scale or 2.5
+        # Windows-OCR verarbeitet höchstens max_dim Pixel (~2600). Statt die ganze Seite dafür zu
+        # verkleinern (dann gehen die kleinen Anzahl-Plaketten verloren), in Kacheln lesen.
+        return tiled_words(self._words_once, img, scale, self.max_dim)
+
+    def _words_once(self, img: Image.Image, scale: float):
         scale = min(scale, self.max_dim / max(img.size))
         if min(img.size) * scale < 40:  # Windows-OCR braucht etwas Fläche: Rand ergänzen
             pad = Image.new("RGB", (max(img.width, 60), max(img.height, 40)), (0, 0, 0))
@@ -66,6 +71,38 @@ class WindowsOcr:
                 out.append({"t": w.text, "x": round(rc.x / scale, 1), "y": round(rc.y / scale, 1),
                             "w": round(rc.width / scale, 1), "h": round(rc.height / scale, 1)})
         return out
+
+
+def tiled_words(read, img: Image.Image, scale: float, max_dim: int, overlap: int = 220):
+    """Bild in überlappende Kacheln teilen, sodass jede nach dem Vergrößern unter max_dim bleibt.
+    read(kachel, scale) -> Wörter in Kachel-Koordinaten. Ein Wort zählt nur in der Kachel, in deren
+    Kernbereich (Kachel ohne halbe Überlappung) seine Mitte liegt: so gibt es keine Doppelten."""
+    limit = int(max_dim / scale) - 8
+    if max(img.size) <= limit:
+        return read(img, scale)
+
+    def cuts(total):
+        if total <= limit:
+            return [(0, total)]
+        n = 1
+        while (total + (n - 1) * overlap) / n > limit:
+            n += 1
+        step = (total - overlap) / n
+        return [(int(round(i * step)), min(total, int(round(i * step + step + overlap)))) for i in range(n)]
+
+    out = []
+    xs, ys = cuts(img.width), cuts(img.height)
+    for xi, (x1, x2) in enumerate(xs):
+        for yi, (y1, y2) in enumerate(ys):
+            core_x1 = x1 + (overlap / 2 if xi > 0 else 0)
+            core_x2 = x2 - (overlap / 2 if xi < len(xs) - 1 else 0)
+            core_y1 = y1 + (overlap / 2 if yi > 0 else 0)
+            core_y2 = y2 - (overlap / 2 if yi < len(ys) - 1 else 0)
+            for w in read(img.crop((x1, y1, x2, y2)), scale):
+                cx, cy = w["x"] + x1 + w["w"] / 2, w["y"] + y1 + w["h"] / 2
+                if core_x1 <= cx < core_x2 and core_y1 <= cy < core_y2:
+                    out.append(dict(w, x=round(w["x"] + x1, 1), y=round(w["y"] + y1, 1)))
+    return out
 
 
 def crop_words(engine, img, box, scale=3.0, invert=True):

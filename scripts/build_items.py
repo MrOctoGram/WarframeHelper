@@ -565,6 +565,7 @@ def build(out_dir):
             rewards.append({
                 "n": rw["item"]["name"], "i": part_owner.get(uid) or owner_by_name(rw["item"]["name"]), "c": rw.get("chance"),
                 "r": rw.get("rarity"), "d": comp.get("ducats"),
+                "p": uid.rsplit("/", 1)[-1],  # Rezept-Name wie im EE.log ("PrimeBowGrip")
             })
         rewards.sort(key=lambda x: -(x["c"] or 0))
         relics[base] = {"u": r["uniqueName"].rsplit("/", 1)[-1], "v": info["vaulted"], "best": [{"text": t, **({"tip": tip} if tip else {}), **({"rh": rh} if rh else {})} for _, t, tip, rh in info["best"][:5]], "rw": rewards}

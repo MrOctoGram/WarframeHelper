@@ -31,7 +31,7 @@ window.WFH_DAILY = (api) => {
   const until = (t) => `<span class="dl" data-until="${new Date(t).getTime()}">${left(t)}</span>`;
 
   // ---------- Übersetzungen (Nightwave-Texte kommen nur englisch) ----------
-  const DMG = { Toxin: "Gift", Heat: "Hitze", Cold: "Kälte", Electricity: "Elektrizität", Blast: "Explosion", Corrosive: "Korrosion", Gas: "Gas", Magnetic: "Magnetismus", Radiation: "Strahlung", Viral: "Viral", Slash: "Schnitt", Impact: "Einschlag", Puncture: "Durchstich", Void: "Void" };
+  const DMG = { Toxin: "Gift", Heat: "Hitze", Cold: "Kälte", Electricity: "Elektrizität", Blast: "Explosion", Corrosive: "Korrosion", Gas: "Gas", Magnetic: "Magnetismus", Radiation: "Strahlung", Viral: "Virus", Slash: "Schnitt", Impact: "Einschlag", Puncture: "Durchschlag", Void: "Void" };
   const NW = [
     [/^Kill (\d+) Enemies with (\w+) Damage$/i, (m) => `${m[1]} Gegner mit ${DMG[m[2]] || m[2]}-Schaden töten`],
     [/^Kill (\d+) Eximus$/i, (m) => `${m[1]} Eximus töten`],
@@ -62,7 +62,7 @@ window.WFH_DAILY = (api) => {
   ];
   const titleCase = (s) => s.replace(/[A-Za-z][A-Za-z']*/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
   const nwText = (c) => {
-    for (const [rx, f] of NW) { const m = c.desc.match(rx); if (m) return f(m); }
+    for (const [rx, f] of NW) { const m = c.desc.match(rx); if (m) { const t = esc(f(m)); return window.WFElem ? WFElem.decorate(t) : t; } }
     if (/^\[PH\]/.test(c.desc)) return null;
     return c.desc;
   };

@@ -546,10 +546,13 @@
     if (!fc) for (const [rx, v] of ZONE_FACTION) if (rx.test(text)) { fc = v; break; }
     return (factionCache[text] = fc);
   }
+  // Element-Wörter mit Symbol (app/elements.js)
+  const elemText = (s) => (window.WFElem ? WFElem.decorate(escapeHtml(s)) : escapeHtml(s));
+  const elChip = (w) => (window.WFElem ? WFElem.chip(w) : `<span class="el">${w}</span>`);
   function elemHtml(text, short = false) {
     const f = FACTIONS[factionOf(text)];
     if (!f) return "";
-    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map((w) => `<span class="el">${w}</span>`).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.join(", ")}` : ""}<span class="muted"> · ${escapeHtml(f.tip)}</span></div>`;
+    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.map(elChip).join(" ")}` : ""}<span class="muted"> · ${elemText(f.tip)}</span></div>`;
   }
   // Gebiet einer Ressource, um Farm-Listen zu bündeln
   const ZONES = [[/Cambion-Drift|Necralisk|Father|Daughter/, "Cambion-Drift (Deimos)"], [/Orbis-Tal|Fortuna/, "Orbis-Tal (Venus)"], [/Ebenen von Eidolon|Cetus|Eidolon-Jagd/, "Ebenen von Eidolon (Erde)"],
@@ -826,15 +829,21 @@
     render();
   }
 
+  // Belohnung als Teil (bzw. Bauteil-Blaupause) eintragen
+  function addRewardPart(rw) {
+    const st = rw.i ? itemStatusMap()[rw.i] : null;
+    const part = st ? rewardPart(rw, st.item) : null;
+    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1;
+      if (canBp(st.item, part) && / Blueprint$/.test(rw.n)) (state.parts.bp ||= {})[k] = (state.parts.bp[k] || 0) + 1; }
+    return { st, part };
+  }
+
   // Relikt-Runde abhaken: ein Relikt weniger, die Belohnung (falls Bauteil) als Teil eintragen
   function gotReward(relic, rwName, from) {
     const r = state.relics?.[from || relic];
     const rw = r?.rw.find((x) => x.n === rwName);
     if (!rw) return;
-    const st = rw.i ? itemStatusMap()[rw.i] : null;
-    const part = st ? rewardPart(rw, st.item) : null;
-    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1;
-      if (canBp(st.item, part) && / Blueprint$/.test(rw.n)) (state.parts.bp ||= {})[k] = (state.parts.bp[k] || 0) + 1; }
+    const { st, part } = addRewardPart(rw);
     const left = Math.max(0, (state.owned.counts[relic] || 0) - 1);
     state.lastGot = `Eingetragen: ${escapeHtml(part ? `${st.item.name} ${partDe(part)}` : rw.n)}${part ? "" : " (kein Bauteil, nur Relikt abgezogen)"} · ${escapeHtml(relic)} noch ${left}×`;
     if (part) touchParts();
@@ -1817,22 +1826,43 @@
     if (!ranks.length) return "";
     return ranks.map((r) => `${c[r]}× ${r === m.max ? "max." : `R${r}`}`).join(" · ");
   }
-  function pipsHtml(m, top) {
-    if (!m.max) return "";
-    return `<div class="mpips" title="${top >= 0 ? `Beste Kopie: Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`}">${Array.from({ length: m.max }, (_, i) => `<i class="${i < top ? "on" : ""}"></i>`).join("")}</div>`;
+  // Rang-Punkte unter der Karte wie im Spiel (leuchtend = erreicht)
+  function pipsHtml(max, rank, title = "") {
+    if (!max) return `<div class="mc-pips none"></div>`;
+    return `<div class="mc-pips${rank >= max ? " full" : ""}"${title ? ` title="${title}"` : ""}>${Array.from({ length: max }, (_, i) => `<i class="${i < rank ? "on" : ""}"></i>`).join("")}</div>`;
   }
-  // Karte im Stil des Spiels: Motiv, Kapazität + Polarität oben rechts, Name, Wirkung, Art, Rang-Punkte
-  function modCardHtml(m, big = false) {
-    const top = modTop(m.id);
+  // Karte im Stil des Spiels (eigener Nachbau): Metallrahmen je Seltenheit mit abgeschrägten Ecken,
+  // Motiv oben, Kapazität + Polarität oben rechts, Name und Wirkung, Art-Leiste, Rang-Punkte im Fuß.
+  // opts.rank: Rang erzwingen (Builds), opts.drain/opts.drainCls: Kapazität im Slot, opts.flags: false = keine Markierungen
+  function modCardHtml(m, big = false, opts = {}) {
+    const top = opts.rank ?? modTop(m.id);
     // Werte gibt es nur für Rang 0 und max.: unaufgewertete Kopie -> Rang 0, sonst max.
     const shownSt = top === 0 && m.st0 ? m.st0 : m.st;
-    const drain = m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr;
+    const drain = opts.drain ?? (m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr);
+    const flags = opts.flags === false ? "" : `${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}`;
+    const stat = shownSt.join(" · ") || (m.stance ? "Haltung" : "");
     return `<div class="mcard r-${m.r.toLowerCase()}${big ? " big" : ""}${top >= 0 ? " has" : ""}">
-        <div class="mart">${imgHtml(m)}<span class="mdrain" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span><span class="mflags">${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}</span></div>
-        <div class="mname">${escapeHtml(m.de)}</div>
-        <div class="mstat">${escapeHtml(shownSt.join(" · ") || (m.stance ? "Haltung" : ""))}</div>
-        <div class="mtype">${escapeHtml((m.c || m.k).toUpperCase())}</div>
-        ${pipsHtml(m, top)}
+        <div class="mc-frame"><div class="mc-in">
+          <div class="mart">${imgHtml(m)}</div>
+          <span class="mdrain${opts.drainCls ? " " + opts.drainCls : ""}" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span>
+          ${flags ? `<span class="mflags">${flags}</span>` : ""}
+          <div class="mc-body"><div class="mname">${escapeHtml(m.de)}</div><div class="mstat">${elemText(stat)}</div></div>
+          <div class="mtype"><span>${escapeHtml((m.c || m.k).toUpperCase())}</span></div>
+        </div></div>
+        <i class="mc-crown"></i>
+        <div class="mc-foot">${pipsHtml(m.max, Math.max(0, top), top >= 0 ? `Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`)}</div>
+      </div>`;
+  }
+  // Kompakte Karte im Slot (wie ausgerüstete Mods im Arsenal): Motiv als Hintergrund, Name, Kapazität, Rang-Punkte
+  function modSlotCardHtml(m, rank, drain, drainCls = "") {
+    return `<div class="mslot r-${m.r.toLowerCase()}">
+        <div class="mc-frame"><div class="mc-in">
+          <div class="mart">${imgHtml(m)}</div>
+          <span class="mdrain${drainCls ? " " + drainCls : ""}">${drain}${polIcon(m.p)}</span>
+          <div class="mname">${escapeHtml(m.de)}</div>
+        </div></div>
+        <i class="mc-crown"></i>
+        <div class="mc-foot">${pipsHtml(m.max, rank)}</div>
       </div>`;
   }
   function modHtml(m) {
@@ -1872,8 +1902,8 @@
               : `<div class="m">Noch keine Kopie eingetragen.</div>`}
             <div class="addcopy"><select id="add-rank" aria-label="Rang der neuen Kopie">${rankOpts}</select><button class="btn" data-cadd="1">+ Kopie</button></div>
             <div class="h3">Werte</div>
-            ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
-            <div class="m">Rang ${m.max}: ${escapeHtml(m.st.join(" · ") || "–")}</div>
+            ${m.st0 ? `<div class="m">Rang 0: ${elemText(m.st0.join(" · "))}</div>` : ""}
+            <div class="m">Rang ${m.max}: ${elemText(m.st.join(" · ") || "–")}</div>
             <div class="h3">Wo bekommen</div>
             <ul class="srclist">${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
             ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
@@ -2454,6 +2484,7 @@
       .then((d) => {
         state.relics = d.relics;
         ducatMap = null;
+        pcIndex = null;
         resetIndexes();
         $("#relic-names").innerHTML = Object.keys(d.relics).sort().map((n) => `<option value="${escapeHtml(n)}">`).join("");
         render();
@@ -2464,8 +2495,140 @@
     await loadProfile();
   }
 
+  // ---------- Schnittstelle für das PC-Programm (Overlays im Spiel) ----------
+  // Das PC-Programm liest Texte vom Relikt-Belohnungsbildschirm und fragt hier, was sie wert sind.
+  const pcNorm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss")
+    .replace(/\b(blaupause|blueprint|bauplan)\b/g, " bp ").replace(/[^a-z0-9]+/g, "");
+  function pcDist(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  let pcIndex = null;
+  function pcRewardIndex(statusMap) {
+    if (pcIndex) return pcIndex;
+    const seen = new Map();
+    for (const r of Object.values(state.relics || {})) for (const rw of r.rw) {
+      if (seen.has(rw.n)) continue;
+      const de = rwName(rw, statusMap);
+      const isBp = /Blueprint$/.test(rw.n);
+      const keys = new Set([pcNorm(de), pcNorm(rw.n), pcNorm(isBp && !/Blueprint$/.test(de) ? `${de} Blaupause` : de)]);
+      seen.set(rw.n, { rw, de, keys: [...keys].filter(Boolean) });
+    }
+    pcIndex = [...seen.values()];
+    return pcIndex;
+  }
+  function pcMatch(text, statusMap) {
+    const q = pcNorm(text);
+    if (q.length < 4) return null;
+    let best = null;
+    for (const e of pcRewardIndex(statusMap)) for (const k of e.keys) {
+      const d = pcDist(q, k) / Math.max(q.length, k.length);
+      if (!best || d < best.d) best = { e, d };
+    }
+    return best && best.d <= 0.22 ? best : null;
+  }
+  function pcRewardInfo(rw, statusMap) {
+    const v = rewardValue(rw, statusMap);
+    const slug = slugOf(rw.n);
+    const pr = prices().p[slug];
+    return { n: rw.n, name: rwName(rw, statusMap), label: v.label, cls: v.cls, prio: v.prio, ducats: rw.d || null, plat: pr?.sell ?? null, slug };
+  }
+  window.wfhPc = {
+    ready: () => !!(state.relics && state.items.length),
+    // texts: [{t: "Akstiletto Prime Verbindung", x: 812}, ...] -> erkannte Belohnungen, beste markiert
+    rewardInfo(texts) {
+      if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
+      const statusMap = itemStatusMap();
+      const out = [];
+      for (const b of texts || []) {
+        const m = pcMatch(b.t, statusMap);
+        if (!m) continue;
+        const prev = out.find((o) => Math.abs(o.x - b.x) < 60);
+        if (prev && prev.d <= m.d) continue;
+        if (prev) out.splice(out.indexOf(prev), 1);
+        out.push({ ...pcRewardInfo(m.e.rw, statusMap), x: b.x, y: b.y, h: b.h, t: b.t, d: Math.round(m.d * 100) / 100 });
+      }
+      out.sort((a, b) => a.x - b.x);
+      // Bestes: erst was dir fehlt (letztes Teil zuerst), dann Platin, dann Dukaten
+      const score = (o) => (o.prio <= 1 ? 100000 - o.prio * 10000 : o.prio === 2 ? 5000 : 0) + (o.plat || 0) * 10 + (o.ducats || 0) / 10;
+      let best = null;
+      for (const o of out) if (!best || score(o) > score(best)) best = o;
+      if (best) best.best = true;
+      return { ok: true, items: out };
+    },
+    // Beim Relikt-Auswählen: deine Relikte dieser Stufe, die dir am meisten bringen
+    relicAdvice(tier, chosen) {
+      if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
+      const statusMap = itemStatusMap();
+      const counts = state.owned?.counts || {};
+      const list = Object.entries(counts).filter(([k, n]) => n > 0 && state.relics[k] && (!tier || k.startsWith(`${tier} `)))
+        .map(([k, n]) => {
+          const w = relicWorth(state.relics[k], statusMap);
+          const top = state.relics[k].rw.map((rw) => pcRewardInfo(rw, statusMap)).sort((a, b) => a.prio - b.prio || (b.plat || 0) - (a.plat || 0))[0];
+          return { key: k, count: n, score: Math.round(w.score), needs: w.items.slice(0, 3), top: top ? top.name : null, vaulted: !!state.relics[k].v };
+        })
+        .sort((a, b) => b.score - a.score || b.count - a.count);
+      const ch = chosen && state.relics[chosen] ? { key: chosen, count: counts[chosen] || 0, ...relicWorth(state.relics[chosen], statusMap) } : null;
+      return { ok: true, tier, best: list.slice(0, 5), total: list.length,
+        chosen: ch ? { key: ch.key, count: ch.count, needs: ch.items.slice(0, 3), score: Math.round(ch.score) } : null };
+    },
+    // EE.log: du hast mit Relikt `relic` die Belohnung `path` (/Lotus/StoreItems/...Recipes/...) bekommen.
+    // Relikt abziehen, Teil eintragen (wie "Genommen" im Relikte-Tab).
+    logReward(relic, path) {
+      if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
+      const toks = (t) => String(t || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1);
+      const want = new Set(toks(String(path).split("/").pop()));
+      // Die vier Belohnungen kommen aus den Relikten aller Mitspieler: darum in allen Relikten suchen
+      const last = String(path).split("/").pop();
+      const seen = new Set();
+      let best = null, second = 0;
+      for (const r of Object.values(state.relics)) for (const rw of r.rw) if (rw.p === last && !best) best = { rw, sc: 99 };
+      if (!best) for (const r of Object.values(state.relics)) for (const rw of r.rw) {
+        if (seen.has(rw.n)) continue;
+        seen.add(rw.n);
+        const have = new Set([...toks(rw.n), ...toks(String(rw.i || "").split("/").pop())]);
+        let sc = 0;
+        for (const t of want) if (have.has(t)) sc++;
+        for (const t of have) if (!want.has(t) && t !== "prime" && t !== "2x") sc -= 0.5;
+        const part = toks(rw.n).filter((t) => t !== "blueprint").pop();
+        if (part && want.has(part)) sc += 2;
+        if (!best || sc > best.sc) { second = best ? best.sc : -99; best = { rw, sc }; } else if (sc > second) second = sc;
+      }
+      const out = { ok: true, relic: null, name: null };
+      if (best && best.sc >= 2.5 && best.sc > second) {
+        const { st, part } = addRewardPart(best.rw);
+        if (part) touchParts();
+        out.name = part ? `${st.item.name} ${partDe(part)}` : rwName(best.rw, itemStatusMap());
+        out.plat = prices().p[slugOf(best.rw.n)]?.sell ?? null;
+        out.ducats = best.rw.d || null;
+        out.slug = slugOf(best.rw.n);
+        out.need = rewardValue(best.rw, itemStatusMap()).prio <= 1;
+      } else out.unclear = path;
+      if (relic && state.owned?.counts?.[relic]) {
+        setCount(relic, state.owned.counts[relic] - 1);
+        out.relic = relic;
+        out.left = state.owned.counts[relic] || 0;
+      } else render();
+      return out;
+    },
+    // Preise, die das PC-Programm frisch geholt hat, merken
+    putPrices(p) {
+      const cur = prices();
+      cur.p = { ...cur.p, ...p };
+      localStorage.setItem(PRICE_KEY, JSON.stringify(cur));
+      return true;
+    },
+  };
+
   // Schnittstelle für app/builds.js (Build-Sammlung)
-  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText });
 
   init().catch((err) => renderSource(err.message));
 })();

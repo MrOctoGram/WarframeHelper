@@ -28,6 +28,18 @@ EXPECT = {
     "inv1": [("Arkana: Rächer", None), ("Rhino Prime", None)],
     "inv3": [("Tepa-Knolle", 363), ("Thrax-Plasma", 166), ("Techrot-Chitin", 674)],
     "mod2": [("Grineer Bestrafen", 38), ("Druckpunkt", 61)],
+    # Echte 1920x1080-Aufnahmen der Inventur vom 11.12.2026 19:00 (Discord-Einblendung geschwärzt)
+    "rel4": [("Meso V15", 34), ("Meso E7", 32), ("Neo S20", 32), ("Neo T10", 29), ("Neo V11", 28), ("Neo S7", 26),
+             ("Lith G14", 23), ("Neo C7", 23), ("Neo K1", 23), ("Lith C14", 22), ("Neo L1", 21), ("Neo P10", 20),
+             ("Meso V13", 19), ("Neo H1", 19), ("Neo N24", 19), ("Neo K9", 18), ("Neo M1", 17), ("Neo V7", 17),
+             ("Neo S8", 16), ("Neo V2", 16)],
+    "rel5": [("Requiem IV", None), ("Axi A1", None), ("Axi A19", None)],
+    "inv4": [("Akstiletto Prime: Verbindung", None), ("Alternox Prime: Gehäuse", None), ("Alternox Prime: Lauf", None),
+             ("Alternox Prime: Schaft", None), ("Ambassador: Gehäuse", None), ("Ambassador: Lauf", None),
+             ("Ambassador: Schaft", None), ("Antigen: Plagen Blaupause", None)],
+    "inv5": [("Trinity Blaupause", None), ("Uriel Blaupause", None), ("Vadarya Prime: Schaft", None),
+             ("Valkyr Prime: Chassis", None), ("Valkyr Prime: Neuroptik", None), ("Valkyr: Systeme", None),
+             ("Vasto Prime: Gehäuse", None), ("Vasto Prime: Lauf", None)],
 }
 found_total, missing = 0, []
 for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures"))):
@@ -40,8 +52,8 @@ for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures")))
     print("WORDS", key, json.dumps([[w["t"], w["x"], w["y"], w["w"], w["h"]] for w in words], ensure_ascii=False))
     class G:
         @staticmethod
-        def ocr_crop(img, box):
-            return crop_words(ocr, img, box)
+        def ocr_crop(img, box, **kw):
+            return crop_words(ocr, img, box, **kw)
     bl = blocks(fragments(in_region(words, st.get("region"), im.width, im.height)))
     extra = Runner(G(), {}, log=print).reread_badges(st, im, bl)
     print("   nachgelesen:", [(w["t"], w["x"], w["y"]) for w in extra])
@@ -63,3 +75,5 @@ for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures")))
         else:
             found_total += 1
 print("OK:", found_total, "Probleme:", missing)
+if len(missing) > 6:
+    sys.exit(1)

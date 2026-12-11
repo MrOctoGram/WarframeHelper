@@ -35,7 +35,7 @@ class Inventur:
         from wfinventur import __version__
         return __version__
 
-    def start_hook(self) -> str | None:
+    def start_hook(self, extra=None) -> str | None:
         """Startet F9/Esc. Gibt einen Hinweistext zurück, wenn das alte Inventur-Programm noch läuft."""
         import ctypes
         from wfinventur.winapi import KeyHook
@@ -43,13 +43,22 @@ class Inventur:
         # Derselbe Name wie im eigenständigen Programm: läuft es schon, darf F9 nicht doppelt reagieren;
         # starten wir zuerst, verweigert das alte Programm den Start.
         self._mutex = k32.CreateMutexW(None, False, "WarframeInventurMutex")
+        hint = None
         if k32.GetLastError() == 183:
             self.blocked = True
-            return ("Das alte Inventur-Programm läuft noch. Bitte dort unten rechts Rechtsklick → Beenden. "
+            hint = ("Das alte Inventur-Programm läuft noch. Bitte dort unten rechts Rechtsklick → Beenden. "
                     "Die Inventur steckt jetzt hier drin (F9).")
-        self._hook = KeyHook(self.app.on_key)
+
+        def on_key(vk, shift):
+            # F10 gehört dem Overlay, solange keine Inventur läuft (in der Inventur heißt F10 "Abbrechen")
+            if extra and not self.busy():
+                extra(vk, shift)
+            if not self.blocked:
+                self.app.on_key(vk, shift)
+
+        self._hook = KeyHook(on_key)
         self._hook.start()
-        return None
+        return hint
 
     def stop(self):
         if self._hook:

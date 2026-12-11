@@ -23,13 +23,27 @@ REFINE_WORDS = {
     "außergewöhnlich": "Außergewöhnlich", "aussergewöhnlich": "Außergewöhnlich", "exceptional": "Außergewöhnlich",
     "makellos": "Makellos", "flawless": "Makellos",
     "strahlend": "Strahlend", "radiant": "Strahlend",
+    "überragend": "Überragend", "uberragend": "Überragend", "überragender": "Überragend",
 }
+# Stamm-Erkennung für verlesene Verfeinerungen ("[Strahlendl", "Makel1os")
+REFINE_STEMS = [("strahl", "Strahlend"), ("makel", "Makellos"), ("überrag", "Überragend"), ("uberrag", "Überragend"),
+                ("außerge", "Außergewöhnlich"), ("ausserge", "Außergewöhnlich"), ("intakt", "Intakt")]
+
+
+def refine_of(word: str):
+    w = word.lower().strip("[]()|{}.,:;1l")
+    if w in REFINE_WORDS:
+        return REFINE_WORDS[w]
+    for stem, val in REFINE_STEMS:
+        if w.startswith(stem):
+            return val
+    return None
 # "Meso-Relikt: D8", "Requiem-Relikt: Eterna", "Meso D8 Relikt", "MESO-RELIKT: E7"
 RELIC_RE = re.compile(
     r"\b(lith|meso|neo|axi|requiem)(?:\s*-?\s*rel[^\s:;.]*)?\s*[:;.]?\s+([a-z]{1,2}\s?[\dlIoO]{1,2}|[a-z]{2,}|i{1,3}v?|iv)\b", re.I)
 NUM = r"(\d{1,3}(?:[.,   ]\d{3})+|\d{1,7})"
 # Symbole vor der Zahl (Häkchen, Stapel), die die Texterkennung als Zeichen liest
-ICON = r"(?:[^\w\s]|[©®@OoQØGgaAeEcC0]\s)?"
+ICON = r"(?:[^\w\s\[\](){}|]|[©®@OoQØGgaAeEcC0]\s)?"  # Klammern nie: "[30]" ist ein Rang
 COUNT_RE = re.compile(rf"^{ICON}\s?(?:[x×]\s?)?{NUM}(?:\s?[x×])?$", re.I)
 TRAIL_COUNT_RE = re.compile(rf"^(.*\S)\s+[x×]\s?{NUM}$", re.I)
 LEAD_COUNT_RE = re.compile(rf"^{NUM}\s?[x×]\s+(\S.*)$", re.I)
@@ -73,7 +87,7 @@ def kind_of(text: str) -> str:
         return "count"
     if RANK_RE.match(t):
         return "rank"
-    if t.lower() in REFINE_WORDS:
+    if t.lower() in REFINE_WORDS or (t.startswith("[") and refine_of(t)):
         return "refine"
     if len(re.sub(r"[\W_]", "", t)) == 0:
         return "symbol"
@@ -86,6 +100,8 @@ def fragments(words, gap_factor: float = 0.8):
     if not words:
         return []
     h = median_h(words)
+    # Winzige Schrift (z. B. Discord-Einblendung unten links, 8 px) gehört nicht zu den Karten
+    words = [w for w in words if w["h"] >= 0.55 * h or kind_of(w["t"]) == "count"]
     ws = sorted(words, key=lambda w: (w["x"], w["y"]))
     frags = []
     for w in ws:
@@ -196,7 +212,7 @@ def _clean_name(n):
     words = t.split()
     keep = []
     for w in words:
-        r = REFINE_WORDS.get(w.lower().strip("[]()"))
+        r = refine_of(w) if (w.startswith("[") or w.lower().strip("[]()") in REFINE_WORDS) else None
         if r and len(words) > 1:
             n["refine"] = r
         else:
@@ -240,7 +256,7 @@ def cards(page_blocks, h=None, pips=None, width=None, order="rows", edge_drop=Fa
                     best = (d, n)
             if best:
                 t = a["t"].strip()
-                best[1][kind] = int(RANK_RE.match(t).group(1)) if kind == "rank" else REFINE_WORDS[t.lower()]
+                best[1][kind] = int(RANK_RE.match(t).group(1)) if kind == "rank" else refine_of(t)
     for p in pips or []:
         best = None
         for n in names:
@@ -323,3 +339,24 @@ def merge_pages(pages_cards, min_overlap: int = 2):
                 r["t"] = p["t"]
         result.extend(dict(c) for c in page[best_k:])
     return result
+
+
+COLLECTED_RE = re.compile(r"(?:gesammelt|collected)\s*:?\s*(\d{1,4})\s*/\s*(\d{2,4})", re.I)
+
+
+def collected_count(words):
+    """"GESAMMELT 79/840" über der Relikt-Liste: so viele verschiedene Relikt-Kacheln besitzt du."""
+    line = " ".join(w["t"] for w in sorted(words, key=lambda w: (round(w["y"] / 12), w["x"])))
+    m = COLLECTED_RE.search(line)
+    return int(m.group(1)) if m else None
+
+
+def relic_id(text: str):
+    """Relikt-Kachel ohne Lexikon wiedererkennen ("Meso D8|Strahlend"), z. B. zum Zählen beim Scrollen."""
+    m = RELIC_RE.search(text)
+    if not m:
+        return None
+    code = m.group(2).replace(" ", "").upper()
+    code = code[:1] + code[1:].translate(str.maketrans("OILSB", "01158"))
+    ref = next((refine_of(w) for w in text.split() if w.startswith("[") and refine_of(w)), None)
+    return f"{m.group(1).capitalize()} {code}|{ref or 'Intakt'}"
