@@ -414,6 +414,7 @@ class App:
                                      checked=lambda item: self._cfg.get("overlayBar", True)),
                     pystray.MenuItem("Relikte/Belohnungen automatisch eintragen", lambda: self._toggle_cfg("autoTrack"),
                                      checked=lambda item: self._cfg.get("autoTrack", True)),
+                    pystray.MenuItem("Sitzungsbilanz zeigen", lambda: self._game and self._game.show_summary()),
                     pystray.MenuItem("Relikt-Belohnungen jetzt lesen (F10)",
                                      lambda: self._on_key(0x79, False)),
                     pystray.MenuItem("Gespeicherte Belohnungs-Bilder öffnen",

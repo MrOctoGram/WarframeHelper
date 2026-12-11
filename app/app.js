@@ -2576,6 +2576,10 @@
         const { st, part } = addRewardPart(best.rw);
         if (part) touchParts();
         out.name = part ? `${st.item.name} ${partDe(part)}` : rwName(best.rw, itemStatusMap());
+        out.plat = prices().p[slugOf(best.rw.n)]?.sell ?? null;
+        out.ducats = best.rw.d || null;
+        out.slug = slugOf(best.rw.n);
+        out.need = rewardValue(best.rw, itemStatusMap()).prio <= 1;
       } else out.unclear = path;
       if (relic && state.owned?.counts?.[relic]) {
         setCount(relic, state.owned.counts[relic] - 1);

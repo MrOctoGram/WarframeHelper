@@ -85,6 +85,8 @@ class Game:
         self._hwnd = None
         self._hwnd_at = 0
         self.last_rewards = None
+        self.session = []       # Relikt-Runden seit Programmstart: {relic, name, plat, ducats, need, mission}
+        self._mission_rounds = 0
 
     # --- Start ---------------------------------------------------------------------------
     def start(self):
@@ -149,6 +151,17 @@ class Game:
             self.overlay.hide("rewards")
         elif t == "relic_reward_own":
             threading.Thread(target=self.track_reward, args=(ev["path"], state.chosen_relic), daemon=True).start()
+        if t == "mission_info":
+            self._mission_rounds = len(self.session)
+        elif t == "left_mission" and len(self.session) > self._mission_rounds:
+            self.show_summary(self.session[self._mission_rounds:], "Bilanz dieser Mission")
+
+    def show_summary(self, rounds=None, title="Sitzungsbilanz", seconds=25):
+        rounds = self.session if rounds is None else rounds
+        if not rounds:
+            self.overlay.show("summary", lambda cv, w, h: draw_status(cv, w, h, "Noch keine Relikte geöffnet"), seconds=5)
+            return
+        self.overlay.show("summary", lambda cv, w, h, r=list(rounds): draw_summary(cv, w, h, title, r), seconds=seconds)
 
     def track_reward(self, path, chosen):
         """Bestand fortschreiben: dein Relikt -1, deine Belohnung +1 (speichert die Web-App wie gewohnt)."""
@@ -159,6 +172,14 @@ class Game:
         self.log(f"Belohnung {path} mit {relic}: {res}")
         if not res.get("ok"):
             return
+        if res.get("name") and res.get("plat") is None and res.get("slug"):
+            pr = (self.app._bridge.market_prices([res["slug"]]).get("prices") or {}).get(res["slug"])
+            if pr:
+                res["plat"] = pr.get("sell")
+                self.ask_app(f"window.wfhPc.putPrices({json.dumps({res['slug']: pr})})")
+        m = (self.watcher.state.mission or {}) if self.watcher else {}
+        self.session.append({"relic": relic, "name": res.get("name") or "?", "plat": res.get("plat"),
+                             "ducats": res.get("ducats"), "need": res.get("need"), "mission": m.get("name")})
         msg = []
         if res.get("name"):
             msg.append(f"Eingetragen: {res['name']}")
@@ -336,3 +357,43 @@ def draw_toast(cv, w, h, msg):
     x, y = (w - bw) // 2, int(h - 150 * s)
     ov.box(cv, x, y, bw, bh, border=ov.TEAL)
     ov.text(cv, x + bw // 2, y + bh // 2, msg, size=int(10 * s), anchor="center")
+
+
+def summary_lines(rounds):
+    """Kopfzeile + Zeilen für die Bilanz: Relikte, neue Teile, Platin/Dukaten."""
+    plat = sum(r.get("plat") or 0 for r in rounds)
+    duc = sum(r.get("ducats") or 0 for r in rounds)
+    need = sum(1 for r in rounds if r.get("need"))
+    relics = {}
+    for r in rounds:
+        if r.get("relic"):
+            relics[r["relic"]] = relics.get(r["relic"], 0) + 1
+    head = f"{len(rounds)} Relikte geöffnet · {need} davon hast du gebraucht · ~{plat} Platin · {duc} Dukaten"
+    used = ", ".join(f"{k} ×{v}" for k, v in sorted(relics.items(), key=lambda kv: -kv[1]))
+    items = {}
+    for r in rounds:
+        items.setdefault(r["name"], []).append(r)
+    rows = []
+    for name, rs in sorted(items.items(), key=lambda kv: (not kv[1][0].get("need"), -(kv[1][0].get("plat") or 0))):
+        p = rs[0].get("plat")
+        rows.append((f"{'★ ' if rs[0].get('need') else ''}{name}{f' ×{len(rs)}' if len(rs) > 1 else ''}",
+                     f"{p} Pl." if p is not None else "–", bool(rs[0].get("need"))))
+    return head, used, rows
+
+
+def draw_summary(cv, w, h, title, rounds):
+    s = _s(h)
+    head, used, rows = summary_lines(rounds)
+    rows = rows[:12]
+    bw = int(560 * s)
+    bh = int((86 + 22 * len(rows)) * s)
+    x, y = (w - bw) // 2, int(h * 0.18)
+    ov.box(cv, x, y, bw, bh, border=ov.GOLD)
+    ov.text(cv, x + 14 * s, y + 8 * s, title, size=int(12 * s), color=ov.GOLD, bold=True)
+    ov.text(cv, x + 14 * s, y + 32 * s, head, size=int(9 * s), color=ov.TEXT, width=int(bw - 28 * s))
+    ov.text(cv, x + 14 * s, y + 52 * s, f"Benutzt: {used}" if used else "", size=int(9 * s), color=ov.DIM, width=int(bw - 28 * s))
+    yy = y + 78 * s
+    for name, plat, need in rows:
+        ov.text(cv, x + 14 * s, yy, name, size=int(10 * s), color=ov.TEAL if need else ov.TEXT)
+        ov.text(cv, x + bw - 14 * s, yy, plat, size=int(10 * s), color=ov.DIM, anchor="ne")
+        yy += 22 * s

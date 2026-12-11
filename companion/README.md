@@ -43,6 +43,8 @@ Warframe muss dafür auf **Randloses Vollbild** oder **Fenster** stehen (Optione
 - **Automatisch eintragen:** Das Programm liest `%LOCALAPPDATA%\Warframe\EE.log` mit. Geöffnete Relikte werden
   abgezogen, deine Belohnung wird als Teil eingetragen. Normale Missionsbeute, Mods, Ressourcen, Schmiede und
   Handel stehen nicht im Log, dafür bleibt die Inventur (F9).
+- **Sitzungsbilanz:** Nach jeder Riss-Mission im Orbiter: geöffnete Relikte, Belohnungen, Platin und Dukaten.
+  Die Bilanz seit Programmstart gibt es im Symbol-Menü.
 - Ein- und ausschalten: Rechtsklick auf das Symbol → „Einblendungen im Spiel“.
 
 ## Was das Programm tut und was nicht

@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "inventur"))
 
 from wfhpc.eelog import LogState, relic_key, rotation  # noqa: E402
-from wfhpc.game import bar_lines, fmt_time, reward_blocks  # noqa: E402
+from wfhpc.game import bar_lines, fmt_time, reward_blocks, summary_lines  # noqa: E402
 
 # Gekürzte, anonymisierte Zeilen im Format von EE.log (deutscher Client)
 LOG = """\
@@ -95,3 +95,13 @@ def test_reward_blocks():
     bl = reward_blocks(words, w, h)
     texts = [b["t"] for b in bl]
     assert "PARIS PRIME GRIFF" in texts and "FORMA BLAUPAUSE" in texts and not any("Chat" in t for t in texts)
+
+
+def test_summary():
+    rounds = [{"relic": "Meso V15", "name": "Paris Prime Griff", "plat": 4, "ducats": 25, "need": True},
+              {"relic": "Meso V15", "name": "Forma Blaupause", "plat": None, "ducats": None, "need": False},
+              {"relic": "Axi D6", "name": "Paris Prime Griff", "plat": 4, "ducats": 25, "need": True}]
+    head, used, rows = summary_lines(rounds)
+    assert head.startswith("3 Relikte") and "~8 Platin" in head and "50 Dukaten" in head
+    assert used == "Meso V15 ×2, Axi D6 ×1"
+    assert rows[0][0] == "★ Paris Prime Griff ×2" and rows[1][1] == "–"
