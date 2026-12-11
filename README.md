@@ -29,3 +29,6 @@ python3 -m http.server 8000
 ```
 Dann http://localhost:8000 öffnen.
 - **Wiki:** Beim Aufklappen eines Items lädt die App den Abschnitt „Acquisition“ live aus dem offiziellen Wiki (wiki.warframe.com).
+
+## Neuigkeiten (Changelog)
+Jede Änderung an der App bekommt einen Eintrag oben in `data/changelog.json` (neue, eindeutige `id`, Datum, Titel, kurze Punkte für Laien). Die App (`app/changelog.js`) öffnet das Fenster einmal automatisch, wenn es Einträge gibt, die neuer sind als der zuletzt gesehene (`localStorage` `wfh.changelog.seen`). Erneut aufrufbar über ✦ in der Kopfzeile oder „Neuigkeiten“ im Fuß.
