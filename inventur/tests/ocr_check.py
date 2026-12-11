@@ -35,6 +35,7 @@ for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures")))
     words = ocr.words(im)
     os.makedirs("ocr-words", exist_ok=True)
     json.dump({"w": im.width, "h": im.height, "words": words}, open(f"ocr-words/{key}.json", "w", encoding="utf-8"), ensure_ascii=False)
+    print("WORDS", key, json.dumps([[w["t"], w["x"], w["y"], w["w"], w["h"]] for w in words], ensure_ascii=False))
     cs = cards_from_pages([{"words": words, "w": im.width, "h": im.height}], st)
     print(f"== {f}: {len(words)} Wörter, {len(cs)} Karten")
     got = {}

@@ -33,8 +33,11 @@ ICON = r"(?:[^\w\s]|[©®@OoQØGgaAeEcC0]\s)?"
 COUNT_RE = re.compile(rf"^{ICON}\s?(?:[x×]\s?)?{NUM}(?:\s?[x×])?$", re.I)
 TRAIL_COUNT_RE = re.compile(rf"^(.*\S)\s+[x×]\s?{NUM}$", re.I)
 LEAD_COUNT_RE = re.compile(rf"^{NUM}\s?[x×]\s+(\S.*)$", re.I)
-RANK_BRACKET_RE = re.compile(r"\s*[\[(|]\s*(\d{1,2})\s*[\])|]?\s*$")
 RANK_RE = re.compile(r"^(?:rang|rank|r)\s?(\d{1,2})$", re.I)
+# "[30]" liest die Texterkennung auch als "301", "1301", "[30", "(30)", "|30|"
+RANK_WORD_RE = re.compile(r"^[\[(|{lI1]?\d{1,2}[\])|}lI1]?$")
+RANK_TAIL_RES = [re.compile(r"\s+[\[({|]\s*(\d{1,2})\s*[\])}|]?$"), re.compile(r"\s+(\d{1,2})\s*[\])}|]$"),
+                 re.compile(r"\s+[lI1](\d{1,2})[lI1]$"), re.compile(r"\s+(\d{1,2})[lI1]$")]
 
 
 def to_int(s: str) -> int:
@@ -94,6 +97,11 @@ def fragments(words, gap_factor: float = 0.8):
             gap = w["x"] - (f["x"] + f["w"])
             if -0.3 * h <= gap <= gap_factor * h:
                 fk = f["k"]
+                # "[30]" direkt hinter einem Namen in derselben Zeile ist der Rang, keine Anzahl
+                if fk == "name" and RANK_WORD_RE.match(w["t"].strip()) and 0 <= gap <= gap_factor * h:
+                    best = f
+                    k = "name"
+                    break
                 # Zahlen nicht an Namen kleben ("Ferrit" "1.234"), Symbol + Zahl aber schon ("✓" "63")
                 if (k == "count") != (fk == "count") and fk != "symbol" and not re.match(r"^[x×]$", f["t"].split()[-1], re.I):
                     continue
@@ -107,7 +115,7 @@ def fragments(words, gap_factor: float = 0.8):
             best["t"] = f"{best['t']} {w['t']}"
             best["x"], best["y"] = min(best["x"], w["x"]), min(best["y"], w["y"])
             best["w"], best["h"] = x2 - best["x"], y2 - best["y"]
-            best["k"] = kind_of(best["t"])
+            best["k"] = "name" if best["k"] == "name" and RANK_WORD_RE.match(w["t"].strip()) else kind_of(best["t"])
     return [f for f in frags if f["k"] != "symbol"]
 
 
@@ -179,10 +187,12 @@ def _clean_name(n):
         m = LEAD_COUNT_RE.match(t)
         if m:
             t, n["count"] = m.group(2), to_int(m.group(1))
-    m = RANK_BRACKET_RE.search(t)
-    if m and m.start() > 0:
-        n["rank"] = int(m.group(1))
-        t = t[: m.start()].strip()
+    for rx in RANK_TAIL_RES:
+        m = rx.search(t)
+        if m and m.start() > 0:
+            n["rank"] = int(m.group(1))
+            t = t[: m.start()].strip()
+            break
     words = t.split()
     keep = []
     for w in words:
