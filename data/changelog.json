@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-mod-karten-spiel",
+      "date": "2026-12-11",
+      "title": "Mod-Karten und Builds wie im Spiel",
+      "items": [
+        "Mod-Karten sehen jetzt aus wie im Spiel: Metallrahmen in der Farbe der Seltenheit (Bronze, Silber, Gold, Platin), abgeschrägte Ecken, Kapazität mit Polarität oben rechts, Art-Leiste und leuchtende blaue Rang-Punkte unten.",
+        "Builds zeigen die Mods als Karten im Raster wie im Arsenal: oben Aura bzw. Haltung und Exilus, darunter zwei Reihen mit je vier Slots, Arkana als runde Embleme. Die Kapazität ist grün, wenn die Polarität passt, und rot, wenn nicht.",
+        "Elemente wie Hitze, Kälte, Elektrizität, Gift, Korrosion oder Virus haben jetzt überall ihr Symbol davor: auf Mod-Karten, in der Mod-Auswahl, bei den Gegner-Schwächen und bei Nightwave."
+      ]
+    },
+    {
       "id": "2026-12-11-pc-app-011",
       "date": "2026-12-11",
       "title": "PC-Programm 0.1.1",

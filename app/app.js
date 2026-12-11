@@ -546,10 +546,13 @@
     if (!fc) for (const [rx, v] of ZONE_FACTION) if (rx.test(text)) { fc = v; break; }
     return (factionCache[text] = fc);
   }
+  // Element-Wörter mit Symbol (app/elements.js)
+  const elemText = (s) => (window.WFElem ? WFElem.decorate(escapeHtml(s)) : escapeHtml(s));
+  const elChip = (w) => (window.WFElem ? WFElem.chip(w) : `<span class="el">${w}</span>`);
   function elemHtml(text, short = false) {
     const f = FACTIONS[factionOf(text)];
     if (!f) return "";
-    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map((w) => `<span class="el">${w}</span>`).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.join(", ")}` : ""}<span class="muted"> · ${escapeHtml(f.tip)}</span></div>`;
+    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.map(elChip).join(" ")}` : ""}<span class="muted"> · ${elemText(f.tip)}</span></div>`;
   }
   // Gebiet einer Ressource, um Farm-Listen zu bündeln
   const ZONES = [[/Cambion-Drift|Necralisk|Father|Daughter/, "Cambion-Drift (Deimos)"], [/Orbis-Tal|Fortuna/, "Orbis-Tal (Venus)"], [/Ebenen von Eidolon|Cetus|Eidolon-Jagd/, "Ebenen von Eidolon (Erde)"],
@@ -1812,22 +1815,43 @@
     if (!ranks.length) return "";
     return ranks.map((r) => `${c[r]}× ${r === m.max ? "max." : `R${r}`}`).join(" · ");
   }
-  function pipsHtml(m, top) {
-    if (!m.max) return "";
-    return `<div class="mpips" title="${top >= 0 ? `Beste Kopie: Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`}">${Array.from({ length: m.max }, (_, i) => `<i class="${i < top ? "on" : ""}"></i>`).join("")}</div>`;
+  // Rang-Punkte unter der Karte wie im Spiel (leuchtend = erreicht)
+  function pipsHtml(max, rank, title = "") {
+    if (!max) return `<div class="mc-pips none"></div>`;
+    return `<div class="mc-pips${rank >= max ? " full" : ""}"${title ? ` title="${title}"` : ""}>${Array.from({ length: max }, (_, i) => `<i class="${i < rank ? "on" : ""}"></i>`).join("")}</div>`;
   }
-  // Karte im Stil des Spiels: Motiv, Kapazität + Polarität oben rechts, Name, Wirkung, Art, Rang-Punkte
-  function modCardHtml(m, big = false) {
-    const top = modTop(m.id);
+  // Karte im Stil des Spiels (eigener Nachbau): Metallrahmen je Seltenheit mit abgeschrägten Ecken,
+  // Motiv oben, Kapazität + Polarität oben rechts, Name und Wirkung, Art-Leiste, Rang-Punkte im Fuß.
+  // opts.rank: Rang erzwingen (Builds), opts.drain/opts.drainCls: Kapazität im Slot, opts.flags: false = keine Markierungen
+  function modCardHtml(m, big = false, opts = {}) {
+    const top = opts.rank ?? modTop(m.id);
     // Werte gibt es nur für Rang 0 und max.: unaufgewertete Kopie -> Rang 0, sonst max.
     const shownSt = top === 0 && m.st0 ? m.st0 : m.st;
-    const drain = m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr;
+    const drain = opts.drain ?? (m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr);
+    const flags = opts.flags === false ? "" : `${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}`;
+    const stat = shownSt.join(" · ") || (m.stance ? "Haltung" : "");
     return `<div class="mcard r-${m.r.toLowerCase()}${big ? " big" : ""}${top >= 0 ? " has" : ""}">
-        <div class="mart">${imgHtml(m)}<span class="mdrain" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span><span class="mflags">${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}</span></div>
-        <div class="mname">${escapeHtml(m.de)}</div>
-        <div class="mstat">${escapeHtml(shownSt.join(" · ") || (m.stance ? "Haltung" : ""))}</div>
-        <div class="mtype">${escapeHtml((m.c || m.k).toUpperCase())}</div>
-        ${pipsHtml(m, top)}
+        <div class="mc-frame"><div class="mc-in">
+          <div class="mart">${imgHtml(m)}</div>
+          <span class="mdrain${opts.drainCls ? " " + opts.drainCls : ""}" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span>
+          ${flags ? `<span class="mflags">${flags}</span>` : ""}
+          <div class="mc-body"><div class="mname">${escapeHtml(m.de)}</div><div class="mstat">${elemText(stat)}</div></div>
+          <div class="mtype"><span>${escapeHtml((m.c || m.k).toUpperCase())}</span></div>
+        </div></div>
+        <i class="mc-crown"></i>
+        <div class="mc-foot">${pipsHtml(m.max, Math.max(0, top), top >= 0 ? `Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`)}</div>
+      </div>`;
+  }
+  // Kompakte Karte im Slot (wie ausgerüstete Mods im Arsenal): Motiv als Hintergrund, Name, Kapazität, Rang-Punkte
+  function modSlotCardHtml(m, rank, drain, drainCls = "") {
+    return `<div class="mslot r-${m.r.toLowerCase()}">
+        <div class="mc-frame"><div class="mc-in">
+          <div class="mart">${imgHtml(m)}</div>
+          <span class="mdrain${drainCls ? " " + drainCls : ""}">${drain}${polIcon(m.p)}</span>
+          <div class="mname">${escapeHtml(m.de)}</div>
+        </div></div>
+        <i class="mc-crown"></i>
+        <div class="mc-foot">${pipsHtml(m.max, rank)}</div>
       </div>`;
   }
   function modHtml(m) {
@@ -1867,8 +1891,8 @@
               : `<div class="m">Noch keine Kopie eingetragen.</div>`}
             <div class="addcopy"><select id="add-rank" aria-label="Rang der neuen Kopie">${rankOpts}</select><button class="btn" data-cadd="1">+ Kopie</button></div>
             <div class="h3">Werte</div>
-            ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
-            <div class="m">Rang ${m.max}: ${escapeHtml(m.st.join(" · ") || "–")}</div>
+            ${m.st0 ? `<div class="m">Rang 0: ${elemText(m.st0.join(" · "))}</div>` : ""}
+            <div class="m">Rang ${m.max}: ${elemText(m.st.join(" · ") || "–")}</div>
             <div class="h3">Wo bekommen</div>
             <ul class="srclist">${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
             ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
@@ -2459,7 +2483,7 @@
   }
 
   // Schnittstelle für app/builds.js (Build-Sammlung)
-  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText });
 
   init().catch((err) => renderSource(err.message));
 })();
