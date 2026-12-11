@@ -1,0 +1,59 @@
+name: PC-App bauen
+on:
+  push:
+    paths:
+      - "companion/**"
+      - ".github/workflows/pc-app.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r companion/requirements.txt pyinstaller pytest
+      - name: Tests (Brücke, Einstellungen)
+        run: python -m pytest -q companion/tests
+      - name: WarframeHelperPC.exe bauen
+        working-directory: companion
+        run: >
+          pyinstaller --noconfirm --onefile --noconsole --name WarframeHelperPC
+          --icon wfhpc/icon.ico
+          --add-data "wfhpc/shim.js;wfhpc" --add-data "wfhpc/settings.html;wfhpc"
+          --add-data "wfhpc/icon.png;wfhpc" --add-data "wfhpc/icon.ico;wfhpc"
+          --collect-all webview --hidden-import pystray._win32 --hidden-import clr
+          --paths . WarframeHelperPC.pyw
+      - name: Start-Test der exe
+        working-directory: companion
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "selftest.txt"
+          Start-Process -FilePath dist/WarframeHelperPC.exe -ArgumentList "--selftest", $out -Wait
+          Get-Content $out
+          if (-not (Select-String -Path $out -Pattern "^ok " -Quiet)) { throw "Selbsttest fehlgeschlagen" }
+          Get-Item dist/WarframeHelperPC.exe | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarframeHelperPC
+          path: companion/dist/WarframeHelperPC.exe
+      - name: Als Download veröffentlichen (nur main)
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python -c "import sys; sys.path.insert(0,'companion'); import wfhpc; print(wfhpc.__version__)")
+          NOTES="WarframeHelper PC $V. Anleitung: https://github.com/${{ github.repository }}/blob/main/companion/README.md"
+          if gh release view pc-app >/dev/null 2>&1; then
+            gh release upload pc-app companion/dist/WarframeHelperPC.exe --clobber
+            gh release edit pc-app --title "WarframeHelper PC $V" --notes "$NOTES"
+          else
+            gh release create pc-app companion/dist/WarframeHelperPC.exe --title "WarframeHelper PC $V" --notes "$NOTES" --latest=false
+          fi

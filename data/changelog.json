@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-pc-app",
+      "date": "2026-12-11",
+      "title": "WarframeHelper als PC-Programm",
+      "items": [
+        "Neu: ein eigenes Windows-Programm für den zweiten Bildschirm. Es zeigt diese App in einem Fenster und holt Profil, Platin-Preise und das Speichern fürs iPhone selbst, ohne Chrome-Erweiterung.",
+        "Download und Anleitung auf der GitHub-Seite unter „Releases → WarframeHelper PC“. Im Browser und am iPhone ändert sich nichts.",
+        "Als Nächstes kommen im Programm die Inventur per F9 und kleine Overlays im Spiel, zum Beispiel welches Relikt-Teil du nehmen solltest."
+      ]
+    },
+    {
       "id": "2026-12-11-inventur-pc",
       "date": "2026-12-11",
       "title": "Inventur per Tastendruck am PC",

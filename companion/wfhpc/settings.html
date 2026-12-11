@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>WarframeHelper PC – Einstellungen</title>
+<style>
+  :root { --bg:#0d131c; --panel:#141d29; --gold:#d6b25e; --cyan:#50dcdc; --txt:#e6e9ee; --muted:#8a96a8; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:22px 26px; background:var(--bg); color:var(--txt); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  h1 { margin:0 0 4px; font-size:19px; color:var(--gold); letter-spacing:.04em; }
+  p.lead { margin:0 0 18px; color:var(--muted); }
+  label { display:block; margin:14px 0 4px; font-weight:600; }
+  .hint { color:var(--muted); font-size:12.5px; margin-top:4px; }
+  input[type=text], input[type=password] { width:100%; padding:8px 10px; border-radius:6px; border:1px solid #2a3749; background:var(--panel); color:var(--txt); font:inherit; }
+  input:focus { outline:none; border-color:var(--cyan); }
+  .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:400; }
+  .row { display:flex; gap:10px; margin-top:20px; }
+  button { padding:9px 16px; border-radius:6px; border:1px solid var(--gold); background:transparent; color:var(--gold); font:inherit; font-weight:600; cursor:pointer; }
+  button.primary { background:var(--gold); color:#141414; }
+  #status { margin-top:16px; min-height:40px; white-space:pre-wrap; color:var(--cyan); }
+  #status.err { color:#ff8a7a; }
+  code { background:#1d2836; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+  <h1>WarframeHelper PC</h1>
+  <p class="lead">Einmal ausfüllen, danach holt das Programm dein Profil und die Platin-Preise selbst. Die Chrome-Erweiterung brauchst du dann nicht mehr.</p>
+
+  <label for="playerId">Account-ID</label>
+  <input id="playerId" type="text" maxlength="24" spellcheck="false" placeholder="24 Zeichen, z. B. 5d…">
+  <div class="hint">Auf warframe.com einloggen, F12 drücken, dann Anwendung → Cookies → warframe.com → Wert von <code>gid</code>. Steht auch in den Einstellungen deiner Chrome-Erweiterung.</div>
+
+  <label for="githubToken">GitHub-Token</label>
+  <input id="githubToken" type="password" spellcheck="false" placeholder="github_pat_…">
+  <div class="hint">Derselbe Token wie in der Chrome-Erweiterung bzw. im Inventur-Programm. Damit sichert das Programm deinen Stand fürs iPhone.</div>
+
+  <label for="repo">Repo</label>
+  <input id="repo" type="text" spellcheck="false">
+
+  <label class="check"><input id="autostart" type="checkbox"> Mit Windows starten</label>
+  <label class="check"><input id="closeToTray" type="checkbox"> Beim Schließen im Infobereich weiterlaufen</label>
+
+  <div class="row">
+    <button class="primary" id="save">Speichern und testen</button>
+    <button id="close">Schließen</button>
+  </div>
+  <div id="status"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fields = ["playerId", "githubToken", "repo"];
+  const checks = ["autostart", "closeToTray"];
+  const status = (text, err) => { $("status").textContent = text; $("status").className = err ? "err" : ""; };
+
+  async function load() {
+    const s = await window.pywebview.api.get_settings();
+    for (const f of fields) $(f).value = s[f] || "";
+    for (const c of checks) $(c).checked = !!s[c];
+    if (s.tokenFromInventur) status("Token aus dem Inventur-Programm übernommen.");
+  }
+  $("save").addEventListener("click", async () => {
+    const values = {};
+    for (const f of fields) values[f] = $(f).value;
+    for (const c of checks) values[c] = $(c).checked;
+    status("Speichere …");
+    const r = await window.pywebview.api.save_settings(values);
+    if (!r.ok) return status(r.error, true);
+    status("Gespeichert. Rufe Profil ab …");
+    const t = await window.pywebview.api.test();
+    status(t.ok ? t.message : "Fehler: " + t.error, !t.ok);
+  });
+  $("close").addEventListener("click", () => window.pywebview.api.close_settings());
+  window.addEventListener("pywebviewready", load);
+</script>
+</body>
+</html>

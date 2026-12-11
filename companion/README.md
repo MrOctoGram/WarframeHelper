@@ -1,0 +1,40 @@
+# WarframeHelper PC
+
+Begleit-Programm für den zweiten Bildschirm. Es zeigt die WarframeHelper-App in einem eigenen Fenster
+und holt Profil, Platin-Preise und das Speichern fürs iPhone selbst. Die Chrome-Erweiterung brauchst du damit nicht mehr.
+
+## Installation
+
+1. `WarframeHelperPC.exe` von der [Download-Seite](https://github.com/MrOctoGram/WarframeHelper/releases/tag/pc-app) laden
+   und z. B. nach `C:\Users\<Name>\WarframeHelper\` legen.
+2. Doppelklick. Beim ersten Start fragt Windows eventuell nach („Computer wurde durch Windows geschützt“):
+   **Weitere Informationen → Trotzdem ausführen**. Das kommt, weil die Datei nicht signiert ist.
+3. Im Fenster **Einstellungen** Account-ID und GitHub-Token eintragen (dieselben wie in der Chrome-Erweiterung)
+   und **Speichern und testen** drücken. Hast du das Inventur-Programm schon eingerichtet, ist der Token bereits ausgefüllt.
+
+Das Fenster öffnet sich auf dem zweiten Bildschirm und merkt sich Position und Größe.
+
+## Bedienung
+
+- Schließen (X) lässt das Programm im Infobereich neben der Uhr weiterlaufen. **Rechtsklick auf das Symbol**:
+  Öffnen, Neu laden, Einstellungen, Beenden.
+- Gibt es eine neue Version, meldet sich das Programm und im Menü erscheint **Update herunterladen**.
+- Einstellungen und Protokoll liegen in `%APPDATA%\WarframeHelper\` (nicht im Repo).
+
+## Was das Programm tut und was nicht
+
+- Liest nur aus dem Netz: dein öffentliches Profil (api.warframe.com), Preise (warframe.market), Speichern auf GitHub (Branch `data`).
+- Fasst das Spiel nicht an: kein Lesen des Spielspeichers, keine Tasten oder Klicks im Spiel.
+- Spätere Versionen: Inventur per F9, Relikt-Overlays, Missionshelfer aus der EE.log, Benachrichtigungen.
+
+## Für Entwickler
+
+```
+pip install -r requirements.txt
+python WarframeHelperPC.pyw          # starten
+python -m pytest -q tests            # Tests (laufen auch unter Linux)
+```
+
+Die Web-App erkennt das Programm am Zusatz `WarframeHelperPC/<Version>` in der Browser-Kennung. `wfhpc/shim.js`
+spricht dieselben Nachrichten wie `extension/content.js` (getProfile, saveData, marketPrices) und leitet sie an
+`wfhpc/bridge.py` weiter. Der Build läuft über `.github/workflows/pc-app.yml`; auf `main` landet die exe im Release `pc-app`.
