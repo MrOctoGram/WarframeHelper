@@ -462,6 +462,9 @@ def selftest(path: str):
         import wfinventur.app, wfinventur.ocr, wfinventur.winapi  # noqa: F401,E401
         import tkinter, mss  # noqa: F401,E401  (Overlays, Bildschirmaufnahme)
         from . import game, eelog, overlay  # noqa: F401
+        r = tkinter.Tk()  # Overlay-Fenster muss sich anlegen lassen
+        r.attributes("-transparentcolor", overlay.KEY)
+        r.destroy()
         lines.append(f"ok {__version__} webview {getattr(webview, '__version__', '?')}")
     except Exception:
         lines.append("FEHLER " + traceback.format_exc())
