@@ -33,6 +33,8 @@ for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures")))
     st = ST["mods" if key.startswith("mod") else "relikte" if key.startswith("rel") else "inventar"]
     im = Image.open(os.path.join(os.path.dirname(__file__), "fixtures", f)).convert("RGB")
     words = ocr.words(im)
+    os.makedirs("ocr-words", exist_ok=True)
+    json.dump({"w": im.width, "h": im.height, "words": words}, open(f"ocr-words/{key}.json", "w", encoding="utf-8"), ensure_ascii=False)
     cs = cards_from_pages([{"words": words, "w": im.width, "h": im.height}], st)
     print(f"== {f}: {len(words)} Wörter, {len(cs)} Karten")
     got = {}

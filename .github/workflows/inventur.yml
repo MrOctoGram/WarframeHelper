@@ -27,6 +27,11 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python inventur/tests/ocr_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ocr-words
+          path: ocr-words/
       - name: WarframeInventur.exe bauen
         working-directory: inventur
         run: >
