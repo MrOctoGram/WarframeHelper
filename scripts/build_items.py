@@ -4,6 +4,7 @@
   data/farm.json   pro Item: Bauteile und die besten Farm-Orte, mit Vorrang für Überleben/Verteidigung
   data/relics.json pro Relikt: Belohnungen (mit zugehörigem meisterbarem Item) und beste Farm-Orte
                    (Mission + Rotation aus den offiziellen Belohnungstabellen, warframe-public-export-plus)
+  data/mods.json   alle Mods mit deutschem Namen, Werten auf Maximalrang und besten Fundorten
 
 Läuft wöchentlich per GitHub Action, damit neuer Content automatisch auftaucht.
 Aufruf: python scripts/build_items.py [ausgabe-ordner]
@@ -18,7 +19,7 @@ import urllib.request
 REGISTRY = "https://registry.npmjs.org/@wfcd/items/latest"
 ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
               "Pets", "Archwing", "Arch-Gun", "Arch-Melee", "Misc"]
-EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests", "Misc"]
+EXTRA_FILES = ["Components", "Relics", "Resources", "Gear", "Node", "Quests", "Misc", "Mods"]
 WORLDSTATE = "https://registry.npmjs.org/warframe-worldstate-data/latest"
 # Offizieller Public Export (aufbereitet): enthält die Rezepte der Bauteil-Blaupausen (Chassis, Neuroptik …)
 EXPORT_PLUS = "https://registry.npmjs.org/warframe-public-export-plus/latest"
@@ -574,9 +575,145 @@ def build(out_dir):
             where[en] = w
     write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']}", "farm": farm, "resWhere": where, "nodeFaction": node_factions(xp)})
     write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']} (Belohnungstabellen)", "relics": relics})
+    mods = build_mods(data["Mods"], de)
+    write(f"{out_dir}/mods.json", {"source": f"@wfcd/items {version}", "count": len(mods), "mods": mods})
     glossary = GLOSSARY_FULL
     write(f"{out_dir}/glossary-de.json", {"source": f"@wfcd/items {version} + warframe-worldstate-data", "terms": glossary})
-    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte, {len(glossary)} Begriffe (@wfcd/items {version})")
+    print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte, {len(mods)} Mods, {len(glossary)} Begriffe (@wfcd/items {version})")
+
+
+# ---------- Mods ----------
+# Art der Mod (wie die Filter im Mod-Bildschirm des Spiels), Riven/Fokus/Set-Platzhalter fliegen raus.
+MOD_KIND = {
+    "Warframe Mod": "Warframe", "Primary Mod": "Primär", "Shotgun Mod": "Primär", "Secondary Mod": "Sekundär",
+    "Melee Mod": "Nahkampf", "Stance Mod": "Haltung", "Companion Mod": "Begleiter", "Archwing Mod": "Archwing",
+    "Arch-Gun Mod": "Archwing", "Arch-Melee Mod": "Archwing", "Necramech Mod": "Necramech", "Parazon Mod": "Parazon",
+    "K-Drive Mod": "K-Drive", "Railjack Mod": "Railjack", "Plexus Mod": "Railjack", "Posture Mod": "Begleiter",
+    "Peculiar Mod": "Sonstiges", "Tektolyst Artifact Mod": "Sonstiges",
+}
+COMPAT_DE = {
+    "Rifle": "Gewehr", "Shotgun": "Schrotflinte", "Pistol": "Pistole", "Melee": "Nahkampf", "Archgun": "Arch-Gewehr",
+    "Archmelee": "Arch-Nahkampf", "Claws": "Klauen", "Companion": "Begleiter", "Any": "Alle", "Assault Rifle": "Sturmgewehr",
+    "Sniper": "Scharfschützengewehr", "Robotic": "Roboter", "Thrown Melee": "Wurfwaffen", "Primary": "Primärwaffe",
+    "Beast": "Bestie", "Bow": "Bogen", "Daggers": "Dolche", "Dual Daggers": "Doppeldolche", "Polearms": "Stangenwaffen",
+    "Swords": "Schwerter", "Nikanas": "Nikanas", "Whips": "Peitschen", "Dual Swords": "Doppelschwerter",
+    "Heavy Blade": "Schwere Klingen", "Fists": "Fäuste", "Glaives": "Glefen", "Hammers": "Hämmer", "Machetes": "Macheten",
+    "Sword And Shield": "Schwert und Schild", "Tonfas": "Tonfas", "Scythes": "Sensen", "Staves": "Stäbe",
+    "Rapiers": "Rapiere", "Blade And Whip": "Klinge und Peitsche", "Gunblade": "Gunblade", "Sparring": "Sparring",
+    "Nunchaku": "Nunchakus", "Hound": "Hund", "Sentinel": "Sentinel", "Mod": "Mod", "Warframe": "Warframe",
+}
+POL_DE = {"madurai": "Madurai", "vazarin": "Vazarin", "naramon": "Naramon", "zenurik": "Zenurik", "unairu": "Unairu",
+          "penjaga": "Penjaga", "umbra": "Umbra", "universal": "Universal", "aura": "Aura"}
+
+
+def mod_text(s):
+    """Spiel-Platzhalter wie <DT_FIRE_COLOR> entfernen."""
+    s = re.sub(r"<LINE_SEPARATOR>|\\n|\n", " ", s)
+    s = re.sub(r"<[^>]+>", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def mod_sources(x):
+    """Beste Missionen (Überleben/Verteidigung bevorzugt), beste Gegner und Händler getrennt."""
+    missions, enemies, vendors = {}, {}, []
+    for d in x.get("drops") or []:
+        text, ch = d.get("location", ""), d.get("chance")
+        if "Conclave" in text:
+            continue
+        loc = parse_location(text)
+        if loc["kind"] in ("mission", "bounty"):
+            key = (loc["kind"], loc.get("where"), loc.get("type"), loc.get("level"))
+            g = missions.setdefault(key, {"loc": dict(loc), "rots": set(), "chance": 0, "score": 0})
+            if loc.get("rot"):
+                g["rots"].add(loc["rot"])
+            g["chance"] = max(g["chance"], ch or 0)
+            g["score"] = max(g["score"], score(loc, ch))
+        elif ch and ch < 100 and not re.search(r", |Rotation|Cache|Tier", text):
+            enemies[text] = max(enemies.get(text, 0), ch)
+        else:
+            t = vendor_de(text)
+            if t not in vendors:
+                vendors.append(t)
+    out = []
+    for g in sorted(missions.values(), key=lambda g: -g["score"])[:2]:
+        loc = g["loc"]
+        loc["rot"] = "/".join(sorted(g["rots"])) or None
+        tip = tip_for(loc)
+        out.append({"text": describe(loc, g["chance"]), **({"tip": tip} if tip else {})})
+    for name, ch in sorted(enemies.items(), key=lambda kv: -kv[1])[:2]:
+        pct = f"{ch:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+        out.append({"text": f"Gegner: {gloss(name)} · {pct} % pro Kill"})
+    for t in vendors[: 3 - min(len(out), 2)]:
+        out.append({"text": t})
+    return out
+
+
+def mod_fallback(x):
+    n = x["name"]
+    if x.get("type") == "Companion Mod" and "/Precept" in x["uniqueName"] or "Precept" in x["uniqueName"]:
+        return [{"text": "Präzept: kommt mit dem Begleiter bzw. seiner Waffe"}]
+    if n.startswith("Primed "):
+        return [{"text": "Baro Ki'Teer (Void-Händler, kommt alle 2 Wochen an ein Relais)"}]
+    if n.startswith("Galvanized "):
+        return [{"text": "Schiedsgerichte (Arbitrations): Händler im Relais gegen Vitus-Essenz"}]
+    return []
+
+
+def build_mods(raw, de):
+    mods, seen = [], set()
+    for x in raw:
+        uid, kind = x["uniqueName"], MOD_KIND.get(x.get("type"))
+        # Codex-lose Einträge sind Helminth-/Fokus-Kram. Beschädigte Versionen (Beginner/Intermediate) fliegen
+        # unten bei den Doppelungen raus, wenn es die normale Version gibt.
+        if not kind or not x.get("rarity") or x.get("excludeFromCodex"):
+            continue
+        if uid in seen:
+            continue
+        seen.add(uid)
+        d = de.get(uid) or {}
+        stats = d.get("levelStats") or x.get("levelStats") or []
+        top = [mod_text(t) for t in (stats[-1]["stats"] if stats else [])]
+        low = [mod_text(t) for t in (stats[0]["stats"] if len(stats) > 1 else [])]
+        compat = (x.get("compatName") or "").title() if (x.get("compatName") or "").isupper() else (x.get("compatName") or "")
+        compat_de = COMPAT_DE.get(compat) or gloss(compat) if compat else ""
+        e = {
+            "id": uid.replace("/Lotus/Upgrades/Mods/", "~/"), "n": x["name"], "de": nice(d.get("name") or x["name"]), "k": kind,
+            "r": x["rarity"], "p": POL_DE.get(x.get("polarity") or "", ""), "dr": x.get("baseDrain"), "max": x.get("fusionLimit") or 0,
+            "st": top, "img": x.get("imageName"), "w": x.get("wikiaUrl"), "rel": (x.get("releaseDate") or "")[:10],
+        }
+        if compat_de and compat_de not in ("Warframe", "Alle"):
+            e["c"] = compat_de
+        if low and low != top:
+            e["st0"] = low
+        # isAugment ist in den Daten unzuverlässig (steht z. B. bei Vitalität), daher selbst erkennen
+        if "Augment" in uid or (kind == "Warframe" and e.get("c") and e["c"] != "Aura" and "/Powersuits/" in uid):
+            e["aug"] = 1
+        if x["name"].startswith("Primed "):
+            e["prime"] = 1
+        if x.get("isExilus"):
+            e["ex"] = 1
+        if x.get("type") == "Stance Mod":
+            e["stance"] = 1
+        if x.get("modSet"):
+            e["set"] = nice(x["modSet"].rsplit("/", 1)[-1].replace("SetMod", "").replace("Set", ""))
+        if not x.get("tradable"):
+            e["nt"] = 1
+        src = mod_sources(x) or mod_fallback(x)
+        if src:
+            e["src"] = src
+        if x.get("drops"):
+            e["ns"] = len({dd.get("location") for dd in x["drops"]})
+        mods.append(e)
+    # Doppelte Einträge mit gleichem Namen (beschädigte oder alte Versionen): die normale behalten
+    best = {}
+    for m in mods:
+        key = (m["n"], m["k"], m.get("c"))
+        rank = (not re.search(r"/(Beginner|Intermediate)/", m["id"]), m["n"].startswith("Primed ") or "/Expert/" not in m["id"],
+                bool(m.get("src")), -len(m["id"]))
+        if key not in best or rank > best[key][0]:
+            best[key] = (rank, m)
+    mods = sorted((m for _, m in best.values()), key=lambda m: (m["k"], m["de"]))
+    return mods
 
 
 # Allgemeine Spielbegriffe, die nicht als Item in den Daten stehen (Begriffe wie im deutschen Client).

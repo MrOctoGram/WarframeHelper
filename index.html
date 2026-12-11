@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app/icon-180.png">
-  <link rel="stylesheet" href="app/style.css?v=18">
+  <link rel="stylesheet" href="app/style.css?v=19">
 </head>
 <body>
   <aside class="side">
@@ -29,6 +29,7 @@
     <a href="#/mastery" data-view="mastery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg><span>Mastery</span></a>
     <a href="#/parts" data-view="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg><span>Teile</span></a>
     <a href="#/relics" data-view="relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 2 6.5 5.6 6.5 9.5S15.6 20.5 12 21.5C8.4 20.5 5.5 16 5.5 12S8 4.5 12 2.5z" /><path d="M12 7v10M9 10l3-3 3 3" /></svg><span>Relikte</span></a>
+    <a href="#/mods" data-view="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l2 3v12l-2 3H6l-2-3V6z" /><path d="M8 8h8M8 12h8M10 16h4" /></svg><span>Mods</span></a>
   </nav>
   <section class="hud" id="hud" aria-label="Überblick"></section>
   </aside>
@@ -130,6 +131,48 @@
     </div>
    </div>
 
+   <!-- Mods: alle Mods im Spiel, eigener Bestand von Hand -->
+   <div id="mods-view" class="view" hidden>
+    <section id="mods-summary"></section>
+    <section class="controls">
+      <input id="mods-search" type="search" placeholder="Mod suchen, z. B. Einkerbung, Serration, Ember" autocomplete="off">
+      <div class="seg" id="mod-own">
+        <button data-mown="all" class="on">Alle</button>
+        <button data-mown="mine">Habe ich</button>
+        <button data-mown="missing">Fehlen</button>
+        <button data-mown="notmax">Nicht max.</button>
+      </div>
+      <div class="chips" id="mod-kinds"></div>
+      <div class="toolrow">
+        <button class="chip toggle" id="mod-kern" type="button">Kern-Mods</button>
+        <select id="mod-rarity" aria-label="Seltenheit">
+          <option value="">Jede Seltenheit</option>
+          <option value="Common">Gewöhnlich</option>
+          <option value="Uncommon">Ungewöhnlich</option>
+          <option value="Rare">Selten</option>
+          <option value="Legendary">Legendär</option>
+        </select>
+        <select id="mod-extra" aria-label="Besondere Mods">
+          <option value="">Alle Sorten</option>
+          <option value="aug">Augments</option>
+          <option value="prime">Primed</option>
+          <option value="ex">Exilus</option>
+          <option value="set">Set-Mods</option>
+          <option value="trade">Handelbar</option>
+        </select>
+        <select id="mod-sort" aria-label="Sortierung">
+          <option value="name">Name</option>
+          <option value="kind">Nach Art</option>
+          <option value="rarity">Seltenheit</option>
+          <option value="count">Meiste im Bestand</option>
+          <option value="new">Neueste</option>
+        </select>
+      </div>
+      <div class="m" id="mods-sync"></div>
+    </section>
+    <section id="mods-list" class="list"></section>
+   </div>
+
    <!-- Detailseite: Item, Teil oder Relikt (persönliches Wiki) -->
    <div id="page-view" class="view" hidden>
     <button class="back" id="back" type="button">‹ Zurück</button>
@@ -143,7 +186,7 @@
     Profil: offizieller Warframe-Profil-Endpunkt · Inoffizielles Fan-Tool
   </footer>
 
-  <script src="app/meta.js?v=18"></script>
-  <script src="app/app.js?v=18"></script>
+  <script src="app/meta.js?v=19"></script>
+  <script src="app/app.js?v=19"></script>
 </body>
 </html>
