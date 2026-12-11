@@ -14,10 +14,11 @@ import traceback
 import webbrowser
 from urllib.parse import urlparse
 
-from . import __version__, config
+from . import __version__, config, status
 from .bridge import Bridge, http
 
 TITLE = "WarframeHelper"
+BG = "#070b12"  # Hintergrund der Web-App, damit beim Laden nichts aufblitzt
 RELEASE_API = "https://api.github.com/repos/{repo}/releases/tags/pc-app"
 RELEASE_PAGE = "https://github.com/{repo}/releases/tag/pc-app"
 
@@ -132,6 +133,26 @@ class AppApi:
             return {"ok": False, "error": "Nicht erlaubt"}
         return self._app._bridge.market_prices(slugs)
 
+    # PC-Zentrale (Seite #/pc der Web-App) ----------------------------------------------
+    def pc_status(self):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        return status.build_status(self._app)
+
+    def pc_set(self, key, value):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        return status.set_option(self._app, str(key), value)
+
+    def pc_action(self, name):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        try:
+            return status.run_action(self._app, str(name))
+        except Exception as e:
+            log(f"PC-Aktion {name}: {e}")
+            return {"ok": False, "error": str(e)}
+
 
 class SettingsApi:
     def __init__(self, app: "App"):
@@ -140,7 +161,8 @@ class SettingsApi:
     def get_settings(self):
         c = self._app._cfg
         return {"playerId": c["playerId"], "githubToken": c["githubToken"], "repo": c["repo"],
-                "autostart": c["autostart"], "closeToTray": c["closeToTray"],
+                "autostart": c["autostart"], "closeToTray": c["closeToTray"], "version": __version__,
+                **{k: bool(c.get(k, True)) for k in status.OPTIONS},
                 "tokenFromInventur": bool(c["githubToken"]) and c["githubToken"] == config.inventur_token() and not self._app._token_saved}
 
     def save_settings(self, values):
@@ -151,6 +173,9 @@ class SettingsApi:
         if clean["playerId"] != c["playerId"] or clean["repo"] != c["repo"]:
             c["lastHash"] = ""  # beim nächsten Abruf neu sichern
         c.update(clean)
+        for k in status.OPTIONS:  # Einblendungen: gleich wirksam, ohne Neustart
+            if k in (values or {}):
+                status.set_option(self._app, k, values[k])
         self._app._token_saved = True
         self._app._save()
         if self._app._inventur:
@@ -217,7 +242,7 @@ class App:
             TITLE, self._cfg["appUrl"], js_api=AppApi(self),
             x=geom["x"], y=geom["y"], width=geom["width"], height=geom["height"],
             maximized=geom["maximized"], hidden=self._minimized, min_size=(480, 400),
-            background_color="#0d131c", text_select=True, zoomable=True,
+            background_color=BG, text_select=True, zoomable=True,
         )
         self._window = win
         win.events.loaded += self._on_loaded
@@ -343,6 +368,15 @@ class App:
             self._window.show()
             self._window.restore()
 
+    def _open_pc(self):
+        """Fenster zeigen und die PC-Zentrale aufschlagen."""
+        self._show()
+        if self._window:
+            try:
+                self._window.evaluate_js("location.hash = '#/pc'")
+            except Exception as e:
+                log(f"PC-Zentrale: {e}")
+
     def _reload_main(self):
         if self._window:
             try:
@@ -359,7 +393,7 @@ class App:
             html = fh.read()
         self._settings_win = webview.create_window(
             "WarframeHelper – Einstellungen", html=html, js_api=SettingsApi(self),
-            width=560, height=640, resizable=True, background_color="#0d131c", on_top=True)
+            width=620, height=760, min_size=(480, 520), resizable=True, background_color=BG, on_top=True)
         self._settings_win.events.closed += lambda: setattr(self, "_settings_win", None)
 
     def _close_settings(self):
@@ -405,6 +439,7 @@ class App:
             ) if inv else None
             items = [
                 pystray.MenuItem("Öffnen", lambda: self._show(), default=True),
+                pystray.MenuItem("PC-Zentrale (Mission, Bilanz, Schalter)", lambda: self._open_pc()),
                 pystray.MenuItem("Neu laden", lambda: self._reload_main()),
                 *([pystray.MenuItem("Inventur", inv_menu)] if inv_menu else []),
                 pystray.MenuItem("Einblendungen im Spiel", pystray.Menu(

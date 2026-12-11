@@ -30,6 +30,13 @@ Die Inventur aus dem eigenständigen Inventur-Programm steckt jetzt hier drin: i
 Das alte `WarframeInventur.exe` bitte beenden (Rechtsklick auf sein Symbol → Beenden) und unter
 Einstellungen → Apps → Autostart ausschalten, sonst reagieren zwei Programme auf F9. Das PC-Programm erkennt das und meldet sich.
 
+## PC-Zentrale (ab 0.3)
+
+Im Fenster gibt es links den Bereich **PC**. Er zeigt live, ob Warframe läuft und ob die EE.log gelesen wird,
+die aktuelle Mission (Zeit, Welle, nächste Rotation) und die Sitzungsbilanz. Dort schaltest du auch Einblendungen,
+Missionsleiste und automatisches Eintragen um und findest alle Tastenkürzel. Darunter zeigt eine kleine Live-Karte
+die aktuelle Mission. Über das Symbol im Infobereich kommst du mit „PC-Zentrale“ direkt dorthin.
+
 ## Einblendungen im Spiel (ab 0.2)
 
 Warframe muss dafür auf **Randloses Vollbild** oder **Fenster** stehen (Optionen → Anzeige).
@@ -45,7 +52,7 @@ Warframe muss dafür auf **Randloses Vollbild** oder **Fenster** stehen (Optione
   Handel stehen nicht im Log, dafür bleibt die Inventur (F9).
 - **Sitzungsbilanz:** Nach jeder Riss-Mission im Orbiter: geöffnete Relikte, Belohnungen, Platin und Dukaten.
   Die Bilanz seit Programmstart gibt es im Symbol-Menü.
-- Ein- und ausschalten: Rechtsklick auf das Symbol → „Einblendungen im Spiel“.
+- Ein- und ausschalten: in der PC-Zentrale, in den Einstellungen oder per Rechtsklick auf das Symbol → „Einblendungen im Spiel“.
 
 ## Was das Programm tut und was nicht
 

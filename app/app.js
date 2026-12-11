@@ -17,6 +17,9 @@
   const MT_KEY = "wfh.wikiMT.v1"; // maschinelle Notfall-Übersetzungen (nur PC), nach Text-Prüfsumme
   const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
   const PAGE_SIZE = 60;
+  // Im PC-Programm (WarframeHelperPC) gibt es keine Chrome-Erweiterung: Hinweise passend formulieren
+  const PC_APP = /WarframeHelperPC\//.test(navigator.userAgent);
+  const VIA = PC_APP ? "über das PC-Programm" : "am PC mit der Erweiterung";
 
   const $ = (sel) => document.querySelector(sel);
   const state = {
@@ -108,11 +111,11 @@
         const d = e.data;
         if (e.source !== window || d?.source !== "wfh-ext" || d.type !== "profile" || d.requestId !== requestId) return;
         window.removeEventListener("message", onMsg);
-        d.ok ? resolve(d) : reject(new Error(d.error || "Erweiterung meldet einen Fehler"));
+        d.ok ? resolve(d) : reject(new Error(d.error || (PC_APP ? "PC-Programm meldet einen Fehler" : "Erweiterung meldet einen Fehler")));
       };
       window.addEventListener("message", onMsg);
       window.postMessage({ source: "wfh-page", type: "getProfile", requestId }, location.origin);
-      setTimeout(() => { window.removeEventListener("message", onMsg); reject(new Error("Erweiterung antwortet nicht")); }, 30000);
+      setTimeout(() => { window.removeEventListener("message", onMsg); reject(new Error(PC_APP ? "PC-Programm antwortet nicht" : "Erweiterung antwortet nicht")); }, 30000);
     });
   }
 
@@ -168,7 +171,7 @@
     const el = $("#source");
     const p = state.profile;
     if (!p) {
-      el.innerHTML = `<span class="dot err"></span>Keine Daten: ${escapeHtml(error || "")}. Am PC mit der Chrome-Erweiterung öffnen, um den ersten Stand zu holen.`;
+      el.innerHTML = `<span class="dot err"></span>Keine Daten: ${escapeHtml(error || "")}. ${PC_APP ? `Account-ID in den <a href="#/pc">Einstellungen</a> prüfen.` : "Am PC mit der Chrome-Erweiterung öffnen, um den ersten Stand zu holen."}`;
       return;
     }
     if (p.source === "live") {
@@ -646,7 +649,7 @@
     render();
   }
   async function syncParts() {
-    if (!(await bridgeAvailable())) state.partsSync = "Auf diesem Gerät gespeichert. Fürs iPhone am PC mit der Erweiterung speichern.";
+    if (!(await bridgeAvailable())) state.partsSync = `Auf diesem Gerät gespeichert. Fürs iPhone ${VIA} speichern.`;
     else {
       const r = await saveViaBridge("owned-parts.json", state.parts);
       state.partsSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
@@ -695,7 +698,7 @@
       $("#parts-summary").innerHTML = `<div class="pickbox">${cheap.length ? `<b>${cheap.length === 1 ? "1 Teil" : `${cheap.length} Teile`}</b> für je höchstens ${BUY_MAX} Platin, zusammen ${fmt(cheap.reduce((s2, x) => s2 + x.price, 0))} Platin.` : pr.at ? "Kein fehlendes Teil unter " + BUY_MAX + " Platin." : "Noch keine Preise geladen."}
         ${full.length ? `<div class="m">Komplett fertig kaufen: ${full.slice(0, 6).map((g) => `${linkItem(g.i)} (${g.sum} Pl., +${fmt(g.st.open)})`).join(" · ")}</div>` : ""}
         <div class="m">Faustregel: bis ${BUY_MAX} Platin kaufen, bis 25 überlegen, darüber lieber Relikte farmen. Preise: günstigstes Verkaufsangebot auf warframe.market.</div></div>
-        <div class="pricebar"><button class="mini" id="load-buy-prices">${pr.at ? "Preise aktualisieren" : "Platin-Preise holen"}</button><span class="m">${escapeHtml(state.priceStatus || (pr.at ? `Stand ${fmtTime(pr.at)}` : "Nur am PC mit Erweiterung 1.4; das iPhone zeigt danach den gespeicherten Stand."))}</span></div>`;
+        <div class="pricebar"><button class="mini" id="load-buy-prices">${pr.at ? "Preise aktualisieren" : "Platin-Preise holen"}</button><span class="m">${escapeHtml(state.priceStatus || (pr.at ? `Stand ${fmtTime(pr.at)}` : (PC_APP ? "Holt das PC-Programm von warframe.market; das iPhone zeigt danach den gespeicherten Stand." : "Nur am PC mit Erweiterung 1.4; das iPhone zeigt danach den gespeicherten Stand.")))}</span></div>`;
       const verdict = (p) => p == null ? ["", "noch kein Preis"] : p <= BUY_MAX ? ["v-buy", "kaufen"] : p <= 25 ? ["v-think", "überlegen"] : ["v-farm", "farmen"];
       box.innerHTML = all.slice(0, state.partsShown || 40).map((x) => { const [cls, txt] = verdict(x.price);
         return `<a class="item buy ${cls}" href="${partHref(x.i.id, x.p.part)}">${imgHtml(x.i)}
@@ -766,7 +769,7 @@
       const tradeable = rows.filter((r) => r.i.prime);
       const totalP = tradeable.reduce((s2, r) => s2 + (priceOf(r.i, r.p) || 0) * r.spare, 0);
       if (tradeable.length) $("#parts-summary").innerHTML += `<div class="pricebar"><button class="mini" id="load-prices">${pr.at ? "Platin-Preise aktualisieren" : "Platin-Preise holen"}</button>
-        <span class="m">${escapeHtml(state.priceStatus || (pr.at ? `Preise von warframe.market, ${fmtTime(pr.at)}` : "Fragt warframe.market ab (nur am PC mit Erweiterung)."))}${totalP ? ` · zusammen etwa <b>${fmt(totalP)} Platin</b>` : ""}</span></div>`;
+        <span class="m">${escapeHtml(state.priceStatus || (pr.at ? `Preise von warframe.market, ${fmtTime(pr.at)}` : (PC_APP ? "Fragt warframe.market ab." : "Fragt warframe.market ab (nur am PC mit Erweiterung).")))}${totalP ? ` · zusammen etwa <b>${fmt(totalP)} Platin</b>` : ""}</span></div>`;
       // Faustregel: ab ~1 Platin je 10 Dukaten lohnt der Verkauf an Spieler mehr als der Dukaten-Kiosk.
       const advice = (r) => { const p = priceOf(r.i, r.p); if (p == null) return ""; return `<br><span class="${r.d && p * 10 < r.d ? "muted" : "plat"}">${p} Platin</span><small>${r.d ? (p * 10 >= r.d ? "verkaufen" : "Dukaten") : "verkaufen"}</small>`; };
       box.innerHTML = rows.filter((r) => inGroup(r.i) && matches(r.i)).map((r) => `<a class="item cleanup" href="${partHref(r.i.id, r.p.part)}">${imgHtml(r.i)}
@@ -870,7 +873,7 @@
 
   async function syncOwned() {
     if (!(await bridgeAvailable())) {
-      state.ownedSync = "Auf diesem Gerät gespeichert. Fürs iPhone am PC mit der Erweiterung speichern.";
+      state.ownedSync = `Auf diesem Gerät gespeichert. Fürs iPhone ${VIA} speichern.`;
       return renderOwnedStatus();
     }
     const r = await saveViaBridge("owned-relics.json", state.owned);
@@ -1217,6 +1220,7 @@
   function renderPage() {
     const el = $("#page");
     if (!state.page) return;
+    if (state.page.kind === "pc") { $("#back").hidden = true; el.innerHTML = window.WFHPcView.page(); document.title = "PC-Zentrale · WarframeHelper"; return; }
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
     $("#back").hidden = kind === "today";
@@ -1665,7 +1669,7 @@
   async function loadPrices(list) {
     state.priceStatus = "Frage warframe.market ab …";
     renderParts();
-    if (!(await bridgeAvailable())) { state.priceStatus = "Preise gehen nur am PC mit der Chrome-Erweiterung (Version 1.3)."; return renderParts(); }
+    if (!(await bridgeAvailable())) { state.priceStatus = PC_APP ? "Das PC-Programm antwortet nicht. Rechtsklick auf das Symbol → Neu laden." : "Preise gehen nur am PC mit der Chrome-Erweiterung (Version 1.3)."; return renderParts(); }
     const slugs = [...new Set(list.map(({ i, p }) => slugOf(marketName(i, p))))];
     const requestId = String(Math.random());
     const res = await new Promise((resolve) => {
@@ -1983,7 +1987,7 @@
     const cur = prices().p;
     const slugs = all ? want : want.filter((s) => !(s in cur));
     if (!slugs.length) { state.sellStatus = "Alle Preise sind schon da. „Alle aktualisieren“ holt sie neu."; return renderSell(); }
-    if (!(await bridgeAvailable())) { state.sellStatus = "Preise holt die App nur am PC mit der Chrome-Erweiterung. Das iPhone zeigt danach den gespeicherten Stand."; return renderSell(); }
+    if (!(await bridgeAvailable())) { state.sellStatus = PC_APP ? "Das PC-Programm antwortet nicht. Rechtsklick auf das Symbol → Neu laden." : "Preise holt die App nur am PC mit der Chrome-Erweiterung. Das iPhone zeigt danach den gespeicherten Stand."; return renderSell(); }
     const CHUNK = 100;
     for (let k = 0; k < slugs.length; k += CHUNK) {
       const part = slugs.slice(k, k + CHUNK);
@@ -2052,7 +2056,7 @@
         <div class="stat"><div class="k">Überzählig</div><div class="v">${fmt(s.n)}<span class="s"> Stück</span></div></div>
       </section>
       <div class="pricebar"><button class="mini" data-sellload="missing">${pr.at ? (missing ? `${missing} fehlende Preise holen` : "Fehlende Preise holen") : "Platin-Preise holen"}</button>${pr.at ? `<button class="mini ghost" data-sellload="all">Alle aktualisieren</button>` : ""}
-        <span class="m">${escapeHtml(state.sellStatus || (pr.at ? `Stand ${fmtTime(pr.at)} · günstigstes Verkaufsangebot (PC)` : "Nur am PC mit der Erweiterung; das iPhone zeigt danach den gespeicherten Stand."))}</span></div>
+        <span class="m">${escapeHtml(state.sellStatus || (pr.at ? `Stand ${fmtTime(pr.at)} · günstigstes Verkaufsangebot (PC)` : (PC_APP ? "Holt das PC-Programm von warframe.market; das iPhone zeigt danach den gespeicherten Stand." : "Nur am PC mit der Erweiterung; das iPhone zeigt danach den gespeicherten Stand.")))}</span></div>
       ${top.length ? `<div class="pickbox"><b>Zuerst verkaufen</b><div class="linkrow small">${top.map((x) => `<a class="pill ready" href="${marketUrl(x.r.slug)}" target="_blank" rel="noopener">${escapeHtml(x.r.name)}<small>${x.r.spare > 1 ? `${x.r.spare}× ` : ""}${x.v[2]} Pl.</small></a>`).join("")}</div>
         <div class="m">Faustregel: ab 8 Platin lohnt das Einstellen auf warframe.market, unter 1 Platin je 10 Dukaten lieber zum Dukaten-Kiosk im Relais (für Baro Ki'Teer). Doppelte Mods unter 4 Platin in Endo umwandeln.</div></div>` : ""}
       <div class="seg seg4" id="sell-kind">${[["all", "Alles"], ["parts", "Teile"], ["mods", "Mods"], ["sets", "Sets"]].map(([k, t]) => `<button data-sellkind="${k}" class="${kind === k ? "on" : ""}">${t}<small>${counts[k]}</small></button>`).join("")}</div>
@@ -2206,6 +2210,7 @@
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
+    else if (path === "pc" && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
@@ -2238,6 +2243,7 @@
 
   function render() {
     renderSource();
+    if (state.page?.kind === "pc") return renderPage(); // PC-Zentrale braucht kein Profil
     if (!state.profile) return;
     $("#player").innerHTML = `${escapeHtml(state.profile.name)} <span class="mr">MR ${state.profile.mr}</span>`;
     renderHud();
