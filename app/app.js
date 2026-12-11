@@ -643,7 +643,7 @@
       const r = await saveViaBridge("owned-parts.json", state.parts);
       state.partsSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
     }
-    for (const id of ["#parts-sync", "#mods-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
+    for (const id of ["#parts-sync", "#mods-sync", "#b-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
   }
 
   function partRow(i, p, opts = {}) {
@@ -1146,7 +1146,8 @@
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
       : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
-    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${market}${famHtml}${wiki}</div></div>`;
+    const buildsHtml = window.WFHBuilds ? WFHBuilds.itemSection(i) : "";
+    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {
@@ -1202,7 +1203,7 @@
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
     $("#back").hidden = kind === "today";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1477,13 +1478,13 @@
     if (c) state.parts.res[name] = c; else delete state.parts.res[name];
     touchParts();
   }
-  function touchParts() {
+  function touchParts(noRender) {
     state.parts.updatedAt = new Date().toISOString();
     localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
     state.partsSync = "Lokal gespeichert …";
     clearTimeout(partsTimer);
     partsTimer = setTimeout(syncParts, 2000);
-    render();
+    if (!noRender) render();
   }
   function resStepper(name, c) {
     return `<div class="resstep" data-xkey="${escapeHtml(name)}"><button data-xstep="-1" aria-label="weniger">−</button><input inputmode="numeric" value="${c}" data-xinput aria-label="Anzahl ${escapeHtml(name)}"><button data-xstep="1" aria-label="mehr">+</button></div>`;
@@ -1695,7 +1696,7 @@
   function loadMods() {
     if (state.mods || state.modsLoading) return;
     state.modsLoading = true;
-    fetch("data/mods.json?v=19").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
+    fetch("data/mods.json?v=21").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
       .catch(() => { state.modsLoading = false; const el = $("#mods-list"); if (el) el.innerHTML = `<div class="empty">Mod-Daten konnten nicht geladen werden.</div>`; });
   }
   // Bestand je Mod: { Rang: Anzahl }, z. B. { "0": 2, "10": 1 } = zwei unaufgewertete und eine maximierte Kopie.
@@ -1872,11 +1873,11 @@
 
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
-  const VIEWS = ["plan", "mastery", "parts", "relics", "mods"];
+  const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
-    const m = path.match(/^([ipr])\/(.+)$/);
+    const m = path.match(/^(i|p|r|b|bi)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
     if (state.modSheet) { state.modSheet = null; renderModSheet(); }
@@ -1933,6 +1934,7 @@
     if (state.view === "relics") { setRelicMode(state.relicMode); if (state.relicMode === "mine") renderOwned(); else renderRelics(); }
     if (state.view === "parts") renderParts();
     if (state.view === "mods") renderMods();
+    if (state.view === "builds") WFHBuilds.renderList();
   }
   function syncModControls() {
     $("#mods-search").value = state.modSearch;
@@ -2156,6 +2158,9 @@
     setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
   }
+
+  // Schnittstelle für app/builds.js (Build-Sammlung)
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });
 
   init().catch((err) => renderSource(err.message));
 })();
