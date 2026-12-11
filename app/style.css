@@ -544,3 +544,82 @@ a.item:hover, .relic-own:hover, .relic-row:hover { border-color: rgba(217,180,10
 .moddetail li.alt { color: var(--muted); }
 .moddetail .h3 { margin-top: 8px; }
 .pill.mod small { color: var(--teal); }
+
+/* ===================== Verkaufen statt horten (v19) ===================== */
+.stats.sellstats { grid-template-columns: 1fr 1fr; }
+@media (min-width: 820px) { .stats.sellstats { grid-template-columns: 2fr 1fr 1fr; } .sellstats .stat.wide { grid-column: auto; } }
+.stat.gold { background: linear-gradient(135deg, rgba(217,180,106,.18), rgba(17,25,38,.9) 60%); border-color: rgba(217,180,106,.55); }
+.stat.gold .v { color: var(--gold-2); font-size: 26px; }
+.stat .m { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.mini.ghost { background: transparent; }
+.mini:disabled { opacity: .5; cursor: progress; }
+.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.seg button small { margin-left: 5px; opacity: .65; font-size: 11px; }
+.toolrow.one { grid-template-columns: 1fr; margin-bottom: 10px; }
+@media (min-width: 820px) { #sell .toolrow.one { max-width: 260px; margin-left: auto; margin-top: -4px; } }
+.sellrow { border-left: 3px solid var(--line); }
+.sellrow.v-sell { border-left-color: var(--ok); }
+.sellrow.v-think { border-left-color: var(--warn); }
+.sellrow.v-duc { border-left-color: var(--gold); }
+.sellrow.v-low { opacity: .72; }
+.sellrow .pts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.sellrow .pts b.plat { color: #9fd3ff; font-family: var(--display); font-size: 17px; }
+.mkt { font-size: 11px; color: var(--teal); white-space: nowrap; margin-top: 2px; }
+.vchip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); color: var(--muted); letter-spacing: .02em; }
+.vchip.v-sell { background: var(--ok-dim); color: var(--ok); }
+.vchip.v-think { background: rgba(224,169,72,.14); color: var(--warn); }
+.vchip.v-duc { background: var(--gold-dim); color: var(--gold-2); }
+.duc { color: var(--gold); font-size: 12px; }
+#sell .pickbox .linkrow { margin: 6px 0; }
+
+/* Karte "Platin und Fortschritt" (Plan, Seitenleiste) */
+.progress-card { order: -1; }
+.prow2 { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; }
+.prow2:first-of-type { border-top: 0; }
+.prow2 span { color: var(--muted); }
+.prow2 b { color: var(--gold-2); font-weight: 600; text-align: right; }
+.prow2:hover { text-decoration: none; }
+.prow2:hover span { color: var(--text); }
+
+/* ===================== Fokus und Intrinsics (v19) ===================== */
+.igrid { display: grid; gap: 0 14px; }
+@media (min-width: 900px) { .igrid { grid-template-columns: 1fr 1fr; } }
+.ihead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.ihead b { font-family: var(--display); font-size: 18px; color: var(--gold-2); }
+.ipts { font-size: 12px; color: var(--teal); text-align: right; }
+.irow { padding: 8px 0; border-top: 1px solid var(--line); }
+.irow .in { display: flex; align-items: center; gap: 10px; }
+.irow .in b { flex: 0 0 104px; font-weight: 600; }
+.irow .rk { font-family: var(--display); color: var(--gold-2); min-width: 18px; text-align: right; }
+.irow .m { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.irow.can { background: linear-gradient(90deg, var(--ok-dim), transparent 70%); }
+.side-card > .m { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; flex: 1; }
+.pips i { height: 8px; background: var(--panel-2); clip-path: polygon(15% 0, 100% 0, 85% 100%, 0 100%); }
+.pips i.on { background: linear-gradient(90deg, var(--gold), var(--gold-2)); box-shadow: 0 0 6px rgba(217,180,106,.5); }
+.fschools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.fschool { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border: 1px solid var(--line); border-radius: 4px 12px 4px 12px; background: var(--panel); color: var(--muted); cursor: pointer; text-align: center; }
+.fschool small { font-size: 10px; line-height: 1.2; display: none; }
+.fschool .fn { font-family: var(--display); font-size: 12px; color: var(--text); letter-spacing: .02em; }
+.fschool .fring { --p: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--panel-solid) 74%, transparent 76% 100%), conic-gradient(var(--teal) calc(var(--p) * 1%), var(--panel-2) 0); }
+.fschool .fring b { font-size: 11px; color: var(--text); }
+.fschool.active .fn::after { content: " ●"; color: var(--teal); font-size: 9px; vertical-align: 2px; }
+.fschool.on { border-color: var(--teal); background: linear-gradient(180deg, var(--teal-dim), transparent); box-shadow: inset 0 -2px 0 var(--teal); }
+@media (min-width: 700px) { .fschool small { display: block; } .fschool .fn { font-size: 14px; } }
+.fnodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 700px) { .fnodes { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.fnode { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 9px; min-height: 48px; border: 1px solid var(--line); border-radius: 4px 10px 4px 10px; background: var(--panel); color: var(--muted); cursor: pointer; text-align: left; font-size: 13px; }
+.fnode span { color: var(--text); line-height: 1.2; }
+.fnode small { font-size: 11px; }
+.fnode.wb { border-style: dashed; }
+.fnode.s1 { border-color: rgba(95,211,208,.45); }
+.fnode.s1 small { color: var(--teal); }
+.fnode.s2 { border-color: var(--gold); background: linear-gradient(180deg, var(--gold-dim), transparent); }
+.fnode.s2 small { color: var(--gold-2); font-weight: 700; }
+.fnode.s3 { border: 1px solid var(--ok); background: linear-gradient(180deg, var(--ok-dim), transparent); }
+.fnode.s3 small { color: var(--ok); font-weight: 700; }
+.fnode:active { transform: scale(.98); }
+.fdetail { border-top: 1px solid var(--line); padding-top: 10px; }
+.fdetail > .m { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.focus-card .note { font-size: 13px; }
