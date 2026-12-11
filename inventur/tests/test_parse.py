@@ -178,3 +178,20 @@ def test_find_label():
     words = [W("STERNENKARTE", 120, 250), W("AUSSTATTUNG", 125, 368), W("OPERATOR", 128, 410)]
     assert find_label(words, "Ausstattung")["y"] == 368
     assert find_label(words, "Void-Relikte") is None
+
+
+def test_runner_stops_despite_flicker():
+    """Am Listenende ändert eine bewegte Einblendung (Discord-Kamera) jedes Bild: trotzdem aufhören."""
+    class Flicker(FakeGame):
+        n = 0
+
+        def ocr(self, img):
+            Flicker.n += 1
+            return super().ocr(img) + [W(f"Kamera{Flicker.n}", 300, 880), W(f"Tom{Flicker.n % 7}x", 900, 400)]
+
+    g = Flicker()
+    st = {"id": "inventar", "name": "Inventar", "kind": "inventory", "ticks": 2, "scroll": [0.8, 0.5],
+          "region": [0.035, 0.17, 0.70, 0.93]}
+    r = Runner(g, {"max_pages": 60}, log=lambda m: None)
+    pages, done = r.scan_list(st)
+    assert done and len(pages) < 12

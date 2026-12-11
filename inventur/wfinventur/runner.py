@@ -162,6 +162,7 @@ class Runner:
         max_pages = int(self.cfg.get("max_pages", 400))
         settle = float(self.cfg.get("scroll_wait", 0.6))
         pages, last_blocks, same = [], None, 0
+        names_seen, stale = set(), 0
         scroll_at = self.point(st, "scroll")
         scroll_px = None
         done = False
@@ -176,9 +177,15 @@ class Runner:
             bl = blocks(fragments(in_region(words, st.get("region"), img.size[0], img.size[1])))
             if st.get("badge") and hasattr(self.g, "ocr_crop") and (last_blocks is None or page_similarity(last_blocks, bl) < 0.95):
                 words = words + self.reread_badges(st, img, bl)
-            if last_blocks is not None and page_similarity(last_blocks, bl) >= 0.95:
+            names_now = {norm(b["t"]) for b in bl if b["k"] == "name" and len(norm(b["t"])) >= 3}
+            fresh = names_now - names_seen
+            names_seen |= names_now
+            # Ende: zweimal hintereinander nichts Neues. Nicht nur über "gleiche Seite" prüfen, denn
+            # bewegte Einblendungen (z. B. Discord-Kameras) oder schwankende Texterkennung verhindern das sonst.
+            stale = stale + 1 if (pages and names_now and len(fresh) <= max(1, 0.2 * len(names_now))) else 0
+            if (last_blocks is not None and page_similarity(last_blocks, bl) >= 0.95) or stale >= 3:
                 same += 1
-                if same >= 2:
+                if same >= 2 or stale >= 3:
                     done = True
                     break
             else:

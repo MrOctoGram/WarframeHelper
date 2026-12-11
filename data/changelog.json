@@ -2,6 +2,14 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-pc-app-021",
+      "date": "2026-12-11",
+      "title": "PC-Programm 0.2.1",
+      "items": [
+        "Behoben: Die Inventur erkannte das Ende der Inventar-Liste nicht, wenn eine bewegte Einblendung (z. B. Discord-Kameras) im Bild war, und lief endlos weiter. Jetzt hört sie auf, sobald zwei Seiten nichts Neues mehr zeigen."
+      ]
+    },
+    {
       "id": "2026-12-11-riven-hilfe",
       "date": "2026-12-11",
       "title": "Riven-Hilfe",
