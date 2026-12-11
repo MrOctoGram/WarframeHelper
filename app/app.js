@@ -826,15 +826,21 @@
     render();
   }
 
+  // Belohnung als Teil (bzw. Bauteil-Blaupause) eintragen
+  function addRewardPart(rw) {
+    const st = rw.i ? itemStatusMap()[rw.i] : null;
+    const part = st ? rewardPart(rw, st.item) : null;
+    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1;
+      if (canBp(st.item, part) && / Blueprint$/.test(rw.n)) (state.parts.bp ||= {})[k] = (state.parts.bp[k] || 0) + 1; }
+    return { st, part };
+  }
+
   // Relikt-Runde abhaken: ein Relikt weniger, die Belohnung (falls Bauteil) als Teil eintragen
   function gotReward(relic, rwName, from) {
     const r = state.relics?.[from || relic];
     const rw = r?.rw.find((x) => x.n === rwName);
     if (!rw) return;
-    const st = rw.i ? itemStatusMap()[rw.i] : null;
-    const part = st ? rewardPart(rw, st.item) : null;
-    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1;
-      if (canBp(st.item, part) && / Blueprint$/.test(rw.n)) (state.parts.bp ||= {})[k] = (state.parts.bp[k] || 0) + 1; }
+    const { st, part } = addRewardPart(rw);
     const left = Math.max(0, (state.owned.counts[relic] || 0) - 1);
     state.lastGot = `Eingetragen: ${escapeHtml(part ? `${st.item.name} ${partDe(part)}` : rw.n)}${part ? "" : " (kein Bauteil, nur Relikt abgezogen)"} · ${escapeHtml(relic)} noch ${left}×`;
     if (part) touchParts();
@@ -2448,6 +2454,7 @@
       .then((d) => {
         state.relics = d.relics;
         ducatMap = null;
+        pcIndex = null;
         resetIndexes();
         $("#relic-names").innerHTML = Object.keys(d.relics).sort().map((n) => `<option value="${escapeHtml(n)}">`).join("");
         render();
@@ -2457,6 +2464,134 @@
     setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
   }
+
+  // ---------- Schnittstelle für das PC-Programm (Overlays im Spiel) ----------
+  // Das PC-Programm liest Texte vom Relikt-Belohnungsbildschirm und fragt hier, was sie wert sind.
+  const pcNorm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss")
+    .replace(/\b(blaupause|blueprint|bauplan)\b/g, " bp ").replace(/[^a-z0-9]+/g, "");
+  function pcDist(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  let pcIndex = null;
+  function pcRewardIndex(statusMap) {
+    if (pcIndex) return pcIndex;
+    const seen = new Map();
+    for (const r of Object.values(state.relics || {})) for (const rw of r.rw) {
+      if (seen.has(rw.n)) continue;
+      const de = rwName(rw, statusMap);
+      const isBp = /Blueprint$/.test(rw.n);
+      const keys = new Set([pcNorm(de), pcNorm(rw.n), pcNorm(isBp && !/Blueprint$/.test(de) ? `${de} Blaupause` : de)]);
+      seen.set(rw.n, { rw, de, keys: [...keys].filter(Boolean) });
+    }
+    pcIndex = [...seen.values()];
+    return pcIndex;
+  }
+  function pcMatch(text, statusMap) {
+    const q = pcNorm(text);
+    if (q.length < 4) return null;
+    let best = null;
+    for (const e of pcRewardIndex(statusMap)) for (const k of e.keys) {
+      const d = pcDist(q, k) / Math.max(q.length, k.length);
+      if (!best || d < best.d) best = { e, d };
+    }
+    return best && best.d <= 0.22 ? best : null;
+  }
+  function pcRewardInfo(rw, statusMap) {
+    const v = rewardValue(rw, statusMap);
+    const slug = slugOf(rw.n);
+    const pr = prices().p[slug];
+    return { n: rw.n, name: rwName(rw, statusMap), label: v.label, cls: v.cls, prio: v.prio, ducats: rw.d || null, plat: pr?.sell ?? null, slug };
+  }
+  window.wfhPc = {
+    ready: () => !!(state.relics && state.items.length),
+    // texts: [{t: "Akstiletto Prime Verbindung", x: 812}, ...] -> erkannte Belohnungen, beste markiert
+    rewardInfo(texts) {
+      if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
+      const statusMap = itemStatusMap();
+      const out = [];
+      for (const b of texts || []) {
+        const m = pcMatch(b.t, statusMap);
+        if (!m) continue;
+        const prev = out.find((o) => Math.abs(o.x - b.x) < 60);
+        if (prev && prev.d <= m.d) continue;
+        if (prev) out.splice(out.indexOf(prev), 1);
+        out.push({ ...pcRewardInfo(m.e.rw, statusMap), x: b.x, y: b.y, h: b.h, t: b.t, d: Math.round(m.d * 100) / 100 });
+      }
+      out.sort((a, b) => a.x - b.x);
+      // Bestes: erst was dir fehlt (letztes Teil zuerst), dann Platin, dann Dukaten
+      const score = (o) => (o.prio <= 1 ? 100000 - o.prio * 10000 : o.prio === 2 ? 5000 : 0) + (o.plat || 0) * 10 + (o.ducats || 0) / 10;
+      let best = null;
+      for (const o of out) if (!best || score(o) > score(best)) best = o;
+      if (best) best.best = true;
+      return { ok: true, items: out };
+    },
+    // Beim Relikt-Auswählen: deine Relikte dieser Stufe, die dir am meisten bringen
+    relicAdvice(tier, chosen) {
+      if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
+      const statusMap = itemStatusMap();
+      const counts = state.owned?.counts || {};
+      const list = Object.entries(counts).filter(([k, n]) => n > 0 && state.relics[k] && (!tier || k.startsWith(`${tier} `)))
+        .map(([k, n]) => {
+          const w = relicWorth(state.relics[k], statusMap);
+          const top = state.relics[k].rw.map((rw) => pcRewardInfo(rw, statusMap)).sort((a, b) => a.prio - b.prio || (b.plat || 0) - (a.plat || 0))[0];
+          return { key: k, count: n, score: Math.round(w.score), needs: w.items.slice(0, 3), top: top ? top.name : null, vaulted: !!state.relics[k].v };
+        })
+        .sort((a, b) => b.score - a.score || b.count - a.count);
+      const ch = chosen && state.relics[chosen] ? { key: chosen, count: counts[chosen] || 0, ...relicWorth(state.relics[chosen], statusMap) } : null;
+      return { ok: true, tier, best: list.slice(0, 5), total: list.length,
+        chosen: ch ? { key: ch.key, count: ch.count, needs: ch.items.slice(0, 3), score: Math.round(ch.score) } : null };
+    },
+    // EE.log: du hast mit Relikt `relic` die Belohnung `path` (/Lotus/StoreItems/...Recipes/...) bekommen.
+    // Relikt abziehen, Teil eintragen (wie "Genommen" im Relikte-Tab).
+    logReward(relic, path) {
+      if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
+      const toks = (t) => String(t || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1);
+      const want = new Set(toks(String(path).split("/").pop()));
+      // Die vier Belohnungen kommen aus den Relikten aller Mitspieler: darum in allen Relikten suchen
+      const last = String(path).split("/").pop();
+      const seen = new Set();
+      let best = null, second = 0;
+      for (const r of Object.values(state.relics)) for (const rw of r.rw) if (rw.p === last && !best) best = { rw, sc: 99 };
+      if (!best) for (const r of Object.values(state.relics)) for (const rw of r.rw) {
+        if (seen.has(rw.n)) continue;
+        seen.add(rw.n);
+        const have = new Set([...toks(rw.n), ...toks(String(rw.i || "").split("/").pop())]);
+        let sc = 0;
+        for (const t of want) if (have.has(t)) sc++;
+        for (const t of have) if (!want.has(t) && t !== "prime" && t !== "2x") sc -= 0.5;
+        const part = toks(rw.n).filter((t) => t !== "blueprint").pop();
+        if (part && want.has(part)) sc += 2;
+        if (!best || sc > best.sc) { second = best ? best.sc : -99; best = { rw, sc }; } else if (sc > second) second = sc;
+      }
+      const out = { ok: true, relic: null, name: null };
+      if (best && best.sc >= 2.5 && best.sc > second) {
+        const { st, part } = addRewardPart(best.rw);
+        if (part) touchParts();
+        out.name = part ? `${st.item.name} ${partDe(part)}` : rwName(best.rw, itemStatusMap());
+      } else out.unclear = path;
+      if (relic && state.owned?.counts?.[relic]) {
+        setCount(relic, state.owned.counts[relic] - 1);
+        out.relic = relic;
+        out.left = state.owned.counts[relic] || 0;
+      } else render();
+      return out;
+    },
+    // Preise, die das PC-Programm frisch geholt hat, merken
+    putPrices(p) {
+      const cur = prices();
+      cur.p = { ...cur.p, ...p };
+      localStorage.setItem(PRICE_KEY, JSON.stringify(cur));
+      return true;
+    },
+  };
 
   // Schnittstelle für app/builds.js (Build-Sammlung)
   window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });

@@ -1,0 +1,97 @@
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "inventur"))
+
+from wfhpc.eelog import LogState, relic_key, rotation  # noqa: E402
+from wfhpc.game import bar_lines, fmt_time, reward_blocks  # noqa: E402
+
+# Gekürzte, anonymisierte Zeilen im Format von EE.log (deutscher Client)
+LOG = """\
+100.000 Script [Info]: ThemedProjectionManager.lua: PopulateInventoryGrid
+100.100 Script [Info]: ThemedProjectionManager.lua: PopulateInventoryGrid
+101.000 Script [Info]: Dialog.lua: Dialog::CreateOkCancel(description=Bist du dir sicher, dass du Meso-Relikt: V15 [STRAHLEND] für diese Mission auswählen willst?, leftItem=/Menu/Confirm_Item_Ok, rightItem=/Menu/Confirm_Item_Cancel)
+101.500 Script [Info]: ThemedSquadOverlay.lua: Cached mission name=Io (Jupiter) - Meso Riss (SolNode125)
+110.000 Script [Info]: ThemedSquadOverlay.lua: Mission name: Io (Jupiter) - Meso Riss
+110.001 Script [Info]: ThemedSquadOverlay.lua: Host loading {"difficulty":"","voidTier":"VoidT2","quest":"","name":"SolNode125_ActiveMission"} with MissionInfo:
+info={
+    missionType=MT_DEFENSE
+    faction=FC_CORPUS
+    location=SolNode125
+    minEnemyLevel=23
+    maxEnemyLevel=25
+}
+
+110.100 Sys [Info]: OnSquadMissionLoad /Lotus/Levels/Proc/Corpus/CorpusGasCityDefense/abc.lp, from lobby=1
+118.000 Script [Info]: Progress.lua: ProgressScreenClosed
+130.000 Script [Info]: WaveDefend.lua: Defense wave: 1
+400.000 Script [Info]: WaveDefend.lua: Defense wave: 6
+500.000 Sys [Info]: VoidProjections: local player gets reward /Lotus/StoreItems/Types/Recipes/Weapons/WeaponParts/PrimeBowGrip
+500.200 Script [Info]: ProjectionRewardChoice.lua: Got rewards
+515.000 Script [Info]: ProjectionRewardChoice.lua: Relic reward screen shut down
+600.000 Script [Info]: EndOfMatch.lua: Mission Succeeded
+610.000 Sys [Info]: OnSquadMissionLoad /Lotus/Levels/Proc/PlayerShip/AeAu.lp, from lobby=0
+"""
+
+
+def run(text):
+    now = [0.0]
+    st = LogState(clock=lambda: now[0])
+    events = []
+    for line in text.splitlines():
+        if line[:1].isdigit():
+            now[0] = float(line.split()[0])
+        events += st.feed(line)
+    return st, events, now
+
+
+def test_mission_flow():
+    st, ev, _ = run(LOG)
+    types = [e["type"] for e in ev]
+    assert types.count("relic_picker") == 1  # doppelte Zeile nur einmal
+    chosen = next(e for e in ev if e["type"] == "relic_chosen")
+    assert chosen["key"] == "Meso V15" and chosen["refine"] == "Strahlend"
+    info = next(e for e in ev if e["type"] == "mission_info")["mission"]
+    assert info["type"] == "Verteidigung" and info["faction"] == "Corpus" and info["levels"] == "23–25"
+    assert info["tier"] == "Meso"
+    assert "mission_start" in types and "relic_rewards" in types and "relic_screen_close" in types
+    own = next(e for e in ev if e["type"] == "relic_reward_own")
+    assert own["path"].endswith("PrimeBowGrip")
+    assert types[-1] == "ship" and "left_mission" in types
+    assert not st.in_mission
+
+
+def test_bar_during_mission():
+    st, _, now = run(LOG.split("500.000")[0])
+    now[0] = 418.0
+    snap = st.snapshot()
+    l1, l2 = bar_lines(snap)
+    assert "Io (Jupiter) - Meso Riss" in l1 and "Corpus 23–25" in l1
+    assert "Welle 6" in l2 and "Welle 10: Rotation A" in l2 and "5:00" in l2
+
+
+def test_survival_rotation_text():
+    snap = {"in_mission": True, "mission": {"name": "Mot (Void)", "type": "Überleben", "type_id": "MT_SURVIVAL", "elapsed": 11 * 60}}
+    l1, l2 = bar_lines(snap)
+    assert "bei 15:00 Rotation B" in l2
+    assert bar_lines({"in_mission": False, "mission": None}) is None
+
+
+def test_helpers():
+    assert relic_key("Meso-Relikt: V15") == "Meso V15"
+    assert "".join(rotation(i) for i in range(8)) == "AABCAABC"
+    assert fmt_time(65) == "1:05" and fmt_time(3725) == "1:02:05"
+
+
+def test_reward_blocks():
+    w, h = 1920, 1080
+    words = [
+        {"t": "PARIS", "x": 400, "y": 450, "w": 70, "h": 20}, {"t": "PRIME", "x": 476, "y": 450, "w": 70, "h": 20},
+        {"t": "GRIFF", "x": 440, "y": 474, "w": 70, "h": 20},
+        {"t": "FORMA", "x": 800, "y": 450, "w": 80, "h": 20}, {"t": "BLAUPAUSE", "x": 790, "y": 474, "w": 110, "h": 20},
+        {"t": "Chat", "x": 10, "y": 1000, "w": 40, "h": 20},
+    ]
+    bl = reward_blocks(words, w, h)
+    texts = [b["t"] for b in bl]
+    assert "PARIS PRIME GRIFF" in texts and "FORMA BLAUPAUSE" in texts and not any("Chat" in t for t in texts)
