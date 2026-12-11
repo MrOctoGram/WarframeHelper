@@ -15,6 +15,8 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Plan:** „Was mache ich diese Welle?“ – bauen, was komplett ist, eigene Relikte öffnen, fast fertige Items abschließen, beste Farm-Missionen, leveln, aufräumen. Dazu Meta-Tipps (von Hand gepflegt in `app/meta.js`) und eine Suche.
 - **Mastery, Teile, Relikte:** Listen mit Filtern. Relikte = eigener Bestand, Belohnung wählen, lohnende Relikte.
 - **Mods:** alle Mods im Spiel (deutsche Namen und Werte), Filter nach Art, Seltenheit, Augment/Primed/Exilus/Set, Suche, Fundorte, eigener Bestand mit „Max“-Markierung und Kern-Mods.
+- **Verkaufen statt horten** (`#/sell`): überzählige Prime-Teile, doppelte Mods und komplette doppelte Sets mit Platin-Preisen von warframe.market (über die Erweiterung, gespeichert in `market-prices.json`), dazu Dukaten-Wert und eine Empfehlung „verkaufen / Dukaten / Endo“. Nur Anzeige, die App handelt nie selbst.
+- **Fokus und Intrinsics** (`#/fokus`): Railjack- und Drifter-Intrinsics automatisch aus dem Profil (`PlayerSkills`), mit nächstem Rang, freien Punkten und offener Mastery (1.500 je Rang). Fokus-Knoten pflegst du per Antippen (in `owned-parts.json` unter `focus`), die aktive Schule und Linsen kommen aus dem Profil.
 - **Persönliches Wiki:** Jede Karte öffnet eine Seite für Item (`#/i/<id>`), Teil (`#/p/<id>|<Teil>`) oder Relikt (`#/r/<Name>`). Item- und Relikt-Namen im Text sind verlinkt.
 - **Inventur:** `#/inventur`, Erinnerung nach 7 Tagen im Plan, Termin als Kalenderdatei (.ics). Datum steht als `inventurAt` in `owned-parts.json`.
 
