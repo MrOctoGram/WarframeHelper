@@ -20,10 +20,6 @@ jobs:
           if git diff --quiet data/; then echo "Keine neuen Items."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-<<<<<<< HEAD
-          git add data/items.json data/farm.json data/relics.json data/glossary-de.json data/mods.json data/inventory-names.json
-=======
-          git add data/items.json data/farm.json data/relics.json data/glossary-de.json data/mods.json data/arcanes.json
->>>>>>> origin/main
+          git add data/items.json data/farm.json data/relics.json data/glossary-de.json data/mods.json data/arcanes.json data/inventory-names.json
           git commit -m "Itemdaten aktualisiert"
           git push
