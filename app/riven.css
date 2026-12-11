@@ -1,0 +1,58 @@
+/* Riven-Hilfe (app/riven.js) */
+.rvhead .rvicon, .rvicon.big { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 14px; background: radial-gradient(circle at 50% 40%, rgba(178,120,255,.28), var(--panel-2) 70%); }
+.rvicon svg { width: 40px; height: 40px; fill: none; stroke: #c9a6ff; stroke-width: 1.4; stroke-linejoin: round; }
+.rvsearch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 4px 0 8px; }
+.rvfav { margin-bottom: 6px; }
+.rvfav .chip { text-decoration: none; color: var(--text); border-color: rgba(178,120,255,.45); }
+.rvnews ul { margin: 4px 0; padding-left: 18px; }
+.rvnews li { margin: 5px 0; }
+
+.rvideal { border: 1px solid rgba(178,120,255,.5); border-radius: 4px 14px 4px 14px; padding: 10px 12px 10px;
+  background: linear-gradient(160deg, rgba(178,120,255,.14), rgba(17,25,38,.92) 60%); margin: 6px 0 10px; display: grid; gap: 6px; }
+.rvideal-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--display); text-transform: uppercase; letter-spacing: .14em; font-size: 13px; color: #c9a6ff; }
+.rvideal-h small { color: var(--muted); letter-spacing: .04em; text-transform: none; font-family: inherit; }
+.rvstat { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rvstat:first-of-type { border-top: 0; }
+.rvstat.curse b, .rvneg { color: var(--bad); }
+.rvval { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--gold-2); font-size: 13px; }
+.rvstat.curse .rvval { color: var(--bad); }
+.rvul { margin: 4px 0; padding-left: 18px; font-size: 14px; }
+.rvul li { margin: 3px 0; }
+.rvul.bad li::marker { color: var(--bad); }
+.rvcurses h2 { margin-top: 12px; }
+.rvtable { margin: 14px 0; }
+.rvtable summary { cursor: pointer; color: var(--teal); font-size: 14px; padding: 4px 0; }
+.rvtable .seg { margin: 8px 0; flex-wrap: wrap; }
+.rvtable table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvtable th, .rvtable td { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rvtable th { color: var(--muted); font-weight: 500; }
+.rvtable td:nth-child(3) { color: var(--bad); }
+
+.rvform { display: grid; gap: 8px; }
+.rvrow { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; }
+.rvrow select, .rvrow input, .rvrank select { min-width: 0; }
+.rvrow.curse select { border-color: rgba(224,108,97,.5); }
+.rvrank { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.rvgrade { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 4px 14px 4px 14px; border: 1px solid var(--line); background: var(--panel); margin-top: 6px; }
+.rvscore { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1; }
+.rvscore small { font-size: 12px; color: var(--muted); font-weight: 500; }
+.g-s .rvscore, .g-s .rvbadge { color: #c9a6ff; } .rvgrade.g-s { border-color: rgba(178,120,255,.6); }
+.g-a .rvscore, .g-a .rvbadge { color: var(--ok); } .rvgrade.g-a { border-color: rgba(85,192,138,.5); }
+.g-b .rvscore, .g-b .rvbadge { color: var(--warn); }
+.g-c .rvscore, .g-c .rvbadge { color: var(--bad); }
+.rvper { margin-top: 4px; }
+.rvq { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.rvq .bar { width: 70px; height: 6px; display: inline-block; margin-top: 0; }
+.rvstat.curse .rvq .bar i { background: var(--bad); }
+.rvtips { margin: 8px 0; padding-left: 18px; font-size: 14px; }
+.rvtips li { margin: 5px 0; }
+@media (max-width: 520px) { .rvper .rvstat { flex-direction: column; gap: 2px; } }
+
+.rvlist { display: grid; gap: 6px; margin-bottom: 8px; }
+.rvcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px 12px 4px 12px; background: var(--panel); }
+.rvcard a { color: var(--text); text-decoration: none; min-width: 0; }
+.rvbadge { font-size: 12px; font-weight: 600; margin-left: 6px; }
+.rvcard .m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rvlink small .rvneg { font-size: 12px; }
+.rvrow input { width: 100%; font: inherit; font-size: 16px; min-height: 42px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-variant-numeric: tabular-nums; }
+.rvrow input:focus { outline: none; border-color: var(--gold); }

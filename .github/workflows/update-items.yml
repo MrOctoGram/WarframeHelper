@@ -15,11 +15,12 @@ jobs:
           python-version: "3.12"
       - run: python scripts/build_items.py data
       - run: python scripts/build_arcanes.py data
+      - run: python scripts/build_rivens.py data
       - name: Änderungen committen
         run: |
           if git diff --quiet data/; then echo "Keine neuen Items."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/items.json data/farm.json data/relics.json data/glossary-de.json data/mods.json data/arcanes.json data/inventory-names.json
+          git add data/items.json data/farm.json data/relics.json data/glossary-de.json data/mods.json data/arcanes.json data/inventory-names.json data/rivens.json
           git commit -m "Itemdaten aktualisiert"
           git push

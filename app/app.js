@@ -1153,7 +1153,7 @@
     const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
       : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
-    const buildsHtml = window.WFHBuilds ? WFHBuilds.itemSection(i) : "";
+    const buildsHtml = (window.WFHBuilds ? WFHBuilds.itemSection(i) : "") + (window.WFHRiven ? WFHRiven.itemSection(i) : "");
     return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
@@ -1210,7 +1210,7 @@
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
     $("#back").hidden = kind === "today";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1796,7 +1796,8 @@
     const kern = all.filter((m) => KERN_MODS.has(m.n));
     const kernMissing = kern.filter((m) => !modCount(m.id));
     const firstMissing = kernMissing.slice().sort((a, b) => MOD_KINDS.indexOf(a.k) - MOD_KINDS.indexOf(b.k)).slice(0, 6);
-    $("#mods-summary").innerHTML = `<div class="stats modstats">
+    $("#mods-summary").innerHTML = `<a class="ofbtn ghost rvlink" href="#/riven"><span>Riven-Hilfe: perfekter Roll für jede Waffe, Riven einordnen</span><small>›</small></a>
+      <div class="stats modstats">
         <div class="stat wide"><div class="k">Im Besitz</div><div class="v">${fmt(have.length)}<span class="s"> / ${fmt(all.length)} Mods</span></div><div class="bar"><i style="width:${Math.round((have.length / all.length) * 100)}%"></i></div></div>
         <div class="stat"><div class="k">Maximiert</div><div class="v">${fmt(maxed)}</div></div>
         <div class="stat"><div class="k">Kern-Mods</div><div class="v">${fmt(kern.length - kernMissing.length)}<span class="s"> / ${fmt(kern.length)}</span></div></div>
@@ -2160,13 +2161,14 @@
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
-    const m = path.match(/^(i|p|r|b|bi)\/(.+)$/);
+    const m = path.match(/^(i|p|r|b|bi|riven)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
     if (state.modSheet) { state.modSheet = null; renderModSheet(); }
     state.scroll[prev] = window.scrollY;
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
+    else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else {
       state.page = null;
@@ -2459,6 +2461,7 @@
   }
 
   // Schnittstelle für app/builds.js (Build-Sammlung)
+  window.WFHRiven?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId });
   window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS });
 
   init().catch((err) => renderSource(err.message));
