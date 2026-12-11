@@ -3,6 +3,7 @@
   data/items.json  alle meisterbaren Items, reduziert auf die Felder der Übersicht
   data/farm.json   pro Item: Bauteile und die besten Farm-Orte, mit Vorrang für Überleben/Verteidigung
   data/relics.json pro Relikt: Belohnungen (mit zugehörigem meisterbarem Item) und beste Farm-Orte
+                   (Mission + Rotation aus den offiziellen Belohnungstabellen, warframe-public-export-plus)
 
 Läuft wöchentlich per GitHub Action, damit neuer Content automatisch auftaucht.
 Aufruf: python scripts/build_items.py [ausgabe-ordner]
@@ -94,11 +95,11 @@ def fetch_export_plus():
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
         rd = lambda n: json.load(tar.extractfile(f"package/{n}"))
         recipes, resources, en, de = rd("ExportRecipes.json"), rd("ExportResources.json"), rd("dict.en.json"), rd("dict.de.json")
-        regions = rd("ExportRegions.json")
+        regions, rewards = rd("ExportRegions.json"), rd("ExportRewards.json")
     by_result = {}
     for bp, rec in recipes.items():
         by_result.setdefault(rec["resultType"], rec)
-    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de, "regions": regions}
+    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de, "regions": regions, "rewards": rewards}
 
 
 def node_factions(xp):
@@ -282,21 +283,79 @@ def tip_for(loc):
     return FRAME_TIP.get(loc.get("type") or "")
 
 
-def build_relic_index(relics):
-    """'Lith B8' -> {'vaulted': bool, 'best': [beste Orte]} aus den Intakt-Relikten."""
+# Wann gibt es welche Rotation? (Muster A-A-B-C, danach wieder von vorn)
+ROT_HINT = {
+    ("Survival", "A"): "Rotation A: Minute 5 und 10", ("Survival", "B"): "Rotation B: Minute 15", ("Survival", "C"): "Rotation C: ab Minute 20, dann alle 20 Minuten",
+    ("Defense", "A"): "Rotation A: Welle 5 und 10", ("Defense", "B"): "Rotation B: Welle 15", ("Defense", "C"): "Rotation C: Welle 20, 40, 60 …",
+    ("Interception", "A"): "Rotation A: Runde 1 und 2", ("Interception", "B"): "Rotation B: Runde 3", ("Interception", "C"): "Rotation C: Runde 4, 8, 12 …",
+    ("Excavation", "A"): "Rotation A: Bohrer 1 und 2", ("Excavation", "B"): "Rotation B: Bohrer 3", ("Excavation", "C"): "Rotation C: Bohrer 4, 8, 12 …",
+    ("Spy", "A"): "Rotation A: 1 Tresor geknackt", ("Spy", "B"): "Rotation B: 2 Tresore", ("Spy", "C"): "Rotation C: alle 3 Tresore",
+}
+SKIP_MT = {"MT_PVP", "MT_PVPVE", "MT_LANDSCAPE"}
+
+
+def relic_key(unique_last):
+    """'T4VoidProjectionEBronze' -> 'T4VoidProjectionE' (Veredelungsstufe weglassen)."""
+    return re.sub(r"(Bronze|Silver|Gold|Platinum)$", "", unique_last)
+
+
+def mission_type_en(region, xp):
+    t = xp["en"].get(region.get("missionName", ""), "") or ""
+    return t.title() if t.isupper() else t
+
+
+def mission_relic_sources(xp):
+    """Relikt-Kennung (z. B. T4VoidProjectionEBronze) -> [(score, text, tip, rotations-hinweis)] aus den offiziellen Belohnungstabellen der Sternenkarte."""
+    out = {}
+    rewards = xp["rewards"]
+    for region in xp["regions"].values():
+        if region.get("missionType") in SKIP_MT:
+            continue
+        node, planet = xp["en"].get(region.get("name", ""), ""), xp["en"].get(region.get("systemName", ""), "")
+        if not node or not planet:
+            continue
+        mtype = mission_type_en(region, xp)
+        for man in region.get("rewardManifests") or []:
+            rots = rewards.get(man) or []
+            for k, rot in enumerate(rots):
+                letter = "ABC"[k] if len(rots) > 1 and k < 3 else None
+                for e in rot:
+                    if "/Projections/" not in e.get("type", ""):
+                        continue
+                    chance = round(e.get("probability", 0) * 100, 2)
+                    loc = {"kind": "mission", "where": f"{planet}/{node}", "type": mtype, "rot": letter}
+                    hint = ROT_HINT.get((mtype, letter), "" if letter else "am Missionsende")
+                    key = e["type"].rsplit("/", 1)[-1]
+                    radiant = key.endswith("Platinum")  # manche Orte geben das Relikt gleich strahlend
+                    text = describe(loc, chance) + (" · strahlend" if radiant else "")
+                    out.setdefault(relic_key(key), []).append((score(loc, chance), text, tip_for(loc), hint))
+    return out
+
+
+def build_relic_index(relics, xp=None):
+    """'Lith B8' -> {'vaulted': bool, 'best': [beste Orte]}.
+
+    Quelle: offizielle Belohnungstabellen (warframe-public-export-plus), sonst die Drop-Orte aus WFCD."""
+    from_missions = mission_relic_sources(xp) if xp else {}
     index = {}
     for r in relics:
         if not r.get("name", "").endswith(" Intact"):
             continue
         base = r["name"][: -len(" Intact")]
-        options = []
-        for d in r.get("locations") or []:
-            loc = parse_location(d.get("location", ""))
-            if loc["kind"] == "relic":
-                continue
-            options.append((score(loc, d.get("chance")), describe(loc, d.get("chance")), tip_for(loc)))
+        options = list(from_missions.get(relic_key(r["uniqueName"].rsplit("/", 1)[-1]), []))
+        if not options:
+            for d in r.get("locations") or []:
+                loc = parse_location(d.get("location", ""))
+                if loc["kind"] == "relic":
+                    continue
+                options.append((score(loc, d.get("chance")), describe(loc, d.get("chance")), tip_for(loc), ROT_HINT.get((loc.get("type"), loc.get("rot")), "")))
         options.sort(key=lambda o: -o[0])
-        index[base] = {"vaulted": not options, "best": options[:3]}
+        seen, uniq = set(), []
+        for o in options:  # derselbe Ort taucht manchmal doppelt auf
+            if o[1] not in seen:
+                seen.add(o[1])
+                uniq.append(o)
+        index[base] = {"vaulted": not uniq, "best": uniq[:5]}
     return index
 
 
@@ -390,7 +449,7 @@ def build(out_dir):
     for f in ["Misc", "Resources", "Gear", "Components"]:
         for x in data[f]:
             resources.setdefault(x["uniqueName"], x)
-    relic_index = build_relic_index(data["Relics"])
+    relic_index = build_relic_index(data["Relics"], xp)
     used_res = {}
 
     def res_entry(uid, count):
@@ -504,7 +563,7 @@ def build(out_dir):
                 "r": rw.get("rarity"), "d": comp.get("ducats"),
             })
         rewards.sort(key=lambda x: -(x["c"] or 0))
-        relics[base] = {"u": r["uniqueName"].rsplit("/", 1)[-1], "v": info["vaulted"], "best": [{"text": t, "tip": tip} for _, t, tip in info["best"][:2]], "rw": rewards}
+        relics[base] = {"u": r["uniqueName"].rsplit("/", 1)[-1], "v": info["vaulted"], "best": [{"text": t, **({"tip": tip} if tip else {}), **({"rh": rh} if rh else {})} for _, t, tip, rh in info["best"][:5]], "rw": rewards}
 
     data_items = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
     write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
@@ -514,7 +573,7 @@ def build(out_dir):
         if w:
             where[en] = w
     write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']}", "farm": farm, "resWhere": where, "nodeFaction": node_factions(xp)})
-    write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version}", "relics": relics})
+    write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']} (Belohnungstabellen)", "relics": relics})
     glossary = GLOSSARY_FULL
     write(f"{out_dir}/glossary-de.json", {"source": f"@wfcd/items {version} + warframe-worldstate-data", "terms": glossary})
     print(f"{len(data_items)} Items, {len(farm)} mit Farm-Infos, {len(relics)} Relikte, {len(glossary)} Begriffe (@wfcd/items {version})")

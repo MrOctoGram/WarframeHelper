@@ -699,6 +699,26 @@
       if (el) el.textContent = state.partsSync;
       return;
     }
+    // Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss
+    if (mode === "chain") {
+      const rows = chainRows(statusMap, (i) => inGroup(i) && matches(i));
+      const heads = ["Sofort öffnen: Relikt da, Riss offen", "Relikt da, auf passenden Riss warten", "Relikt farmen", "Nur im Vault"];
+      const n = [0, 1, 2, 3].map((k) => rows.filter((r) => r.rank === k).length);
+      $("#parts-summary").innerHTML = `<div class="pickbox">${rows.length ? `<b>${rows.length} fehlende Teile</b> aus Relikten: ${n[0] ? `${n[0]} sofort öffnen, ` : ""}${n[1] ? `${n[1]} Relikt schon da, ` : ""}${n[2]} farmbar, ${n[3]} nur im Vault.` : "Keine fehlenden Relikt-Teile."}
+        <div class="m">Je Teil: aus welchem Relikt (Seltenheit, Chance), wo du das Relikt bekommst (Mission und Rotation) und ob gerade ein passender Void-Riss offen ist. ${state.world ? "" : "Risse werden noch geladen."}</div></div>`;
+      let last = -1;
+      const shown = rows.slice(0, state.partsShown || 40);
+      box.innerHTML = shown.map((r) => {
+        const h = r.rank !== last ? `<h3 class="ch-head">${heads[r.rank]} <span class="muted">(${n[r.rank]})</span></h3>` : "";
+        last = r.rank;
+        return `${h}<div class="item chainrow">${imgHtml(r.i)}<div><a class="n" href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>
+          <div class="m">+${fmt(r.st.open)} Mastery${(r.p.count || 1) > 1 ? ` · ${r.p.count}× nötig, ${partCount(r.i.id, r.p)} da` : ""}</div></div>
+          <div class="chainbox">${chainHtml(r.i, r.p, { relics: 1, missions: 1 })}</div></div>`;
+      }).join("") + (rows.length > shown.length ? `<button class="more" id="parts-more">${rows.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Treffer.</div>`;
+      const el = $("#parts-sync");
+      if (el) el.textContent = state.partsSync;
+      return;
+    }
     // Ressourcen: Bestand für alles, was dir fehlt
     if (mode === "res") {
       const need = {};
@@ -994,9 +1014,73 @@
   }
   const RARITY_DE = { Common: "gewöhnlich", Uncommon: "ungewöhnlich", Rare: "selten" };
 
-  function relicChips(list) {
+  // ---------- Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss ----------
+  // Aktive Void-Risse je Stufe (normal zuerst, Überleben/Verteidigung bevorzugt)
+  function fissuresFor(era) {
+    const now = Date.now();
+    return (state.world?.fissures || []).filter((f) => new Date(f.expiry) > now && (f.tier === era || f.tier === "Omnia"))
+      .sort((a, b) => (a.isHard - b.isHard) || (PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)));
+  }
+  function varziaRelics() {
+    const vt = state.world?.vaultTrader;
+    if (!vt?.inventory?.length || new Date(vt.expiry) <= Date.now()) return new Set();
+    const byU = {};
+    for (const [n, r] of Object.entries(state.relics || {})) if (r.u) byU[r.u] = n;
+    return new Set(vt.inventory.map((x) => byU[(x.uniqueName || "").split("/").pop()]).filter(Boolean));
+  }
+  // Relikte für ein Teil, beste zuerst: im Bestand, dann farmbar (nach Chance), dann Vault
+  function chainFor(i, p) {
+    const list = partRelics()[partKey(i.id, p.part)] || [];
     const counts = state.owned.counts;
-    return `<div class="rchips">${list.map((x) => `<a class="rchip${x.v ? " vault" : ""}${counts[x.relic] ? " has" : ""}" href="${relicHref(x.relic)}">${escapeHtml(x.relic)}<small>${x.v ? "Vault" : RARITY_DE[x.r] || ""}${counts[x.relic] ? ` · ${counts[x.relic]}× da` : ""}</small></a>`).join("")}</div>`;
+    const varzia = varziaRelics();
+    return list.map((x) => ({ ...x, own: counts[x.relic] || 0, varzia: varzia.has(x.relic), best: state.relics?.[x.relic]?.best || [] }))
+      .sort((a, b) => (!!b.own - !!a.own) || (a.v - b.v) || (b.varzia - a.varzia) || (b.c || 0) - (a.c || 0));
+  }
+  function fisLine(f) {
+    return `${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}${f.isHard ? " (Stahlpfad)" : ""}, bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function chainStepHtml(x, missions) {
+    const era = x.relic.split(" ")[0];
+    const fis = fissuresFor(era);
+    const pct = x.c != null ? ` · ${String(x.c).replace(".", ",")} %` : "";
+    const badge = x.own ? `<span class="tag ready">${x.own}× im Bestand</span>` : x.varzia ? `<span class="tag ready">gerade bei Varzia</span>` : x.v ? `<span class="tag lock">Vault</span>` : "";
+    const head = `<div class="ch-relic"><span class="ch-ico ${escapeHtml(era.toLowerCase())}">◆</span><a href="${relicHref(x.relic)}"><b>${escapeHtml(x.relic)}</b></a> <span class="muted">${RARITY_DE[x.r] || ""}${pct}</span> ${badge}</div>`;
+    const open = fis.length ? `<div class="ch-step fis"><span class="ch-k">Öffnen</span><span><b>Riss offen:</b> ${fisLine(fis[0])}${fis.length > 1 ? ` <span class="muted">+${fis.length - 1} weitere</span>` : ""}</span></div>`
+      : `<div class="ch-step"><span class="ch-k">Öffnen</span><span class="muted">in einem ${escapeHtml(era)}-Riss (gerade keiner offen, Risse wechseln laufend)</span></div>`;
+    let get = "";
+    if (x.own) get = "";
+    else if (x.v) get = `<div class="ch-step"><span class="ch-k">Holen</span><span class="muted">${x.varzia ? "Jetzt bei Varzia (Maroos Basar, Mars) für Aya." : "Im Vault: droppt nirgends. Nur per Handel oder wenn Varzia es anbietet."}</span></div>`;
+    else get = x.best.slice(0, missions).map((o, k) => `<div class="ch-step${k ? " alt" : ""}"><span class="ch-k">${k ? "oder" : "Farmen"}</span><span>${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip && !k ? `<small class="tip">Tipp: ${linkify(o.tip)}</small>` : ""}</span></div>`).join("");
+    return `<div class="chain${x.own ? " own" : x.v && !x.varzia ? " vault" : ""}">${head}${get}${x.v && !x.own && !x.varzia ? "" : open}</div>`;
+  }
+  // relics: wie viele Relikte zeigen, missions: Orte je Relikt
+  function chainHtml(i, p, { relics = 3, missions = 2 } = {}) {
+    const all = chainFor(i, p);
+    if (!all.length) return "";
+    const live = all.filter((x) => x.own || !x.v || x.varzia);
+    const vault = all.filter((x) => !(x.own || !x.v || x.varzia));
+    const shown = live.slice(0, relics);
+    const more = live.length - shown.length;
+    return `<div class="chains">${shown.map((x) => chainStepHtml(x, missions)).join("")}
+      ${more > 0 ? `<div class="m">${more} weitere Relikt${more > 1 ? "e" : ""}: ${live.slice(relics).map((x) => `<a href="${relicHref(x.relic)}">${escapeHtml(x.relic)}</a>`).join(", ")}</div>` : ""}
+      ${vault.length ? `<div class="m ch-vault">${live.length ? "Außerdem im Vault" : "Nur im Vault (Handel oder Varzia)"}: ${vault.map((x) => `<a href="${relicHref(x.relic)}">${escapeHtml(x.relic)}</a>`).join(", ")}</div>` : ""}</div>`;
+  }
+  // Überblick: alle fehlenden Relikt-Teile mit ihrer Kette, sortiert nach "geht sofort"
+  function chainRows(statusMap, keep) {
+    const rows = [];
+    for (const i of state.items) {
+      const st = statusMap[i.id];
+      if (st.status !== "missing" || !keep(i)) continue;
+      for (const p of partsOf(i)) {
+        if (partCount(i.id, p) >= (p.count || 1)) continue;
+        const ch = chainFor(i, p);
+        if (!ch.length) continue;
+        const top = ch[0];
+        const rank = top.own ? (fissuresFor(top.relic.split(" ")[0]).length ? 0 : 1) : !top.v ? 2 : top.varzia ? 2 : 3;
+        rows.push({ i, p, st, ch, top, rank });
+      }
+    }
+    return rows.sort((a, b) => a.rank - b.rank || b.st.open - a.st.open || a.i.name.localeCompare(b.i.name, "de"));
   }
 
   function stepperHtml(key, c, kind = "p") {
@@ -1040,11 +1124,12 @@
       const need = done ? 0 : p.count || 1;
       const ok = need && c >= need;
       const rel = pr2[partKey(id, p.part)] || [];
-      const opts = ok || done ? "" : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
+      const chain = !ok && !done && rel.length ? chainHtml(i, p, { relics: 2, missions: 1 }) : "";
+      const opts = ok || done ? "" : chain ? chain : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
         : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}${k ? "" : elemHtml(o.text, true)}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
           <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
-          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
+          ${opts}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
@@ -1079,9 +1164,9 @@
     return `<header class="phead">${imgHtml(i, "big")}<div><div class="m"><a href="${itemHref(id)}">${escapeHtml(i.name)}</a></div><h1>${escapeHtml(partDe(p))}</h1>
         <div class="tags"><span class="tag">${escapeHtml(i.group)}</span>${d ? `<span class="tag prime">${d} Dukaten</span>` : ""}</div></div></header>
       <div class="pstat${need && c < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
-      ${p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
+      ${rel.length ? `<h2>Farm-Kette</h2><div class="m sub">Teil → Relikt → Mission und Rotation → im passenden Void-Riss öffnen.</div>${chainHtml(i, p, { relics: 6, missions: 3 })}`
+        : p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
         : `<h2>So bekommst du es</h2><ul class="opts">${(p.options || []).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`}
-      ${rel.length ? `<h2>In diesen Relikten</h2>${relicChips(rel)}` : ""}
       <h2>Andere Teile von ${escapeHtml(i.name)}</h2><div class="linkrow">${partsOf(i).filter((x) => x !== p).map((x) => `<a class="pill${partCount(id, x) >= (x.count || 1) ? " done" : ""}" href="${partHref(id, x.part)}">${escapeHtml(partDe(x))}<small>${partCount(id, x)}× da</small></a>`).join("")}</div>`;
   }
 
@@ -1100,11 +1185,14 @@
         ${count ? `<button class="mini got" data-got="${escapeHtml(name)}" data-rw="${escapeHtml(rw.n)}">Bekommen</button>` : ""}</div>`;
     }).join("");
     const where = r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
-      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+    const era = name.split(" ")[0];
+    const fis = fissuresFor(era);
+    const fisHtml = `<h2>Öffnen</h2>${fis.length ? `<div class="linkrow small">${fis.slice(0, 4).map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${fisLine(f)}</span>`).join("")}</div>` : `<div class="m">Gerade kein ${escapeHtml(era)}-Riss offen. Risse wechseln laufend, schau später nochmal.</div>`}`;
     return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
         <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? `<span class="tag lock">Vault</span>` : `<span class="tag ok">droppt aktuell</span>`}</div></div></header>
       <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
-      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}`;
+      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
 
   function renderPage() {
@@ -1575,7 +1663,7 @@
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
-      if (state.view === "parts" && ["cleanup", "res", "buy"].includes(query)) setPartsMode(query);
+      if (state.view === "parts" && ["cleanup", "res", "buy", "chain"].includes(query)) setPartsMode(query);
     }
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
@@ -1781,7 +1869,7 @@
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
-    setInterval(() => { if (document.visibilityState === "visible") { render(); if (state.view === "plan") loadWorld(); } }, 5 * 60000);
+    setInterval(() => { if (document.visibilityState === "visible") { render(); loadWorld(); } }, 5 * 60000);
     fetch("data/relics.json")
       .then((r) => r.json())
       .then((d) => {
