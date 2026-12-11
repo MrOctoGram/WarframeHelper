@@ -153,6 +153,11 @@ class SettingsApi:
         c.update(clean)
         self._app._token_saved = True
         self._app._save()
+        if self._app._inventur:
+            try:
+                self._app._inventur.sync_token(c["githubToken"], c["repo"])
+            except Exception as e:
+                log(f"Inventur-Token: {e}")
         try:
             set_autostart(c["autostart"])
         except OSError as e:
@@ -186,6 +191,7 @@ class App:
         self._minimized = minimized
         self._geom = None
         self._update = None
+        self._inventur = None
         with open(resource("shim.js"), encoding="utf-8") as fh:
             self._shim = fh.read().replace("__VERSION__", __version__)
 
@@ -228,10 +234,25 @@ class App:
                 f"Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0 WarframeHelperPC/{__version__}")
 
     def _after_start(self):
+        self._start_inventur()
         threading.Thread(target=self._tray, daemon=True).start()
         if not self._cfg["playerId"]:
             self._open_settings()
         threading.Thread(target=self._check_update, daemon=True).start()
+
+    def _start_inventur(self):
+        if os.name != "nt":
+            return
+        try:
+            from .inventur import Inventur
+            self._inventur = Inventur(self._notify, log)
+            self._inventur.sync_token(self._cfg["githubToken"], self._cfg["repo"])
+            hint = self._inventur.start_hook()
+            if hint:
+                threading.Timer(4, lambda: self._notify(hint)).start()
+        except Exception:
+            self._inventur = None
+            log("Inventur nicht verfügbar: " + traceback.format_exc())
 
     def _on_loaded(self):
         try:
@@ -292,6 +313,8 @@ class App:
 
     def _quit(self):
         self._quitting = True
+        if self._inventur:
+            self._inventur.stop()
         self._remember_geometry()
         if self._icon:
             self._icon.stop()
@@ -316,9 +339,17 @@ class App:
             import pystray
             from PIL import Image
             img = Image.open(resource("icon.png"))
+            inv = self._inventur
+            inv_menu = pystray.Menu(
+                pystray.MenuItem("Inventur starten (F9)", lambda: inv.start()),
+                pystray.MenuItem("Nur aktuelle Ansicht lesen (Umschalt+F9)", lambda: inv.start(only_current=True)),
+                pystray.MenuItem("Letzten Bericht öffnen", lambda: inv.open_report()),
+                pystray.MenuItem("Klickpunkte einrichten (nur bei anderer Auflösung)", lambda: inv.calibrate()),
+            ) if inv else None
             items = [
                 pystray.MenuItem("Öffnen", lambda: self._show(), default=True),
                 pystray.MenuItem("Neu laden", lambda: self._reload_main()),
+                *([pystray.MenuItem("Inventur", inv_menu)] if inv_menu else []),
                 pystray.MenuItem("Einstellungen", lambda: self._open_settings()),
                 pystray.MenuItem("Update herunterladen", lambda: webbrowser.open(RELEASE_PAGE.format(repo=self._cfg["repo"])),
                                  visible=lambda item: bool(self._update)),
@@ -357,6 +388,9 @@ def selftest(path: str):
         for name in ("shim.js", "settings.html", "icon.png", "icon.ico"):
             if not os.path.exists(resource(name)):
                 raise FileNotFoundError(name)
+        from .inventur import _ensure_path
+        _ensure_path()
+        import wfinventur.app, wfinventur.ocr, wfinventur.winapi  # noqa: F401,E401
         lines.append(f"ok {__version__} webview {getattr(webview, '__version__', '?')}")
     except Exception:
         lines.append("FEHLER " + traceback.format_exc())
@@ -369,6 +403,12 @@ def main():
         return selftest(sys.argv[sys.argv.index("--selftest") + 1])
     if already_running():
         return
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)  # wie die Inventur: echte Pixel für Bildschirmaufnahmen
+        except Exception:
+            pass
     try:
         App(minimized="--minimized" in sys.argv).run()
     except Exception:

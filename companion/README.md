@@ -21,11 +21,20 @@ Das Fenster öffnet sich auf dem zweiten Bildschirm und merkt sich Position und 
 - Gibt es eine neue Version, meldet sich das Programm und im Menü erscheint **Update herunterladen**.
 - Einstellungen und Protokoll liegen in `%APPDATA%\WarframeHelper\` (nicht im Repo).
 
+## Inventur per F9
+
+Die Inventur aus dem eigenständigen Inventur-Programm steckt jetzt hier drin: im Orbiter **F9** drücken,
+**Esc** bricht ab. Im Menü des Symbols unter **Inventur** gibt es außerdem „Nur aktuelle Ansicht lesen“,
+„Letzten Bericht öffnen“ und „Klickpunkte einrichten“. Details zum Ablauf: [inventur/README.md](../inventur/README.md).
+
+Das alte `WarframeInventur.exe` bitte beenden (Rechtsklick auf sein Symbol → Beenden) und unter
+Einstellungen → Apps → Autostart ausschalten, sonst reagieren zwei Programme auf F9. Das PC-Programm erkennt das und meldet sich.
+
 ## Was das Programm tut und was nicht
 
 - Liest nur aus dem Netz: dein öffentliches Profil (api.warframe.com), Preise (warframe.market), Speichern auf GitHub (Branch `data`).
-- Fasst das Spiel nicht an: kein Lesen des Spielspeichers, keine Tasten oder Klicks im Spiel.
-- Spätere Versionen: Inventur per F9, Relikt-Overlays, Missionshelfer aus der EE.log, Benachrichtigungen.
+- Fasst das Spiel nicht an: kein Lesen des Spielspeichers. Tasten und Klicks im Spiel gibt es nur bei der Inventur (Menüs öffnen und scrollen), und nur wenn du F9 drückst.
+- Spätere Versionen: Relikt-Overlays, Missionshelfer aus der EE.log, Benachrichtigungen, Build-Assistent.
 
 ## Für Entwickler
 

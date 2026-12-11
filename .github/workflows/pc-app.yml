@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - "companion/**"
+      - "inventur/wfinventur/**"
+      - "inventur/requirements.txt"
       - ".github/workflows/pc-app.yml"
   workflow_dispatch:
 permissions:
@@ -18,7 +20,7 @@ jobs:
       - name: Abhängigkeiten
         run: |
           python -m pip install --upgrade pip
-          pip install -r companion/requirements.txt pyinstaller pytest
+          pip install -r companion/requirements.txt -r inventur/requirements.txt pyinstaller pytest
       - name: Tests (Brücke, Einstellungen)
         run: python -m pytest -q companion/tests
       - name: WarframeHelperPC.exe bauen
@@ -29,7 +31,9 @@ jobs:
           --add-data "wfhpc/shim.js;wfhpc" --add-data "wfhpc/settings.html;wfhpc"
           --add-data "wfhpc/icon.png;wfhpc" --add-data "wfhpc/icon.ico;wfhpc"
           --collect-all webview --hidden-import pystray._win32 --hidden-import clr
-          --paths . WarframeHelperPC.pyw
+          --collect-submodules winrt --collect-binaries winrt
+          --hidden-import wfinventur.app --hidden-import wfinventur.ocr --hidden-import wfinventur.winapi
+          --paths . --paths ../inventur WarframeHelperPC.pyw
       - name: Start-Test der exe
         working-directory: companion
         shell: pwsh
