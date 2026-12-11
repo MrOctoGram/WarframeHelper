@@ -8,7 +8,7 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Itemliste, Farm-Hinweise, Relikte:** [`data/items.json`](data/items.json), [`data/farm.json`](data/farm.json) [`data/relics.json`](data/relics.json) und [`data/mods.json`](data/mods.json), gebaut aus dem npm-Paket [@wfcd/items](https://github.com/WFCD/warframe-items) per `scripts/build_items.py`. Eine GitHub Action aktualisiert sie jeden Montag, damit neuer Content automatisch auftaucht.
 - **Deutsche Begriffe:** [`data/glossary-de.json`](data/glossary-de.json) mit den offiziellen deutschen Namen aus den Spieldaten (`@wfcd/items` i18n und `warframe-worldstate-data`), ebenfalls wöchentlich neu gebaut.
 - **Wiki-Texte auf Deutsch:** [`data/wiki-de.json`](data/wiki-de.json) enthält die Beschaffungs-Abschnitte aus dem Wiki, einmalig übersetzt. Jeder Eintrag hat eine Prüfsumme des englischen Texts; ändert sich das Wiki, zeigt die App einen Hinweis (am PC optional eine maschinelle Notfall-Übersetzung mit den offiziellen Begriffen).
-- **Eigener Bestand:** Relikte (`owned-relics.json`), Bauteile und Mods (beide in `owned-parts.json`, Mods unter `mods`/`modsMax`) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
+- **Eigener Bestand:** Relikte (`owned-relics.json`), Bauteile und Mods (beide in `owned-parts.json`, Mods unter `mods` als {Mod-ID: {Rang: Anzahl}}) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
 
 ## Bereiche der App
 
