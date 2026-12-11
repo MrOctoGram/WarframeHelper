@@ -2,6 +2,14 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-pc-app-011",
+      "date": "2026-12-11",
+      "title": "PC-Programm 0.1.1",
+      "items": [
+        "Behoben: Das PC-Programm startete nicht (Fehler beim Erkennen der Bildschirme)."
+      ]
+    },
+    {
       "id": "2026-12-11-pc-app",
       "date": "2026-12-11",
       "title": "WarframeHelper als PC-Programm",

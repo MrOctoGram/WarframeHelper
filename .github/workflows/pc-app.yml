@@ -43,6 +43,18 @@ jobs:
           Get-Content $out
           if (-not (Select-String -Path $out -Pattern "^ok " -Quiet)) { throw "Selbsttest fehlgeschlagen" }
           Get-Item dist/WarframeHelperPC.exe | Select-Object Name, Length
+      - name: Fenster-Test der exe (öffnet die Web-App, prüft die Brücke, beendet sich)
+        working-directory: companion
+        shell: pwsh
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP "appdata"
+          New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+          $out = Join-Path $env:RUNNER_TEMP "smoke.txt"
+          Start-Process -FilePath dist/WarframeHelperPC.exe -ArgumentList "--smoketest", $out -Wait
+          if (Test-Path $out) { Get-Content $out } else { "keine Ausgabe" }
+          $log = Join-Path $env:APPDATA "WarframeHelper/pc-app.log"
+          if (Test-Path $log) { Get-Content $log }
+          if (-not (Select-String -Path $out -Pattern "^ok bridge=pc-" -Quiet)) { throw "Fenster-Test fehlgeschlagen" }
       - uses: actions/upload-artifact@v4
         with:
           name: WarframeHelperPC
