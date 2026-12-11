@@ -21,6 +21,9 @@ DEFAULTS = {
     "window": None,        # {"x","y","width","height","maximized"}
     "autostart": False,
     "closeToTray": True,
+    "overlays": True,      # Einblendungen über dem Spiel
+    "overlayBar": True,    # Missionsleiste oben
+    "autoTrack": True,     # Relikt-Belohnungen aus EE.log automatisch in den Bestand übernehmen
 }
 
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{24}$")

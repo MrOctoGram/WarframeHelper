@@ -30,6 +30,23 @@ Die Inventur aus dem eigenständigen Inventur-Programm steckt jetzt hier drin: i
 Das alte `WarframeInventur.exe` bitte beenden (Rechtsklick auf sein Symbol → Beenden) und unter
 Einstellungen → Apps → Autostart ausschalten, sonst reagieren zwei Programme auf F9. Das PC-Programm erkennt das und meldet sich.
 
+## Einblendungen im Spiel (ab 0.2)
+
+Warframe muss dafür auf **Randloses Vollbild** oder **Fenster** stehen (Optionen → Anzeige).
+
+- **Relikt-Belohnung:** Sobald die vier Belohnungen erscheinen, liest das Programm die Namen vom Bildschirm
+  und zeigt unter jeder Karte: fehlt dir / hast du, Platin, Dukaten. Die beste Wahl ist golden umrandet.
+  Klappt das Lesen nicht, drück **F10**. Die letzten Aufnahmen liegen nur auf deinem PC unter
+  `%APPDATA%\WarframeHelper\belohnungen`.
+- **Relikt-Auswahl:** Beim Auswählen eines Relikts im Riss erscheinen rechts deine besten Relikte dieser Stufe.
+- **Missionsleiste:** Oben Mission, Gegner, Zeit, Welle und die nächste Rotation.
+- **Automatisch eintragen:** Das Programm liest `%LOCALAPPDATA%\Warframe\EE.log` mit. Geöffnete Relikte werden
+  abgezogen, deine Belohnung wird als Teil eingetragen. Normale Missionsbeute, Mods, Ressourcen, Schmiede und
+  Handel stehen nicht im Log, dafür bleibt die Inventur (F9).
+- **Sitzungsbilanz:** Nach jeder Riss-Mission im Orbiter: geöffnete Relikte, Belohnungen, Platin und Dukaten.
+  Die Bilanz seit Programmstart gibt es im Symbol-Menü.
+- Ein- und ausschalten: Rechtsklick auf das Symbol → „Einblendungen im Spiel“.
+
 ## Was das Programm tut und was nicht
 
 - Liest nur aus dem Netz: dein öffentliches Profil (api.warframe.com), Preise (warframe.market), Speichern auf GitHub (Branch `data`).
