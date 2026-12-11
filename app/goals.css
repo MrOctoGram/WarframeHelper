@@ -1,0 +1,40 @@
+/* Lockere Ziele (app/goals.js) */
+.gcard { background: var(--panel); border: 1px solid rgba(95, 211, 208, .35); border-radius: 4px 16px 4px 16px; padding: 12px; margin: 0 0 12px; display: grid; gap: 10px; }
+.gcard h2 { margin: 0; font-size: 17px; font-family: var(--display); letter-spacing: .02em; }
+.gcard-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gcard-h .mini { text-decoration: none; }
+a.gcard.gempty { display: block; position: relative; color: var(--text); text-decoration: none; padding-right: 32px; }
+a.gcard.gempty:hover { border-color: var(--teal); }
+a.gcard.gempty .dsgo { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--teal); font-size: 22px; }
+.goal { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; }
+.goals > .goal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; margin: 8px 0; }
+.goal + .goal { border-top: 1px solid var(--line); padding-top: 10px; }
+.goals > .goal + .goal { border-top: 1px solid var(--line); }
+.gimg img { width: 44px; height: 44px; object-fit: contain; }
+.gsym { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--teal-dim); color: var(--teal); font-family: var(--display); font-weight: 700; }
+.gtop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.gtop a { color: var(--text); }
+.gpct { color: var(--teal); font-size: 13px; white-space: nowrap; }
+.gbar { margin: 5px 0 4px; }
+.gbar > i { background: linear-gradient(90deg, var(--teal), var(--gold)); }
+.gtrack { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.gt { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.gt.ok { border-color: var(--ok); color: var(--ok); }
+.gt.now { border-color: var(--teal); color: var(--teal); }
+.gnext { font-size: 14px; margin-top: 4px; display: grid; gap: 3px; }
+.gtools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.goal.done .gpct { color: var(--ok); }
+.goal.done .gbar > i { background: var(--ok); }
+.goal.paused { opacity: .6; }
+.gyay { background: var(--ok-dim); border: 1px solid var(--ok); border-radius: 10px; padding: 6px 10px; font-size: 14px; }
+.gmood { border-top: 1px dashed var(--line); padding-top: 8px; }
+.gmood .chips { flex-wrap: wrap; margin-top: 4px; }
+.gmood-res { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--teal-dim); font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--teal); cursor: pointer; font: inherit; text-decoration: underline; }
+.gform { display: flex; gap: 8px; margin: 8px 0; }
+.gform input, .gform select { flex: 1; min-width: 0; }
+.gideas .pill { cursor: pointer; font: inherit; font-size: 13px; }
+.gbtn { margin-top: 8px; }
+.mini.gon { border-color: var(--gold); color: var(--gold); }
+.gform input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--text); font: inherit; font-size: 16px; }
+.gform .btn { flex: none; }

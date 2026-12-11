@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as _dt
 from collections import defaultdict
 
+from .parse import collected_count
 from .pips import rank_from_pips
 
 # Welche Station welchen Teil des Bestands vollständig abdeckt. Nur diese Teile werden ersetzt.
@@ -22,25 +23,75 @@ def now_iso():
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+def _mode_count(counts):
+    """Häufigste gelesene Anzahl (bei Gleichstand die größere); nichts gelesen = 1 (Karte ohne Plakette)."""
+    vals = [c for c in counts if c is not None]
+    if not vals:
+        return None
+    best = max(set(vals), key=lambda v: (vals.count(v), v))
+    return best
+
+
 def evaluate(stations, lex):
-    """stations: [{id, kind, done, pages:[...]}] -> (inventory, entries, unmatched)."""
-    from .runner import cards_from_pages
+    """stations: [{id, kind, done, pages:[...]}] -> (inventory, entries, unmatched).
+
+    Jede Kachel steht in der Liste genau einmal, taucht aber auf mehreren gescrollten Seiten auf.
+    Darum wird nicht aufsummiert, sondern je Kachel (Name, bei Relikten + Verfeinerung, bei Mods + Rang)
+    einmal gezählt; als Anzahl gilt der am häufigsten gelesene Wert."""
+    from .runner import page_cards
     entries, unmatched = [], []
     for st in stations:
-        for c in cards_from_pages(st.get("pages") or [], st):
-            hits = lex.match_or_split(c["t"])
-            if not hits:
-                unmatched.append({"station": st["id"], "text": c["t"], "count": c.get("count"), "rank": c.get("rank"), "refine": c.get("refine")})
-                continue
-            for h in hits:
-                rank = c.get("rank")
-                if rank is None and h["cat"] == "mod" and c.get("pips"):
-                    rank = rank_from_pips(c["pips"], lex.mod_max.get(h["key"]))
-                entries.append({
-                    "station": st["id"], "kind": st["kind"], "text": c["t"], "cat": h["cat"], "key": h["key"], "de": h["de"], "en": h["en"],
-                    "score": h["score"], "count": c.get("count") if len(hits) == 1 else None, "rank": rank, "refine": c.get("refine"),
-                    "pips": c.get("pips"),
-                })
+        pages = st.get("pages") or []
+        limit = None
+        if st.get("kind") == "relics" and pages:
+            first = pages[0] if isinstance(pages[0], dict) else {"words": pages[0]}
+            limit = collected_count(first.get("words") or [])
+        tiles, order, seen_unmatched = {}, [], set()
+        for page in page_cards(pages, st):
+            for c in page:
+                hits = lex.match_or_split(c["t"])
+                if not hits:
+                    k = c["t"].strip().lower()
+                    if k not in seen_unmatched:
+                        seen_unmatched.add(k)
+                        unmatched.append({"station": st["id"], "text": c["t"], "count": c.get("count"), "rank": c.get("rank"), "refine": c.get("refine")})
+                    continue
+                for h in hits:
+                    rank = c.get("rank")
+                    if rank is None and h["cat"] == "mod" and c.get("pips"):
+                        rank = rank_from_pips(c["pips"], lex.mod_max.get(h["key"]))
+                    if h["cat"] == "relic":
+                        ident = (h["key"], c.get("refine") or "Intakt")
+                    elif h["cat"] in ("mod", "arcane"):
+                        ident = (h["key"], rank)
+                    else:
+                        ident = (h["key"],)
+                    t = tiles.get(ident)
+                    if t is None:
+                        t = tiles[ident] = {"station": st["id"], "kind": st["kind"], "text": c["t"], "cat": h["cat"], "key": h["key"],
+                                            "de": h["de"], "en": h["en"], "score": h["score"], "counts": [], "rank": rank,
+                                            "refine": c.get("refine"), "pips": c.get("pips"), "seen": 0}
+                        order.append(ident)
+                    t["seen"] += 1
+                    t["score"] = max(t["score"], h["score"])
+                    if len(hits) == 1:
+                        t["counts"].append(c.get("count"))
+        # Mods/Arkana: Beobachtungen ohne erkannten Rang dem häufigsten erkannten Rang desselben Namens zuschlagen
+        for ident in list(order):
+            if len(ident) == 2 and ident[1] is None and tiles[ident]["cat"] in ("mod", "arcane"):
+                ranked = [i for i in order if i[0] == ident[0] and i[1] is not None and i in tiles]
+                if ranked:
+                    tgt = max(ranked, key=lambda i: tiles[i]["seen"])
+                    tiles[tgt]["counts"] += tiles[ident]["counts"]
+                    tiles[tgt]["seen"] += tiles[ident]["seen"]
+                    del tiles[ident]
+        idents = [i for i in order if i in tiles]
+        if limit:  # Relikte: die Liste zeigt danach alle nicht besessenen (ausgegraut)
+            idents = idents[:limit]
+        for ident in idents:
+            t = tiles[ident]
+            t["count"] = _mode_count(t.pop("counts"))
+            entries.append(t)
     inv = {
         "relics": defaultdict(int), "relicsRefined": defaultdict(lambda: defaultdict(int)), "relics_fallback": defaultdict(int),
         "have": defaultdict(int), "bp": defaultdict(int), "res": defaultdict(int),

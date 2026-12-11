@@ -193,6 +193,7 @@ class App:
         self._geom = None
         self._update = None
         self._inventur = None
+        self._game = None
         with open(resource("shim.js"), encoding="utf-8") as fh:
             self._shim = fh.read().replace("__VERSION__", __version__)
 
@@ -240,6 +241,7 @@ class App:
                 f"Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0 WarframeHelperPC/{__version__}")
 
     def _after_start(self):
+        self._start_game()
         self._start_inventur()
         threading.Thread(target=self._tray, daemon=True).start()
         if not self._cfg["playerId"]:
@@ -253,12 +255,43 @@ class App:
             from .inventur import Inventur
             self._inventur = Inventur(self._notify, log)
             self._inventur.sync_token(self._cfg["githubToken"], self._cfg["repo"])
-            hint = self._inventur.start_hook()
+            hint = self._inventur.start_hook(extra=self._on_key)
             if hint:
                 threading.Timer(4, lambda: self._notify(hint)).start()
         except Exception:
             self._inventur = None
             log("Inventur nicht verfügbar: " + traceback.format_exc())
+
+    def _start_game(self):
+        """EE.log mitlesen + Overlays (nur Windows)."""
+        if os.name != "nt" or self._smoke:
+            return
+        try:
+            from .inventur import _ensure_path
+            _ensure_path()
+            from .game import Game
+            self._game = Game(self, log)
+            self._game.start()
+        except Exception:
+            self._game = None
+            log("Overlays nicht verfügbar: " + traceback.format_exc())
+
+    def _on_key(self, vk, shift):
+        if vk == 0x79 and self._game:  # F10: Relikt-Belohnungen jetzt lesen
+            threading.Thread(target=self._game.relic_rewards, kwargs={"manual": True}, daemon=True).start()
+
+    def _toggle_overlays(self):
+        self._cfg["overlays"] = not self._cfg.get("overlays", True)
+        self._save()
+        if self._game:
+            self._game.set_enabled(self._cfg["overlays"])
+
+    def _toggle_bar(self):
+        self._toggle_cfg("overlayBar")
+
+    def _toggle_cfg(self, key):
+        self._cfg[key] = not self._cfg.get(key, True)
+        self._save()
 
     def _on_loaded(self):
         try:
@@ -337,6 +370,8 @@ class App:
         self._quitting = True
         if self._inventur:
             self._inventur.stop()
+        if self._game:
+            self._game.stop()
         self._remember_geometry()
         if self._icon:
             self._icon.stop()
@@ -372,6 +407,19 @@ class App:
                 pystray.MenuItem("Öffnen", lambda: self._show(), default=True),
                 pystray.MenuItem("Neu laden", lambda: self._reload_main()),
                 *([pystray.MenuItem("Inventur", inv_menu)] if inv_menu else []),
+                pystray.MenuItem("Einblendungen im Spiel", pystray.Menu(
+                    pystray.MenuItem("Einblendungen an", lambda: self._toggle_overlays(),
+                                     checked=lambda item: self._cfg.get("overlays", True)),
+                    pystray.MenuItem("Missionsleiste oben", lambda: self._toggle_bar(),
+                                     checked=lambda item: self._cfg.get("overlayBar", True)),
+                    pystray.MenuItem("Relikte/Belohnungen automatisch eintragen", lambda: self._toggle_cfg("autoTrack"),
+                                     checked=lambda item: self._cfg.get("autoTrack", True)),
+                    pystray.MenuItem("Sitzungsbilanz zeigen", lambda: self._game and self._game.show_summary()),
+                    pystray.MenuItem("Relikt-Belohnungen jetzt lesen (F10)",
+                                     lambda: self._on_key(0x79, False)),
+                    pystray.MenuItem("Gespeicherte Belohnungs-Bilder öffnen",
+                                     lambda: os.startfile(os.path.join(config.HOME, "belohnungen")) if os.path.isdir(os.path.join(config.HOME, "belohnungen")) else None),
+                )),
                 pystray.MenuItem("Einstellungen", lambda: self._open_settings()),
                 pystray.MenuItem("Update herunterladen", lambda: webbrowser.open(RELEASE_PAGE.format(repo=self._cfg["repo"])),
                                  visible=lambda item: bool(self._update)),
@@ -413,6 +461,11 @@ def selftest(path: str):
         from .inventur import _ensure_path
         _ensure_path()
         import wfinventur.app, wfinventur.ocr, wfinventur.winapi  # noqa: F401,E401
+        import tkinter, mss  # noqa: F401,E401  (Overlays, Bildschirmaufnahme)
+        from . import game, eelog, overlay  # noqa: F401
+        r = tkinter.Tk()  # Overlay-Fenster muss sich anlegen lassen
+        r.attributes("-transparentcolor", overlay.KEY)
+        r.destroy()
         lines.append(f"ok {__version__} webview {getattr(webview, '__version__', '?')}")
     except Exception:
         lines.append("FEHLER " + traceback.format_exc())
