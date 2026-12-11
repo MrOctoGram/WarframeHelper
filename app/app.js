@@ -701,6 +701,26 @@
       if (el) el.textContent = state.partsSync;
       return;
     }
+    // Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss
+    if (mode === "chain") {
+      const rows = chainRows(statusMap, (i) => inGroup(i) && matches(i));
+      const heads = ["Sofort öffnen: Relikt da, Riss offen", "Relikt da, auf passenden Riss warten", "Relikt farmen", "Nur im Vault"];
+      const n = [0, 1, 2, 3].map((k) => rows.filter((r) => r.rank === k).length);
+      $("#parts-summary").innerHTML = `<div class="pickbox">${rows.length ? `<b>${rows.length} fehlende Teile</b> aus Relikten: ${n[0] ? `${n[0]} sofort öffnen, ` : ""}${n[1] ? `${n[1]} Relikt schon da, ` : ""}${n[2]} farmbar, ${n[3]} nur im Vault.` : "Keine fehlenden Relikt-Teile."}
+        <div class="m">Je Teil: aus welchem Relikt (Seltenheit, Chance), wo du das Relikt bekommst (Mission und Rotation) und ob gerade ein passender Void-Riss offen ist. ${state.world ? "" : "Risse werden noch geladen."}</div></div>`;
+      let last = -1;
+      const shown = rows.slice(0, state.partsShown || 40);
+      box.innerHTML = shown.map((r) => {
+        const h = r.rank !== last ? `<h3 class="ch-head">${heads[r.rank]} <span class="muted">(${n[r.rank]})</span></h3>` : "";
+        last = r.rank;
+        return `${h}<div class="item chainrow">${imgHtml(r.i)}<div><a class="n" href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>
+          <div class="m">+${fmt(r.st.open)} Mastery${(r.p.count || 1) > 1 ? ` · ${r.p.count}× nötig, ${partCount(r.i.id, r.p)} da` : ""}</div></div>
+          <div class="chainbox">${chainHtml(r.i, r.p, { relics: 1, missions: 1 })}</div></div>`;
+      }).join("") + (rows.length > shown.length ? `<button class="more" id="parts-more">${rows.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Treffer.</div>`;
+      const el = $("#parts-sync");
+      if (el) el.textContent = state.partsSync;
+      return;
+    }
     // Ressourcen: Bestand für alles, was dir fehlt
     if (mode === "res") {
       const need = {};
@@ -887,7 +907,7 @@
         <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
         <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
         <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
-        <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).length)} Sorten</b></a>
+        <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).filter((id) => modCount(id) > 0).length)} Sorten</b></a>
         ${(() => { const ss = state.farm && state.relics ? sellSummary() : null; return ss?.plat ? `<a href="#/sell"><span>Verkaufen</span><b>≈ ${fmt(ss.plat)} Pl.</b></a>` : ""; })()}
         ${(() => { const x = intrinsicsInfo(); return x ? `<a href="#/fokus"><span>Intrinsics</span><b>${x.ranks} / ${x.max}</b></a>` : ""; })()}
         <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
@@ -999,9 +1019,73 @@
   }
   const RARITY_DE = { Common: "gewöhnlich", Uncommon: "ungewöhnlich", Rare: "selten" };
 
-  function relicChips(list) {
+  // ---------- Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss ----------
+  // Aktive Void-Risse je Stufe (normal zuerst, Überleben/Verteidigung bevorzugt)
+  function fissuresFor(era) {
+    const now = Date.now();
+    return (state.world?.fissures || []).filter((f) => new Date(f.expiry) > now && (f.tier === era || f.tier === "Omnia"))
+      .sort((a, b) => (a.isHard - b.isHard) || (PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)));
+  }
+  function varziaRelics() {
+    const vt = state.world?.vaultTrader;
+    if (!vt?.inventory?.length || new Date(vt.expiry) <= Date.now()) return new Set();
+    const byU = {};
+    for (const [n, r] of Object.entries(state.relics || {})) if (r.u) byU[r.u] = n;
+    return new Set(vt.inventory.map((x) => byU[(x.uniqueName || "").split("/").pop()]).filter(Boolean));
+  }
+  // Relikte für ein Teil, beste zuerst: im Bestand, dann farmbar (nach Chance), dann Vault
+  function chainFor(i, p) {
+    const list = partRelics()[partKey(i.id, p.part)] || [];
     const counts = state.owned.counts;
-    return `<div class="rchips">${list.map((x) => `<a class="rchip${x.v ? " vault" : ""}${counts[x.relic] ? " has" : ""}" href="${relicHref(x.relic)}">${escapeHtml(x.relic)}<small>${x.v ? "Vault" : RARITY_DE[x.r] || ""}${counts[x.relic] ? ` · ${counts[x.relic]}× da` : ""}</small></a>`).join("")}</div>`;
+    const varzia = varziaRelics();
+    return list.map((x) => ({ ...x, own: counts[x.relic] || 0, varzia: varzia.has(x.relic), best: state.relics?.[x.relic]?.best || [] }))
+      .sort((a, b) => (!!b.own - !!a.own) || (a.v - b.v) || (b.varzia - a.varzia) || (b.c || 0) - (a.c || 0));
+  }
+  function fisLine(f) {
+    return `${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}${f.isHard ? " (Stahlpfad)" : ""}, bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function chainStepHtml(x, missions) {
+    const era = x.relic.split(" ")[0];
+    const fis = fissuresFor(era);
+    const pct = x.c != null ? ` · ${String(x.c).replace(".", ",")} %` : "";
+    const badge = x.own ? `<span class="tag ready">${x.own}× im Bestand</span>` : x.varzia ? `<span class="tag ready">gerade bei Varzia</span>` : x.v ? `<span class="tag lock">Vault</span>` : "";
+    const head = `<div class="ch-relic"><span class="ch-ico ${escapeHtml(era.toLowerCase())}">◆</span><a href="${relicHref(x.relic)}"><b>${escapeHtml(x.relic)}</b></a> <span class="muted">${RARITY_DE[x.r] || ""}${pct}</span> ${badge}</div>`;
+    const open = fis.length ? `<div class="ch-step fis"><span class="ch-k">Öffnen</span><span><b>Riss offen:</b> ${fisLine(fis[0])}${fis.length > 1 ? ` <span class="muted">+${fis.length - 1} weitere</span>` : ""}</span></div>`
+      : `<div class="ch-step"><span class="ch-k">Öffnen</span><span class="muted">in einem ${escapeHtml(era)}-Riss (gerade keiner offen, Risse wechseln laufend)</span></div>`;
+    let get = "";
+    if (x.own) get = "";
+    else if (x.v) get = `<div class="ch-step"><span class="ch-k">Holen</span><span class="muted">${x.varzia ? "Jetzt bei Varzia (Maroos Basar, Mars) für Aya." : "Im Vault: droppt nirgends. Nur per Handel oder wenn Varzia es anbietet."}</span></div>`;
+    else get = x.best.slice(0, missions).map((o, k) => `<div class="ch-step${k ? " alt" : ""}"><span class="ch-k">${k ? "oder" : "Farmen"}</span><span>${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip && !k ? `<small class="tip">Tipp: ${linkify(o.tip)}</small>` : ""}</span></div>`).join("");
+    return `<div class="chain${x.own ? " own" : x.v && !x.varzia ? " vault" : ""}">${head}${get}${x.v && !x.own && !x.varzia ? "" : open}</div>`;
+  }
+  // relics: wie viele Relikte zeigen, missions: Orte je Relikt
+  function chainHtml(i, p, { relics = 3, missions = 2 } = {}) {
+    const all = chainFor(i, p);
+    if (!all.length) return "";
+    const live = all.filter((x) => x.own || !x.v || x.varzia);
+    const vault = all.filter((x) => !(x.own || !x.v || x.varzia));
+    const shown = live.slice(0, relics);
+    const more = live.length - shown.length;
+    return `<div class="chains">${shown.map((x) => chainStepHtml(x, missions)).join("")}
+      ${more > 0 ? `<div class="m">${more} weitere Relikt${more > 1 ? "e" : ""}: ${live.slice(relics).map((x) => `<a href="${relicHref(x.relic)}">${escapeHtml(x.relic)}</a>`).join(", ")}</div>` : ""}
+      ${vault.length ? `<div class="m ch-vault">${live.length ? "Außerdem im Vault" : "Nur im Vault (Handel oder Varzia)"}: ${vault.map((x) => `<a href="${relicHref(x.relic)}">${escapeHtml(x.relic)}</a>`).join(", ")}</div>` : ""}</div>`;
+  }
+  // Überblick: alle fehlenden Relikt-Teile mit ihrer Kette, sortiert nach "geht sofort"
+  function chainRows(statusMap, keep) {
+    const rows = [];
+    for (const i of state.items) {
+      const st = statusMap[i.id];
+      if (st.status !== "missing" || !keep(i)) continue;
+      for (const p of partsOf(i)) {
+        if (partCount(i.id, p) >= (p.count || 1)) continue;
+        const ch = chainFor(i, p);
+        if (!ch.length) continue;
+        const top = ch[0];
+        const rank = top.own ? (fissuresFor(top.relic.split(" ")[0]).length ? 0 : 1) : !top.v ? 2 : top.varzia ? 2 : 3;
+        rows.push({ i, p, st, ch, top, rank });
+      }
+    }
+    return rows.sort((a, b) => a.rank - b.rank || b.st.open - a.st.open || a.i.name.localeCompare(b.i.name, "de"));
   }
 
   function stepperHtml(key, c, kind = "p") {
@@ -1045,11 +1129,12 @@
       const need = done ? 0 : p.count || 1;
       const ok = need && c >= need;
       const rel = pr2[partKey(id, p.part)] || [];
-      const opts = ok || done ? "" : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
+      const chain = !ok && !done && rel.length ? chainHtml(i, p, { relics: 2, missions: 1 }) : "";
+      const opts = ok || done ? "" : chain ? chain : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
         : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}${k ? "" : elemHtml(o.text, true)}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
           <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
-          ${opts}${rel.length && !ok && !done ? relicChips(rel.slice(0, 6)) : ""}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
+          ${opts}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
@@ -1084,9 +1169,9 @@
     return `<header class="phead">${imgHtml(i, "big")}<div><div class="m"><a href="${itemHref(id)}">${escapeHtml(i.name)}</a></div><h1>${escapeHtml(partDe(p))}</h1>
         <div class="tags"><span class="tag">${escapeHtml(i.group)}</span>${d ? `<span class="tag prime">${d} Dukaten</span>` : ""}</div></div></header>
       <div class="pstat${need && c < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
-      ${p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
+      ${rel.length ? `<h2>Farm-Kette</h2><div class="m sub">Teil → Relikt → Mission und Rotation → im passenden Void-Riss öffnen.</div>${chainHtml(i, p, { relics: 6, missions: 3 })}`
+        : p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
         : `<h2>So bekommst du es</h2><ul class="opts">${(p.options || []).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`}
-      ${rel.length ? `<h2>In diesen Relikten</h2>${relicChips(rel)}` : ""}
       <h2>Andere Teile von ${escapeHtml(i.name)}</h2><div class="linkrow">${partsOf(i).filter((x) => x !== p).map((x) => `<a class="pill${partCount(id, x) >= (x.count || 1) ? " done" : ""}" href="${partHref(id, x.part)}">${escapeHtml(partDe(x))}<small>${partCount(id, x)}× da</small></a>`).join("")}</div>`;
   }
 
@@ -1105,11 +1190,14 @@
         ${count ? `<button class="mini got" data-got="${escapeHtml(name)}" data-rw="${escapeHtml(rw.n)}">Bekommen</button>` : ""}</div>`;
     }).join("");
     const where = r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
-      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
+    const era = name.split(" ")[0];
+    const fis = fissuresFor(era);
+    const fisHtml = `<h2>Öffnen</h2>${fis.length ? `<div class="linkrow small">${fis.slice(0, 4).map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${fisLine(f)}</span>`).join("")}</div>` : `<div class="m">Gerade kein ${escapeHtml(era)}-Riss offen. Risse wechseln laufend, schau später nochmal.</div>`}`;
     return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
         <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? `<span class="tag lock">Vault</span>` : `<span class="tag ok">droppt aktuell</span>`}</div></div></header>
       <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
-      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}`;
+      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
 
   function renderPage() {
@@ -1574,7 +1662,18 @@
   const MOD_KINDS = ["Warframe", "Primär", "Sekundär", "Nahkampf", "Haltung", "Begleiter", "Archwing", "Necramech", "Parazon", "K-Drive", "Railjack", "Sonstiges"];
   const MOD_RARITY = { Common: "Gewöhnlich", Uncommon: "Ungewöhnlich", Rare: "Selten", Legendary: "Legendär" };
   const RARITY_ORDER = { Legendary: 0, Rare: 1, Uncommon: 2, Common: 3 };
-  const POL_GLYPH = { Madurai: "V", Vazarin: "D", Naramon: "—", Zenurik: "=", Unairu: "Ψ", Penjaga: "Π", Umbra: "U", Universal: "◇", Aura: "A" };
+  // Polaritäts-Symbole wie im Spiel (Vektorgrafiken aus wiki.warframe.com), Farbe kommt per CSS (currentColor)
+  const POL_SVG = {
+    Madurai: [50, `<path d="m 10.59322,45.127118 0.635593,-29.449152 c 0,0 -2.3305077,-2.542373 -5.5084737,-4.025424 C 13.559322,8.2627119 19.915254,4.8728813 19.915254,4.8728813 l 0.211865,18.6440677 c 8.68644,-6.991526 16.313559,-13.9830507 16.313559,-13.9830507 5.932204,-1.2711865 9.322034,5.2966097 9.322034,5.2966097 0,0 -26.483051,7.415255 -35.169492,30.29661 z"/>`],
+    Vazarin: [50, `<path d="M 37.640856,5.1003873 C 36.765017,5.2841879 37.028695,6.7637876 35.901504,6.308675 26.719831,6.602264 17.523026,6.6025768 8.3526715,7.15241 7.5312902,7.0176536 6.7787941,7.9655835 7.6243876,8.5229078 11.40461,11.59298 15.425424,14.356797 18.925202,17.760941 c 7.318042,6.861254 13.4384,15.241864 16.215076,24.977241 0.705891,1.031852 1.741461,-0.291445 2.158368,-0.93601 C 41.62747,35.649636 43.195017,27.881506 42.40768,20.465226 41.853131,15.267761 40.540519,10.085642 38.225966,5.3904595 38.100324,5.1997821 37.878597,5.0560634 37.640856,5.1003873 Z m 0.525938,11.8751657 c 0.841342,4.226753 -0.293565,8.723053 -2.760444,12.237653 -3.277079,-3.736753 -6.494106,-7.526665 -9.656797,-11.35585 4.074873,-0.432813 8.315945,-0.644555 12.417241,-0.881803 z"/>`],
+    Naramon: [50, `<path d="m 10.242086,35.426443 c 0,0 -2.7932962,-7.44879 -6.8901312,-15.642458 l 20.6703922,-0.558659 15.828677,-0.18622 0.744879,-5.027933 3.165736,7.63501 3.351955,6.89013 -22.346368,0.186219 -12.849162,-0.186219 z"/>`],
+    Zenurik: [50, `<g transform="translate(2.9033123,12.232624)"><path d="M -0.29103557,0.1444304 C 1.5711614,5.451692 6.9715343,9.8278559 6.9715343,9.8278559 12.092577,3.8688249 30.621441,6.7552299 30.621441,6.7552299 c 0,0 -6.517691,-8.7523273 -30.91247657,-6.6107995 z"/><path d="m 11.440807,14.297129 c 1.955307,4.841713 7.91434,9.869646 7.91434,9.869646 8.752327,-6.517691 24.487895,-2.048417 24.487895,-2.048417 0,0 -9.217877,-10.800743 -32.402235,-7.821229 z"/></g>`],
+    Unairu: [50, `<path d="m 45.24285,24.981603 c -23.070858,-2.696593 -31.010828,0.299621 -31.010828,0.299621 -3.895079,1.947541 -1.94754,13.632779 -1.94754,13.632779 0.125247,4.420632 -3.3480364,1.041886 -3.5954584,0.299622 C 0.14981062,22.43482 12.883725,12.54731 12.883725,12.54731 18.276914,7.3039335 31.759881,7.0043121 31.759881,7.0043121 c 1.198486,2.3969718 -1.498107,4.9437549 -1.498107,4.9437549 -9.438078,4.044891 -5.393187,6.741484 -5.393187,6.741484 16.179561,3.295838 20.374263,6.292052 20.374263,6.292052 z"/>`],
+    Penjaga: [50, `<path d="m 30.528858,39.849889 c 0,0 -7.44879,2.793296 -15.642457,6.890131 L 14.327742,26.069628 14.141522,10.240951 9.1135894,9.4960727 l 7.6350086,-3.165736 6.89013,-3.351955 0.186219,22.3463673 -0.186219,12.849162 z"/><path d="m 30.167597,31.564245 0,-0.558659 0.18622,-10.893855 11.080074,-4.748603 0.27933,11.824953 z"/>`],
+    Umbra: [52, `<path d="M47.9,1.2c-5.2,1.9-9.3,6.9-9.3,6.9l0,0c2.1,2.2,3.4,5,3.4,8c0,5.9-4.9,10.9-11.5,12.5c0,0,0,0,0,0l0,0C27.6,26.1,27.9,18,27.9,18c0-1.5-0.7-3.1-1.9-3.1s-1.9,1.6-1.9,3.1c0,0,0.3,8.2-2.6,10.7C14.9,27,10,22.1,10,16.1c0-3,1.3-5.8,3.4-8c0,0-4.5-5.2-9.4-7C8.6,5.5,7.4,10,6.9,12s-1.7,5-1.3,8.2c0,0,0,0,0-0.1c0,0,0,0,0,0.1c0,7.2,5.7,13.4,13.7,15.6c0,0.7,0,1.5,0,2.4c0,2.1,0.9,3.7,2.2,4.7v3.3c0,2.5,2,4.6,4.4,4.6s4.4-2.1,4.4-4.6v-3.3c1.4-1,2.2-2.6,2.2-4.7c0-0.9,0-1.7,0-2.4c8-2.2,13.7-8.4,13.7-15.6c0.4-3.2-0.8-6.3-1.3-8.2S43.4,5.5,47.9,1.2z M28.4,45.2c0,1.6-1.1,3-2.4,3s-2.4-1.3-2.4-3v-5.9c0-1.6,1.1-3,2.4-3s2.4,1.3,2.4,3V45.2z"/>`],
+    Universal: [52, `<path d="M33.9,14.8c5.4,6.2,2.6,29.5-24.8,36C35.8,55,49.6,36.6,47.4,22.2C45.7,18.4,37.9,14.8,33.9,14.8z"/><path d="M18.2,37.3c-5.4-6.2-2.6-29.5,24.8-36C16.3-2.9,2.5,15.5,4.7,29.9C6.4,33.7,14.2,37.3,18.2,37.3z"/>`],
+  };
+  const polIcon = (p, cls = "polico") => POL_SVG[p] ? `<svg class="${cls}" viewBox="0 0 ${POL_SVG[p][0]} ${POL_SVG[p][0]}" aria-hidden="true">${POL_SVG[p][1]}</svg>` : "";
   const MOD_PAGE = 60;
   // Kern-Mods: Claudes Auswahl der Mods, die fast jeder Build braucht (passend zu Ember/Banshee/Nekros, Ignis Wraith, Amprex).
   const KERN_MODS = new Set(("Vitality,Redirection,Steel Fiber,Intensify,Continuity,Streamline,Stretch,Flow,Primed Flow,Primed Continuity," +
@@ -1585,26 +1684,51 @@
     "Deep Freeze,Pathogen Rounds,Convulsion,Galvanized Diffusion,Galvanized Crosshairs,Pressure Point,Primed Pressure Point,Organ Shatter," +
     "Blood Rush,Weeping Wounds,Condition Overload,Primed Reach,Fever Strike,Molten Impact,North Wind,Shocking Touch,Berserker Fury," +
     "Gladiator Might,Drifting Contact,Point Blank,Hell's Chamber,Blaze,Ravage,Galvanized Hell,Galvanized Savvy,Primed Animal Instinct").split(","));
-  Object.assign(state, { mods: null, modSearch: "", modKind: "Alle", modOwn: "all", modKern: false, modRarity: "", modExtra: "", modSort: "name", modShown: MOD_PAGE, modOpen: new Set() });
+  Object.assign(state, { mods: null, modSearch: "", modKind: "Alle", modOwn: "all", modKern: false, modRarity: "", modExtra: "", modSort: "name", modShown: MOD_PAGE, modSheet: null });
 
   function loadMods() {
     if (state.mods || state.modsLoading) return;
     state.modsLoading = true;
-    fetch("data/mods.json?v=19").then((r) => r.json()).then((d) => { state.mods = d.mods; render(); })
+    fetch("data/mods.json?v=19").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
       .catch(() => { state.modsLoading = false; const el = $("#mods-list"); if (el) el.innerHTML = `<div class="empty">Mod-Daten konnten nicht geladen werden.</div>`; });
   }
-  const modCount = (id) => state.parts.mods?.[id] || 0;
-  const modMaxed = (id) => !!state.parts.modsMax?.[id];
-  function setMod(id, count) {
-    const c = Math.max(0, Math.min(99, count | 0));
-    state.parts.mods ||= {};
-    if (c) state.parts.mods[id] = c; else { delete state.parts.mods[id]; if (state.parts.modsMax) delete state.parts.modsMax[id]; }
+  // Bestand je Mod: { Rang: Anzahl }, z. B. { "0": 2, "10": 1 } = zwei unaufgewertete und eine maximierte Kopie.
+  // Ältere Stände (nur Anzahl, modsMax) werden beim ersten Zugriff umgerechnet.
+  function copies(id) {
+    const all = (state.parts.mods ||= {});
+    let c = all[id];
+    if (typeof c === "number") {
+      c = all[id] = c > 0 ? { 0: c } : {};
+      const mx = state.parts.modsMax?.[id] && modById(id)?.max;
+      if (mx) { if (c[0] > 1) c[0]--; else delete c[0]; c[mx] = (c[mx] || 0) + 1; }
+      if (state.parts.modsMax) delete state.parts.modsMax[id];
+    }
+    return c || {};
+  }
+  let modIndex = null;
+  const modById = (id) => { if (!modIndex && state.mods) modIndex = Object.fromEntries(state.mods.map((m) => [m.id, m])); return modIndex?.[id]; };
+  const modCount = (id) => Object.values(copies(id)).reduce((a, b) => a + b, 0);
+  const modTop = (id) => Math.max(-1, ...Object.entries(copies(id)).filter(([, n]) => n > 0).map(([r]) => Number(r)));
+  const modMaxed = (id) => { const m = modById(id); return !!m && (copies(id)[m.max] || 0) > 0; };
+  function addCopy(id, rank, delta) {
+    const c = { ...copies(id) };
+    c[rank] = Math.max(0, Math.min(99, (c[rank] || 0) + delta));
+    if (!c[rank]) delete c[rank];
+    if (Object.keys(c).length) state.parts.mods[id] = c; else delete state.parts.mods[id];
     touchParts();
   }
-  function toggleModMax(id) {
-    state.parts.modsMax ||= {};
-    if (state.parts.modsMax[id]) delete state.parts.modsMax[id];
-    else { state.parts.modsMax[id] = 1; if (!modCount(id)) (state.parts.mods ||= {})[id] = 1; }
+  // Schnell-Knöpfe auf der Karte: + = neue Kopie auf Rang 0, − = niedrigste Kopie weg
+  function quickMod(id, delta) {
+    if (delta > 0) return addCopy(id, 0, 1);
+    const ranks = Object.keys(copies(id)).map(Number).sort((a, b) => a - b);
+    if (ranks.length) addCopy(id, ranks[0], -1);
+  }
+  function moveCopy(id, from, to) {
+    const c = { ...copies(id) };
+    if (!c[from]) return;
+    c[from]--; if (!c[from]) delete c[from];
+    c[to] = (c[to] || 0) + 1;
+    state.parts.mods[id] = c;
     touchParts();
   }
   function modMatches(m, q) {
@@ -1644,11 +1768,12 @@
     };
     list.sort(sorters[state.modSort] || byName);
     renderModSummary();
-    if (!list.length) { box.innerHTML = `<div class="empty">Keine Mods für diesen Filter.</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">Keine Mods für diesen Filter.</div>`; renderModSheet(); return; }
     const vis = list.slice(0, state.modShown);
     box.innerHTML = vis.map(modHtml).join("") + (list.length > vis.length ? `<button class="more" id="mods-more">${list.length - vis.length} weitere anzeigen</button>` : "");
     const el = $("#mods-sync");
     if (el) el.textContent = state.partsSync;
+    renderModSheet();
   }
   function renderModSummary() {
     const all = state.mods;
@@ -1664,35 +1789,81 @@
       </div>
       ${have.length ? (kernMissing.length ? `<div class="pickbox">Kern-Mods, die dir noch fehlen: ${firstMissing.map((m) => `<a href="#/mods?q=${encodeURIComponent(m.de)}">${escapeHtml(m.de)}</a>`).join(", ")}${kernMissing.length > firstMissing.length ? ` und ${kernMissing.length - firstMissing.length} weitere` : ""}
           <div class="m">Kern-Mods = Mods, die in fast jeden Build gehören (Claudes Auswahl). Filter „Kern-Mods“ zeigt alle.</div></div>` : "")
-        : `<div class="m sub">Das Warframe-Profil verrät leider nicht, welche Mods du hast. Trag deinen Bestand mit + ein (im Spiel: Arsenal → Mods). „Max“ markiert, dass du eine Kopie voll aufgewertet hast.</div>`}`;
+        : `<div class="m sub">Das Warframe-Profil verrät leider nicht, welche Mods du hast. Trag deinen Bestand mit + ein (im Spiel: Arsenal → Mods). Mehrere Kopien mit verschiedenen Rängen trägst du ein, wenn du die Karte antippst.</div>`}`;
+  }
+  const RANK_TXT = (r, m) => (r === m.max ? `Rang ${r} (max.)` : `Rang ${r}`);
+  function copiesText(m) {
+    const c = copies(m.id);
+    const ranks = Object.keys(c).map(Number).sort((a, b) => b - a);
+    if (!ranks.length) return "";
+    return ranks.map((r) => `${c[r]}× ${r === m.max ? "max." : `R${r}`}`).join(" · ");
+  }
+  function pipsHtml(m, top) {
+    if (!m.max) return "";
+    return `<div class="mpips" title="${top >= 0 ? `Beste Kopie: Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`}">${Array.from({ length: m.max }, (_, i) => `<i class="${i < top ? "on" : ""}"></i>`).join("")}</div>`;
+  }
+  // Karte im Stil des Spiels: Motiv, Kapazität + Polarität oben rechts, Name, Wirkung, Art, Rang-Punkte
+  function modCardHtml(m, big = false) {
+    const top = modTop(m.id);
+    // Werte gibt es nur für Rang 0 und max.: unaufgewertete Kopie -> Rang 0, sonst max.
+    const shownSt = top === 0 && m.st0 ? m.st0 : m.st;
+    const drain = m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr;
+    return `<div class="mcard r-${m.r.toLowerCase()}${big ? " big" : ""}${top >= 0 ? " has" : ""}">
+        <div class="mart">${imgHtml(m)}<span class="mdrain" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span><span class="mflags">${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}</span></div>
+        <div class="mname">${escapeHtml(m.de)}</div>
+        <div class="mstat">${escapeHtml(shownSt.join(" · ") || (m.stance ? "Haltung" : ""))}</div>
+        <div class="mtype">${escapeHtml((m.c || m.k).toUpperCase())}</div>
+        ${pipsHtml(m, top)}
+      </div>`;
   }
   function modHtml(m) {
-    const c = modCount(m.id), mx = modMaxed(m.id), open = state.modOpen.has(m.id);
-    const tags = [
-      m.c ? `<span class="tag">${escapeHtml(m.c)}</span>` : "",
-      m.aug ? `<span class="tag aug">Augment</span>` : "",
-      m.prime ? `<span class="tag prime">Primed</span>` : "",
-      m.ex ? `<span class="tag">Exilus</span>` : "",
-      m.set ? `<span class="tag">Set: ${escapeHtml(m.set)}</span>` : "",
-      KERN_MODS.has(m.n) ? `<span class="tag kern">Kern</span>` : "",
-    ].join("");
-    const src = m.src?.length ? m.src : [{ text: "Kein Drop in den Tabellen: meist Quest-, Event- oder Händler-Belohnung, siehe Wiki" }];
-    const detail = open ? `<div class="farm moddetail">
-        ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
-        <div class="h3">Wo bekommen</div>
-        <ul>${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
-        ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
-        <div class="m">${m.nt ? "Nicht handelbar · " : ""}Polarität ${escapeHtml(m.p || "–")} · Kapazität ${m.dr ?? "?"} (Rang 0) · ${m.w ? `<a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
-      </div>` : "";
-    return `<div class="item mod r-${m.r.toLowerCase()}${c ? " has" : ""}" data-mod="${escapeHtml(m.id)}">
-      ${imgHtml(m)}
-      <div class="minfo"><div class="n">${escapeHtml(m.de)}${m.de !== m.n ? ` <span class="en">${escapeHtml(m.n)}</span>` : ""}</div>
-        <div class="m"><span class="rar">${MOD_RARITY[m.r] || m.r}</span> · ${escapeHtml(m.k)} · <span class="pol" title="Polarität ${escapeHtml(m.p)}">${POL_GLYPH[m.p] || ""} ${escapeHtml(m.p)}</span> · Rang ${m.max}</div>
-        ${m.st.length ? `<div class="mst">${escapeHtml(m.st.join(" · "))}</div>` : ""}
-        <div class="tags">${tags}</div></div>
-      <div class="modctl">${stepperHtml(m.id, c, "m")}<button class="mini maxb${mx ? " on" : ""}" data-modmax="${escapeHtml(m.id)}" title="Eine Kopie voll aufgewertet">${mx ? "✓ Max" : "Max"}</button></div>
-      ${detail}</div>`;
+    const c = modCount(m.id);
+    return `<div class="mcell${c ? " has" : ""}${KERN_MODS.has(m.n) ? " kern" : ""}" data-mod="${escapeHtml(m.id)}">
+      ${modCardHtml(m)}
+      <div class="mown">
+        <button class="qb" data-mq="-1" aria-label="Kopie entfernen"${c ? "" : " disabled"}>−</button>
+        <span class="mcopies">${c ? escapeHtml(copiesText(m)) : `<span class="muted">nicht da</span>`}</span>
+        <button class="qb" data-mq="1" aria-label="Kopie auf Rang 0 hinzufügen">+</button>
+      </div>
+    </div>`;
   }
+  // Detail-Ansicht: große Karte, Kopien je Rang, Werte, Fundorte
+  function renderModSheet() {
+    let el = $("#mod-sheet");
+    const m = state.modSheet && modById(state.modSheet);
+    if (!m) { if (el) el.remove(); document.body.classList.remove("sheet-open"); return; }
+    if (!el) { el = document.createElement("div"); el.id = "mod-sheet"; el.className = "sheet"; document.body.appendChild(el); }
+    document.body.classList.add("sheet-open");
+    const c = copies(m.id);
+    const ranks = Object.keys(c).map(Number).sort((a, b) => b - a);
+    const src = m.src?.length ? m.src : [{ text: "Kein Drop in den Tabellen: meist Quest-, Event- oder Händler-Belohnung, siehe Wiki" }];
+    const rankOpts = Array.from({ length: (m.max || 0) + 1 }, (_, r) => `<option value="${r}"${r === (state.modAddRank ?? 0) ? " selected" : ""}>${RANK_TXT(r, m)}</option>`).join("");
+    el.innerHTML = `<div class="sheet-bg" data-close="1"></div>
+      <div class="sheet-panel" role="dialog" aria-label="${escapeHtml(m.de)}">
+        <button class="sheet-x" data-close="1" aria-label="Schließen">✕</button>
+        <div class="sheet-grid">
+          <div>${modCardHtml(m, true)}
+            <div class="m center">${escapeHtml(m.n)} · ${MOD_RARITY[m.r] || m.r} · ${escapeHtml(m.k)}${KERN_MODS.has(m.n) ? ` · <b class="kerntxt">Kern-Mod</b>` : ""}</div></div>
+          <div>
+            <div class="h3">Deine Kopien</div>
+            ${ranks.length ? `<div class="copies">${ranks.map((r) => `<div class="copyrow">
+                <span class="cr">${RANK_TXT(r, m)}</span>
+                <div class="stepper small"><button data-cstep="-1" data-rank="${r}" aria-label="weniger">−</button><span>${c[r]}</span><button data-cstep="1" data-rank="${r}" aria-label="mehr">+</button></div>
+                ${r < m.max ? `<button class="mini" data-cmax="${r}" title="Eine Kopie auf max. Rang setzen">↑ max.</button>` : `<span class="okmark">✓</span>`}</div>`).join("")}</div>`
+              : `<div class="m">Noch keine Kopie eingetragen.</div>`}
+            <div class="addcopy"><select id="add-rank" aria-label="Rang der neuen Kopie">${rankOpts}</select><button class="btn" data-cadd="1">+ Kopie</button></div>
+            <div class="h3">Werte</div>
+            ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
+            <div class="m">Rang ${m.max}: ${escapeHtml(m.st.join(" · ") || "–")}</div>
+            <div class="h3">Wo bekommen</div>
+            <ul class="srclist">${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
+            ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
+            <div class="m">${m.nt ? "Nicht handelbar · " : "Handelbar · "}Polarität ${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")} · Kapazität ${m.dr ?? "?"} auf Rang 0${m.w ? ` · <a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
 
   // ---------- Verkaufen statt horten: überzählige Prime-Teile und Mods mit Platin-Preisen ----------
   // Nur Anzeige. Gehandelt wird von Hand im Spiel bzw. auf warframe.market, die App kauft und verkauft nie selbst.
@@ -1978,13 +2149,14 @@
     const m = path.match(/^([ipr])\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
+    if (state.modSheet) { state.modSheet = null; renderModSheet(); }
     state.scroll[prev] = window.scrollY;
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
-      if (state.view === "parts" && ["cleanup", "res", "buy"].includes(query)) setPartsMode(query);
+      if (state.view === "parts" && ["cleanup", "res", "buy", "chain"].includes(query)) setPartsMode(query);
       if (state.view === "mods" && query?.startsWith("q=")) {
         state.modSearch = query.slice(2); state.modKind = "Alle"; state.modOwn = "all"; state.modKern = false; state.modRarity = ""; state.modExtra = ""; state.modShown = MOD_PAGE;
         syncModControls();
@@ -2121,19 +2293,25 @@
     $("#mod-sort").addEventListener("change", (e) => { state.modSort = e.target.value; renderMods(); });
     $("#mods-list").addEventListener("click", (e) => {
       if (e.target.id === "mods-more") { state.modShown += MOD_PAGE; renderMods(); return; }
-      if (e.target.closest("a, .modctl, .moddetail")) {
-        const st = e.target.closest("button[data-mstep]");
-        if (st) setMod(st.closest("[data-mkey]").dataset.mkey, modCount(st.closest("[data-mkey]").dataset.mkey) + Number(st.dataset.mstep));
-        const mx = e.target.closest("button[data-modmax]");
-        if (mx) toggleModMax(mx.dataset.modmax);
-        return;
-      }
-      const row = e.target.closest("[data-mod]");
-      if (!row) return;
-      const id = row.dataset.mod;
-      state.modOpen.has(id) ? state.modOpen.delete(id) : state.modOpen.add(id);
-      renderMods();
+      const cell = e.target.closest("[data-mod]");
+      if (!cell) return;
+      const q = e.target.closest("button[data-mq]");
+      if (q) { quickMod(cell.dataset.mod, Number(q.dataset.mq)); return; }
+      state.modSheet = cell.dataset.mod; state.modAddRank = 0;
+      renderModSheet();
     });
+    document.addEventListener("click", (e) => {
+      const sheet = e.target.closest("#mod-sheet");
+      if (!sheet) return;
+      const id = state.modSheet;
+      if (e.target.closest("[data-close]")) { state.modSheet = null; renderModSheet(); return; }
+      const cs = e.target.closest("button[data-cstep]");
+      if (cs) { addCopy(id, Number(cs.dataset.rank), Number(cs.dataset.cstep)); return; }
+      const cm = e.target.closest("button[data-cmax]");
+      if (cm) { moveCopy(id, Number(cm.dataset.cmax), modById(id).max); return; }
+      if (e.target.closest("button[data-cadd]")) { const r = Number($("#add-rank").value) || 0; state.modAddRank = r; addCopy(id, r, 1); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.modSheet) { state.modSheet = null; renderModSheet(); } });
     $("#parts-search").addEventListener("input", (e) => { state.partsSearch = e.target.value; state.partsShown = 40; renderParts(); });
     $("#parts-filter").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-pf]");
@@ -2248,7 +2426,7 @@
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
-    setInterval(() => { if (document.visibilityState === "visible") { render(); if (state.view === "plan") loadWorld(); } }, 5 * 60000);
+    setInterval(() => { if (document.visibilityState === "visible") { render(); loadWorld(); } }, 5 * 60000);
     fetch("data/relics.json")
       .then((r) => r.json())
       .then((d) => {
