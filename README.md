@@ -5,15 +5,16 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 ## Wie die Daten reinkommen
 - **Am PC (Chrome/Edge):** Die Erweiterung in [`extension/`](extension/) holt das Profil live vom Warframe-Server und sichert den Stand auf den Branch `data`.
 - **Am iPhone / ohne Erweiterung:** Die App liest den zuletzt gesicherten Stand (`data/profile.json` auf Branch `data`).
-- **Itemliste, Farm-Hinweise, Relikte:** [`data/items.json`](data/items.json), [`data/farm.json`](data/farm.json) und [`data/relics.json`](data/relics.json), gebaut aus dem npm-Paket [@wfcd/items](https://github.com/WFCD/warframe-items) per `scripts/build_items.py`. Eine GitHub Action aktualisiert sie jeden Montag, damit neuer Content automatisch auftaucht.
+- **Itemliste, Farm-Hinweise, Relikte:** [`data/items.json`](data/items.json), [`data/farm.json`](data/farm.json) [`data/relics.json`](data/relics.json) und [`data/mods.json`](data/mods.json), gebaut aus dem npm-Paket [@wfcd/items](https://github.com/WFCD/warframe-items) per `scripts/build_items.py`. Eine GitHub Action aktualisiert sie jeden Montag, damit neuer Content automatisch auftaucht.
 - **Deutsche Begriffe:** [`data/glossary-de.json`](data/glossary-de.json) mit den offiziellen deutschen Namen aus den Spieldaten (`@wfcd/items` i18n und `warframe-worldstate-data`), ebenfalls wöchentlich neu gebaut.
 - **Wiki-Texte auf Deutsch:** [`data/wiki-de.json`](data/wiki-de.json) enthält die Beschaffungs-Abschnitte aus dem Wiki, einmalig übersetzt. Jeder Eintrag hat eine Prüfsumme des englischen Texts; ändert sich das Wiki, zeigt die App einen Hinweis (am PC optional eine maschinelle Notfall-Übersetzung mit den offiziellen Begriffen).
-- **Eigener Bestand:** Relikte (`owned-relics.json`) und Bauteile (`owned-parts.json`) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
+- **Eigener Bestand:** Relikte (`owned-relics.json`), Bauteile und Mods (beide in `owned-parts.json`, Mods unter `mods`/`modsMax`) trägst du in der App ein; die Erweiterung (ab 1.2) sichert sie auf dem Branch `data` fürs iPhone.
 
 ## Bereiche der App
 
 - **Plan:** „Was mache ich diese Welle?“ – bauen, was komplett ist, eigene Relikte öffnen, fast fertige Items abschließen, beste Farm-Missionen, leveln, aufräumen. Dazu Meta-Tipps (von Hand gepflegt in `app/meta.js`) und eine Suche.
 - **Mastery, Teile, Relikte:** Listen mit Filtern. Relikte = eigener Bestand, Belohnung wählen, lohnende Relikte.
+- **Mods:** alle Mods im Spiel (deutsche Namen und Werte), Filter nach Art, Seltenheit, Augment/Primed/Exilus/Set, Suche, Fundorte, eigener Bestand mit „Max“-Markierung und Kern-Mods.
 - **Persönliches Wiki:** Jede Karte öffnet eine Seite für Item (`#/i/<id>`), Teil (`#/p/<id>|<Teil>`) oder Relikt (`#/r/<Name>`). Item- und Relikt-Namen im Text sind verlinkt.
 - **Inventur:** `#/inventur`, Erinnerung nach 7 Tagen im Plan, Termin als Kalenderdatei (.ics). Datum steht als `inventurAt` in `owned-parts.json`.
 
