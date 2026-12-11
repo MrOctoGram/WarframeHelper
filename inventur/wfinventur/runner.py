@@ -28,7 +28,7 @@ class Aborted(Exception):
 # Scrollpunkte liegen bewusst auf leeren Flächen: dort erscheint kein Tooltip und nichts lässt sich anklicken.
 DEFAULT_STATIONS = [
     {"id": "relikte", "name": "Void-Relikte", "kind": "relics", "path": ["Ausstattung", "Void-Relikte"],
-     "scroll": [0.755, 0.73], "ticks": 2, "region": [0.04, 0.17, 0.61, 0.93], "badge": [-5.3, -8.3, -1.2, -5.9],
+     "scroll": [0.755, 0.73], "ticks": 2, "region": [0.04, 0.17, 0.61, 0.93], "badge": [-5.6, -8.8, -0.9, -4.5],
      "enabled": True},
     {"id": "inventar", "name": "Inventar (Alle)", "kind": "inventory", "path": ["Ausstattung", "Inventar"],
      "prep": {"filter_all": [0.0598, 0.1514]}, "scroll": [0.824, 0.56], "ticks": 2, "region": [0.035, 0.17, 0.70, 0.93],
@@ -256,6 +256,7 @@ class Runner:
             except Exception as e:
                 self.log(f"Nachlesen fehlgeschlagen: {e}")
                 return extra
+            ws = join_badge(ws)
             ws = [w for w in ws if parse_count(w["t"]) is not None or len(w["t"]) <= 2]
             extra.extend(ws)
         return extra
@@ -285,3 +286,17 @@ class Runner:
         if not only_current and self.cfg.get("close_menu_at_end", True):
             self.g.key_esc()
         return {"stations": out, "seconds": round(time.time() - started, 1)}
+
+
+def join_badge(ws):
+    """Windows-OCR trennt "x 34" manchmal in zwei Wörter: alles in einer Plakette zu einem Wort verbinden."""
+    if len(ws) < 2:
+        return ws
+    ws = sorted(ws, key=lambda w: w["x"])
+    x2 = max(w["x"] + w["w"] for w in ws)
+    y2 = max(w["y"] + w["h"] for w in ws)
+    x, y = ws[0]["x"], min(w["y"] for w in ws)
+    joined = "".join(w["t"] for w in ws)
+    if parse_count(joined) is None:
+        return ws
+    return [dict(ws[0], t=joined, x=x, y=y, w=x2 - x, h=y2 - y)]
