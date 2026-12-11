@@ -911,6 +911,7 @@
         <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
         <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).filter((id) => modCount(id) > 0).length)} Sorten</b></a>
         ${D().hud()}
+        ${G().hud()}
         ${(() => { const ss = state.farm && state.relics ? sellSummary() : null; return ss?.plat ? `<a href="#/sell"><span>Verkaufen</span><b>≈ ${fmt(ss.plat)} Pl.</b></a>` : ""; })()}
         ${(() => { const x = intrinsicsInfo(); return x ? `<a href="#/fokus"><span>Intrinsics</span><b>${x.ranks} / ${x.max}</b></a>` : ""; })()}
         <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
@@ -1122,7 +1123,7 @@
     ].join("");
     const pctRank = Math.round((st.rank / i.cap) * 100);
     const head = `<header class="phead">${imgHtml(i, "big")}
-      <div><h1>${escapeHtml(i.name)}</h1>${i.de && i.de !== i.name ? `<div class="m">Im deutschen Spiel: ${escapeHtml(i.de)}</div>` : ""}<div class="tags">${tags}</div></div></header>
+      <div><h1>${escapeHtml(i.name)}</h1>${i.de && i.de !== i.name ? `<div class="m">Im deutschen Spiel: ${escapeHtml(i.de)}</div>` : ""}<div class="tags">${tags}</div><div class="gbtn">${G().itemButton(i)}</div></div></header>
       <div class="pstat${ready ? " ready" : ""}"><div><b>${escapeHtml(statusText)}</b><div class="m">${st.open ? `+${fmt(st.open)} Mastery offen` : `${fmt(st.max)} Mastery verdient`}</div></div>
       ${st.status === "progress" ? `<div class="bar"><i style="width:${pctRank}%"></i></div>` : ""}</div>`;
 
@@ -1210,7 +1211,7 @@
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
     $("#back").hidden = kind === "today";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1385,7 +1386,7 @@
     el.innerHTML = `${inv}
       <div class="hero"><div class="kicker">Deine nächste Welle</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
       <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div></div>
-      <div class="plan-grid"><div class="plan-main">
+      <div class="plan-grid"><div class="plan-main">${G().card()}
       <ol class="steps">${steps.map((s) => `<li class="step"><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div>${s.body}</li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag im Tab „Teile“ ein, was du hast.</li>`}</ol>
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
@@ -1560,6 +1561,10 @@
   let dailyApi = null;
   const D = () => dailyApi ||= window.WFH_DAILY({ state, esc: escapeHtml, gloss: glossCell, fmt, render, loadWorld, touchParts, itemStatusMap, partProgress,
     partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId });
+  // Lockere Ziele stehen in app/goals.js
+  let goalsApi = null;
+  const G = () => goalsApi ||= window.WFH_GOALS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partRelics, partKey, partDe,
+    partHref, relicHref, itemHref, linkItem, imgHtml, byId, foundryList });
   async function loadWorld() {
     try {
       const c = JSON.parse(localStorage.getItem(WS_KEY) || "null");
@@ -2168,6 +2173,7 @@
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
+    else if (path === "ziele") { state.page = { kind: "goals" }; }
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";

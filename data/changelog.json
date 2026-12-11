@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-ziele",
+      "date": "2026-12-11",
+      "title": "Lockere Ziele",
+      "items": [
+        "Neu: Ziele ohne Druck. Such dir 1 bis 3 Sachen aus, auf die du Lust hast: ein bestimmtes Item, eine ganze Gruppe (z. B. alle Prime-Warframes), den nächsten MR-Rang oder etwas Eigenes.",
+        "Auf der Plan-Seite siehst du je Ziel den Fortschritt (Teile, Bauen, Leveln) und den nächsten Schritt, zum Beispiel welches Relikt du öffnen kannst.",
+        "„Worauf hast du Lust?“ schlägt passend zur Laune etwas aus deinen Zielen vor: Farmen, Relikte, Schmiede, Leveln oder einfach Überraschung.",
+        "Keine Fristen, keine Serien. Ziele lassen sich jederzeit parken oder streichen. Auf jeder Item-Seite gibt es dafür „☆ Als Ziel merken“."
+      ]
+    },
+    {
       "id": "2026-12-11-pc-app-011",
       "date": "2026-12-11",
       "title": "PC-Programm 0.1.1",
