@@ -643,8 +643,7 @@
       const r = await saveViaBridge("owned-parts.json", state.parts);
       state.partsSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
     }
-    const el = $("#parts-sync");
-    if (el) el.textContent = state.partsSync;
+    for (const id of ["#parts-sync", "#mods-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
   }
 
   function partRow(i, p, opts = {}) {
@@ -885,6 +884,7 @@
         <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
         <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
         <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
+        <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).length)} Sorten</b></a>
         <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
         <a href="#/inventur" class="${inv.due ? "due" : ""}"><span>Inventur</span><b>${inv.due ? "fällig" : `in ${INV_DAYS - inv.days} T.`}</b></a>
       </div>`;
@@ -1303,7 +1303,9 @@
       .map((i) => `<a class="pill" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a>`);
     const relics = Object.keys(state.relics || {}).filter((n) => n.toLowerCase().includes(q)).slice(0, 8)
       .map((n) => `<a class="pill relic" href="${relicHref(n)}">${escapeHtml(n)}</a>`);
-    box.innerHTML = [...items, ...relics].join("") || `<span class="muted">Nichts gefunden.</span>`;
+    const mods = (state.mods || []).filter((m) => m.de.toLowerCase().includes(q) || m.n.toLowerCase().includes(q)).slice(0, 6)
+      .map((m) => `<a class="pill mod" href="#/mods?q=${encodeURIComponent(m.de)}">${escapeHtml(m.de)} <small>Mod</small></a>`);
+    box.innerHTML = [...items, ...relics, ...mods].join("") || `<span class="muted">Nichts gefunden.</span>`;
   }
 
   // ---------- Inventur: einmal pro Woche prüfen, ob die Zahlen noch stimmen ----------
@@ -1561,8 +1563,134 @@
     renderParts();
   }
 
+  // ---------- Mods: Übersicht und eigener Bestand ----------
+  // Das öffentliche Profil enthält keine Mods. Der Bestand wird daher von Hand gepflegt und in
+  // owned-parts.json mitgespeichert (mods: {id: Anzahl}, modsMax: {id: 1}), damit die Erweiterung nichts Neues braucht.
+  const MOD_KINDS = ["Warframe", "Primär", "Sekundär", "Nahkampf", "Haltung", "Begleiter", "Archwing", "Necramech", "Parazon", "K-Drive", "Railjack", "Sonstiges"];
+  const MOD_RARITY = { Common: "Gewöhnlich", Uncommon: "Ungewöhnlich", Rare: "Selten", Legendary: "Legendär" };
+  const RARITY_ORDER = { Legendary: 0, Rare: 1, Uncommon: 2, Common: 3 };
+  const POL_GLYPH = { Madurai: "V", Vazarin: "D", Naramon: "—", Zenurik: "=", Unairu: "Ψ", Penjaga: "Π", Umbra: "U", Universal: "◇", Aura: "A" };
+  const MOD_PAGE = 60;
+  // Kern-Mods: Claudes Auswahl der Mods, die fast jeder Build braucht (passend zu Ember/Banshee/Nekros, Ignis Wraith, Amprex).
+  const KERN_MODS = new Set(("Vitality,Redirection,Steel Fiber,Intensify,Continuity,Streamline,Stretch,Flow,Primed Flow,Primed Continuity," +
+    "Blind Rage,Transient Fortitude,Narrow Minded,Overextended,Fleeting Expertise,Augur Secrets,Umbral Intensify,Umbral Vitality,Umbral Fiber," +
+    "Adaptation,Rolling Guard,Quick Thinking,Corrosive Projection,Despoil,Serration,Split Chamber,Point Strike,Vital Sense,Heavy Caliber,Hellfire," +
+    "Cryo Rounds,Infected Clip,Stormbringer,High Voltage,Malignant Force,Rime Rounds,Thermite Rounds,Galvanized Chamber,Galvanized Aptitude," +
+    "Vigilante Armaments,Critical Delay,Hammer Shot,Hornet Strike,Barrel Diffusion,Lethal Torrent,Pistol Gambit,Target Cracker,Heated Charge," +
+    "Deep Freeze,Pathogen Rounds,Convulsion,Galvanized Diffusion,Galvanized Crosshairs,Pressure Point,Primed Pressure Point,Organ Shatter," +
+    "Blood Rush,Weeping Wounds,Condition Overload,Primed Reach,Fever Strike,Molten Impact,North Wind,Shocking Touch,Berserker Fury," +
+    "Gladiator Might,Drifting Contact,Point Blank,Hell's Chamber,Blaze,Ravage,Galvanized Hell,Galvanized Savvy,Primed Animal Instinct").split(","));
+  Object.assign(state, { mods: null, modSearch: "", modKind: "Alle", modOwn: "all", modKern: false, modRarity: "", modExtra: "", modSort: "name", modShown: MOD_PAGE, modOpen: new Set() });
+
+  function loadMods() {
+    if (state.mods || state.modsLoading) return;
+    state.modsLoading = true;
+    fetch("data/mods.json?v=18").then((r) => r.json()).then((d) => { state.mods = d.mods; render(); })
+      .catch(() => { state.modsLoading = false; const el = $("#mods-list"); if (el) el.innerHTML = `<div class="empty">Mod-Daten konnten nicht geladen werden.</div>`; });
+  }
+  const modCount = (id) => state.parts.mods?.[id] || 0;
+  const modMaxed = (id) => !!state.parts.modsMax?.[id];
+  function setMod(id, count) {
+    const c = Math.max(0, Math.min(99, count | 0));
+    state.parts.mods ||= {};
+    if (c) state.parts.mods[id] = c; else { delete state.parts.mods[id]; if (state.parts.modsMax) delete state.parts.modsMax[id]; }
+    touchParts();
+  }
+  function toggleModMax(id) {
+    state.parts.modsMax ||= {};
+    if (state.parts.modsMax[id]) delete state.parts.modsMax[id];
+    else { state.parts.modsMax[id] = 1; if (!modCount(id)) (state.parts.mods ||= {})[id] = 1; }
+    touchParts();
+  }
+  function modMatches(m, q) {
+    if (!q) return true;
+    return [m.de, m.n, m.c, m.set].some((s) => s && s.toLowerCase().includes(q)) || m.st.some((s) => s.toLowerCase().includes(q));
+  }
+  function modExtraOk(m) {
+    switch (state.modExtra) {
+      case "aug": return !!m.aug;
+      case "prime": return !!m.prime;
+      case "ex": return !!m.ex;
+      case "set": return !!m.set;
+      case "trade": return !m.nt;
+      default: return true;
+    }
+  }
+  function renderMods() {
+    const box = $("#mods-list");
+    if (!state.mods) { box.innerHTML = `<div class="empty">Lade Mods …</div>`; loadMods(); return; }
+    const q = state.modSearch.trim().toLowerCase();
+    const own = state.modOwn;
+    const base = state.mods.filter((m) => modMatches(m, q) && (!state.modRarity || m.r === state.modRarity) && modExtraOk(m) && (!state.modKern || KERN_MODS.has(m.n))
+      && (own === "all" || (own === "mine" ? modCount(m.id) > 0 : own === "missing" ? !modCount(m.id) : modCount(m.id) > 0 && !modMaxed(m.id))));
+    // Art-Leiste mit Anzahl (nach den übrigen Filtern)
+    const byKind = {};
+    for (const m of base) byKind[m.k] = (byKind[m.k] || 0) + 1;
+    $("#mod-kinds").innerHTML = ["Alle", ...MOD_KINDS].filter((k) => k === "Alle" || byKind[k] || state.modKind === k)
+      .map((k) => `<button class="chip${state.modKind === k ? " on" : ""}" data-mkind="${k}">${k}<small>${k === "Alle" ? base.length : byKind[k] || 0}</small></button>`).join("");
+    let list = base.filter((m) => state.modKind === "Alle" || m.k === state.modKind);
+    const byName = (a, b) => a.de.localeCompare(b.de, "de");
+    const sorters = {
+      name: byName,
+      rarity: (a, b) => RARITY_ORDER[a.r] - RARITY_ORDER[b.r] || byName(a, b),
+      kind: (a, b) => MOD_KINDS.indexOf(a.k) - MOD_KINDS.indexOf(b.k) || byName(a, b),
+      new: (a, b) => (b.rel || "").localeCompare(a.rel || "") || byName(a, b),
+      count: (a, b) => modCount(b.id) - modCount(a.id) || byName(a, b),
+    };
+    list.sort(sorters[state.modSort] || byName);
+    renderModSummary();
+    if (!list.length) { box.innerHTML = `<div class="empty">Keine Mods für diesen Filter.</div>`; return; }
+    const vis = list.slice(0, state.modShown);
+    box.innerHTML = vis.map(modHtml).join("") + (list.length > vis.length ? `<button class="more" id="mods-more">${list.length - vis.length} weitere anzeigen</button>` : "");
+    const el = $("#mods-sync");
+    if (el) el.textContent = state.partsSync;
+  }
+  function renderModSummary() {
+    const all = state.mods;
+    const have = all.filter((m) => modCount(m.id) > 0);
+    const maxed = have.filter((m) => modMaxed(m.id)).length;
+    const kern = all.filter((m) => KERN_MODS.has(m.n));
+    const kernMissing = kern.filter((m) => !modCount(m.id));
+    const firstMissing = kernMissing.slice().sort((a, b) => MOD_KINDS.indexOf(a.k) - MOD_KINDS.indexOf(b.k)).slice(0, 6);
+    $("#mods-summary").innerHTML = `<div class="stats modstats">
+        <div class="stat wide"><div class="k">Im Besitz</div><div class="v">${fmt(have.length)}<span class="s"> / ${fmt(all.length)} Mods</span></div><div class="bar"><i style="width:${Math.round((have.length / all.length) * 100)}%"></i></div></div>
+        <div class="stat"><div class="k">Maximiert</div><div class="v">${fmt(maxed)}</div></div>
+        <div class="stat"><div class="k">Kern-Mods</div><div class="v">${fmt(kern.length - kernMissing.length)}<span class="s"> / ${fmt(kern.length)}</span></div></div>
+      </div>
+      ${have.length ? (kernMissing.length ? `<div class="pickbox">Kern-Mods, die dir noch fehlen: ${firstMissing.map((m) => `<a href="#/mods?q=${encodeURIComponent(m.de)}">${escapeHtml(m.de)}</a>`).join(", ")}${kernMissing.length > firstMissing.length ? ` und ${kernMissing.length - firstMissing.length} weitere` : ""}
+          <div class="m">Kern-Mods = Mods, die in fast jeden Build gehören (Claudes Auswahl). Filter „Kern-Mods“ zeigt alle.</div></div>` : "")
+        : `<div class="m sub">Das Warframe-Profil verrät leider nicht, welche Mods du hast. Trag deinen Bestand mit + ein (im Spiel: Arsenal → Mods). „Max“ markiert, dass du eine Kopie voll aufgewertet hast.</div>`}`;
+  }
+  function modHtml(m) {
+    const c = modCount(m.id), mx = modMaxed(m.id), open = state.modOpen.has(m.id);
+    const tags = [
+      m.c ? `<span class="tag">${escapeHtml(m.c)}</span>` : "",
+      m.aug ? `<span class="tag aug">Augment</span>` : "",
+      m.prime ? `<span class="tag prime">Primed</span>` : "",
+      m.ex ? `<span class="tag">Exilus</span>` : "",
+      m.set ? `<span class="tag">Set: ${escapeHtml(m.set)}</span>` : "",
+      KERN_MODS.has(m.n) ? `<span class="tag kern">Kern</span>` : "",
+    ].join("");
+    const src = m.src?.length ? m.src : [{ text: "Kein Drop in den Tabellen: meist Quest-, Event- oder Händler-Belohnung, siehe Wiki" }];
+    const detail = open ? `<div class="farm moddetail">
+        ${m.st0 ? `<div class="m">Rang 0: ${escapeHtml(m.st0.join(" · "))}</div>` : ""}
+        <div class="h3">Wo bekommen</div>
+        <ul>${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
+        ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
+        <div class="m">${m.nt ? "Nicht handelbar · " : ""}Polarität ${escapeHtml(m.p || "–")} · Kapazität ${m.dr ?? "?"} (Rang 0) · ${m.w ? `<a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
+      </div>` : "";
+    return `<div class="item mod r-${m.r.toLowerCase()}${c ? " has" : ""}" data-mod="${escapeHtml(m.id)}">
+      ${imgHtml(m)}
+      <div class="minfo"><div class="n">${escapeHtml(m.de)}${m.de !== m.n ? ` <span class="en">${escapeHtml(m.n)}</span>` : ""}</div>
+        <div class="m"><span class="rar">${MOD_RARITY[m.r] || m.r}</span> · ${escapeHtml(m.k)} · <span class="pol" title="Polarität ${escapeHtml(m.p)}">${POL_GLYPH[m.p] || ""} ${escapeHtml(m.p)}</span> · Rang ${m.max}</div>
+        ${m.st.length ? `<div class="mst">${escapeHtml(m.st.join(" · "))}</div>` : ""}
+        <div class="tags">${tags}</div></div>
+      <div class="modctl">${stepperHtml(m.id, c, "m")}<button class="mini maxb${mx ? " on" : ""}" data-modmax="${escapeHtml(m.id)}" title="Eine Kopie voll aufgewertet">${mx ? "✓ Max" : "Max"}</button></div>
+      ${detail}</div>`;
+  }
+
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
-  const VIEWS = ["plan", "mastery", "parts", "relics"];
+  const VIEWS = ["plan", "mastery", "parts", "relics", "mods"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
@@ -1576,6 +1704,10 @@
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
       if (state.view === "parts" && ["cleanup", "res", "buy"].includes(query)) setPartsMode(query);
+      if (state.view === "mods" && query?.startsWith("q=")) {
+        state.modSearch = query.slice(2); state.modKind = "Alle"; state.modOwn = "all"; state.modKern = false; state.modRarity = ""; state.modExtra = ""; state.modShown = MOD_PAGE;
+        syncModControls();
+      }
     }
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
@@ -1616,6 +1748,14 @@
     }
     if (state.view === "relics") { setRelicMode(state.relicMode); if (state.relicMode === "mine") renderOwned(); else renderRelics(); }
     if (state.view === "parts") renderParts();
+    if (state.view === "mods") renderMods();
+  }
+  function syncModControls() {
+    $("#mods-search").value = state.modSearch;
+    document.querySelectorAll("#mod-own button").forEach((x) => x.classList.toggle("on", x.dataset.mown === state.modOwn));
+    $("#mod-kern").classList.toggle("on", state.modKern);
+    $("#mod-rarity").value = state.modRarity;
+    $("#mod-extra").value = state.modExtra;
   }
 
   function escapeHtml(s) {
@@ -1680,6 +1820,36 @@
       if (e.target.closest(".farm")) return;
       state.ownedOpen.has(name) ? state.ownedOpen.delete(name) : state.ownedOpen.add(name);
       renderOwned();
+    });
+    $("#mods-search").addEventListener("input", (e) => { state.modSearch = e.target.value; state.modShown = MOD_PAGE; renderMods(); });
+    $("#mod-own").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mown]");
+      if (!b) return;
+      state.modOwn = b.dataset.mown; state.modShown = MOD_PAGE; syncModControls(); renderMods();
+    });
+    $("#mod-kinds").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mkind]");
+      if (!b) return;
+      state.modKind = b.dataset.mkind; state.modShown = MOD_PAGE; renderMods();
+    });
+    $("#mod-kern").addEventListener("click", () => { state.modKern = !state.modKern; state.modShown = MOD_PAGE; syncModControls(); renderMods(); });
+    $("#mod-rarity").addEventListener("change", (e) => { state.modRarity = e.target.value; state.modShown = MOD_PAGE; renderMods(); });
+    $("#mod-extra").addEventListener("change", (e) => { state.modExtra = e.target.value; state.modShown = MOD_PAGE; renderMods(); });
+    $("#mod-sort").addEventListener("change", (e) => { state.modSort = e.target.value; renderMods(); });
+    $("#mods-list").addEventListener("click", (e) => {
+      if (e.target.id === "mods-more") { state.modShown += MOD_PAGE; renderMods(); return; }
+      if (e.target.closest("a, .modctl, .moddetail")) {
+        const st = e.target.closest("button[data-mstep]");
+        if (st) setMod(st.closest("[data-mkey]").dataset.mkey, modCount(st.closest("[data-mkey]").dataset.mkey) + Number(st.dataset.mstep));
+        const mx = e.target.closest("button[data-modmax]");
+        if (mx) toggleModMax(mx.dataset.modmax);
+        return;
+      }
+      const row = e.target.closest("[data-mod]");
+      if (!row) return;
+      const id = row.dataset.mod;
+      state.modOpen.has(id) ? state.modOpen.delete(id) : state.modOpen.add(id);
+      renderMods();
     });
     $("#parts-search").addEventListener("input", (e) => { state.partsSearch = e.target.value; state.partsShown = 40; renderParts(); });
     $("#parts-filter").addEventListener("click", (e) => {
@@ -1793,6 +1963,7 @@
       })
       .catch(() => {});
     loadOwned();
+    setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
   }
 
