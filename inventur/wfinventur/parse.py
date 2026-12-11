@@ -26,7 +26,7 @@ REFINE_WORDS = {
 }
 # "Meso-Relikt: D8", "Requiem-Relikt: Eterna", "Meso D8 Relikt", "MESO-RELIKT: E7"
 RELIC_RE = re.compile(
-    r"\b(lith|meso|neo|axi|requiem)(?:\s*-?\s*relikt|\s*-?\s*relic)?\s*[:;.]?\s+([a-z]{1,2}\s?\d{1,2}|[a-z]{2,}|i{1,3}v?|iv)\b", re.I)
+    r"\b(lith|meso|neo|axi|requiem)(?:\s*-?\s*rel[^\s:;.]*)?\s*[:;.]?\s+([a-z]{1,2}\s?[\dlIoO]{1,2}|[a-z]{2,}|i{1,3}v?|iv)\b", re.I)
 NUM = r"(\d{1,3}(?:[.,   ]\d{3})+|\d{1,7})"
 # Symbole vor der Zahl (Häkchen, Stapel), die die Texterkennung als Zeichen liest
 ICON = r"(?:[^\w\s]|[©®@OoQØGgaAeEcC0]\s)?"

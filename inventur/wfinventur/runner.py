@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import time
 
-from .parse import blocks, cards, fragments, is_static, median_h, merge_pages, norm, page_similarity, static_keys
+from .parse import (blocks, cards, fragments, is_static, median_h, merge_pages, norm, page_similarity, parse_count,
+                    static_keys)
 from .pips import find_pips
 
 try:
@@ -27,13 +28,14 @@ class Aborted(Exception):
 # Scrollpunkte liegen bewusst auf leeren Flächen: dort erscheint kein Tooltip und nichts lässt sich anklicken.
 DEFAULT_STATIONS = [
     {"id": "relikte", "name": "Void-Relikte", "kind": "relics", "path": ["Ausstattung", "Void-Relikte"],
-     "scroll": [0.755, 0.73], "ticks": 2, "region": [0.04, 0.17, 0.61, 0.93], "enabled": True},
+     "scroll": [0.755, 0.73], "ticks": 2, "region": [0.04, 0.17, 0.61, 0.93], "badge": [-5.5, -9, 0.5, -4.5],
+     "enabled": True},
     {"id": "inventar", "name": "Inventar (Alle)", "kind": "inventory", "path": ["Ausstattung", "Inventar"],
      "prep": {"filter_all": [0.0598, 0.1514]}, "scroll": [0.824, 0.56], "ticks": 2, "region": [0.035, 0.17, 0.70, 0.93],
-     "enabled": True},
+     "badge": [-6, -10, -0.3, -4.8], "enabled": True},
     {"id": "mods", "name": "Mods", "kind": "mods", "path": ["Ausstattung", "Mods"],
      "prep": {"filter_all": [0.3132, 0.4640]}, "scroll": [0.48, 0.928], "ticks": 5, "order": "cols", "pips": True,
-     "region": [0.0, 0.495, 1.0, 0.875],
+     "region": [0.0, 0.495, 1.0, 0.875], "badge": [-7, -3.4, -2, -0.4],
      "enabled": True},
 ]
 
@@ -152,6 +154,8 @@ class Runner:
         for i in range(max_pages):
             words, img = self.look(f"{st['id']}-{i:03d}", with_img=True)
             bl = blocks(fragments(in_region(words, st.get("region"), img.size[0], img.size[1])))
+            if st.get("badge") and hasattr(self.g, "ocr_crop") and (last_blocks is None or page_similarity(last_blocks, bl) < 0.95):
+                words = words + self.reread_badges(st, img, bl)
             if last_blocks is not None and page_similarity(last_blocks, bl) >= 0.95:
                 same += 1
                 if same >= 2:
@@ -182,6 +186,26 @@ class Runner:
             self.g.wait(settle)
         self.log(f"{st['name']}: {len(pages)} Seiten, Ende erreicht: {done}")
         return pages, done
+
+    def reread_badges(self, st, img, bl):
+        """Anzahl-Plaketten, die die Seitenerkennung verpasst hat, einzeln vergrößert nachlesen."""
+        h = median_h(bl)
+        cs = cards(bl, width=img.size[0])
+        dx1, dy1, dx2, dy2 = st["badge"]
+        extra = []
+        for c in cs:
+            if c.get("count") is not None:
+                continue
+            cx = c["x"] + c["w"] / 2
+            box = (cx + dx1 * h, c["y"] + dy1 * h, cx + dx2 * h, c["y"] + dy2 * h)
+            try:
+                ws = self.g.ocr_crop(img, box)
+            except Exception as e:
+                self.log(f"Nachlesen fehlgeschlagen: {e}")
+                return extra
+            ws = [w for w in ws if parse_count(w["t"]) is not None or len(w["t"]) <= 2]
+            extra.extend(ws)
+        return extra
 
     # --- Gesamtlauf -----------------------------------------------------------------
     def run(self, only_current=False):

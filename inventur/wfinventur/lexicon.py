@@ -40,13 +40,17 @@ class Lexicon:
         if era == "Requiem":
             code = code.capitalize() if not re.fullmatch(r"I{1,3}V?|IV", code) else code
         key = self.relic_names.get(f"{era} {code}".lower())
+        score = 100
         if not key:
+            score = 80  # mit Zeichen-Korrektur erkannt: im Bericht als unsicher markiert
             # OCR-Verwechsler bei Relikt-Codes: O/0, I/1, S/5, B/8
-            fixed = code[:1] + code[1:].translate(str.maketrans("OISB", "0158"))
+            fixed = code[:1] + code[1:].translate(str.maketrans("OILSB", "01158"))
             key = self.relic_names.get(f"{era} {fixed}".lower())
+        if not key and era == "Requiem" and re.fullmatch(r"[A-Za-zÄÖÜäöü]{3,}", m.group(2)):
+            key, score = f"Requiem {m.group(2).capitalize()}", 90  # neue Requiem-Relikte (z. B. Eterna)
         if key:
             era_, code_ = key.split(" ", 1)
-            return {"de": f"{era_}-Relikt: {code_}", "cat": "relic", "key": key, "en": f"{key} Relic", "score": 100}
+            return {"de": f"{era_}-Relikt: {code_}", "cat": "relic", "key": key, "en": f"{key} Relic", "score": score}
         return None
 
     def match(self, text, cutoff: float = 87):
@@ -56,7 +60,7 @@ class Lexicon:
         r = self.relic(text)
         if r:
             return r
-        if re.search(r"(lith|meso|neo|axi|requiem)\s*-?\s*relikt", q):
+        if re.search(r"(lith|meso|neo|axi|requiem)\s*-?\s*rel", q):
             return None
         if q in self.by_norm and self.by_norm[q][0]["cat"] != "relic":
             return dict(self.by_norm[q][0], score=100)

@@ -9,7 +9,9 @@ from PIL import Image  # noqa: E402
 
 from wfinventur.lexicon import Lexicon  # noqa: E402
 from wfinventur.ocr import WindowsOcr  # noqa: E402
-from wfinventur.runner import DEFAULT_STATIONS, cards_from_pages  # noqa: E402
+from wfinventur.ocr import crop_words  # noqa: E402
+from wfinventur.parse import blocks, fragments  # noqa: E402
+from wfinventur.runner import DEFAULT_STATIONS, Runner, cards_from_pages, in_region  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 names = json.load(open(os.path.join(ROOT, "data", "inventory-names.json"), encoding="utf-8"))["names"]
@@ -36,6 +38,14 @@ for f in sorted(os.listdir(os.path.join(os.path.dirname(__file__), "fixtures")))
     os.makedirs("ocr-words", exist_ok=True)
     json.dump({"w": im.width, "h": im.height, "words": words}, open(f"ocr-words/{key}.json", "w", encoding="utf-8"), ensure_ascii=False)
     print("WORDS", key, json.dumps([[w["t"], w["x"], w["y"], w["w"], w["h"]] for w in words], ensure_ascii=False))
+    class G:
+        @staticmethod
+        def ocr_crop(img, box):
+            return crop_words(ocr, img, box)
+    bl = blocks(fragments(in_region(words, st.get("region"), im.width, im.height)))
+    extra = Runner(G(), {}, log=print).reread_badges(st, im, bl)
+    print("   nachgelesen:", [(w["t"], w["x"], w["y"]) for w in extra])
+    words = words + extra
     cs = cards_from_pages([{"words": words, "w": im.width, "h": im.height}], st)
     print(f"== {f}: {len(words)} Wörter, {len(cs)} Karten")
     got = {}

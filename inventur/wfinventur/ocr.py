@@ -45,6 +45,10 @@ class WindowsOcr:
     def words(self, img: Image.Image):
         scale = self.scale or (2.0 if img.height < 1300 else 1.4)
         scale = min(scale, self.max_dim / max(img.size))
+        if min(img.size) * scale < 40:  # Windows-OCR braucht etwas Fläche: Rand ergänzen
+            pad = Image.new("RGB", (max(img.width, 60), max(img.height, 40)), (0, 0, 0))
+            pad.paste(img, (0, 0))
+            img = pad
         g = prepare(img, scale, self.invert).convert("RGBA")
         from winrt.windows.graphics.imaging import BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap
         r, gg, b, a = g.split()
@@ -62,6 +66,23 @@ class WindowsOcr:
                 out.append({"t": w.text, "x": round(rc.x / scale, 1), "y": round(rc.y / scale, 1),
                             "w": round(rc.width / scale, 1), "h": round(rc.height / scale, 1)})
         return out
+
+
+def crop_words(engine, img, box, scale=3.0, invert=True):
+    """Kleinen Ausschnitt (z. B. Anzahl-Plakette) stark vergrößert lesen. box = (x1, y1, x2, y2)."""
+    x1, y1, x2, y2 = [int(round(v)) for v in box]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(img.width, x2), min(img.height, y2)
+    if x2 - x1 < 4 or y2 - y1 < 4:
+        return []
+    part = img.crop((x1, y1, x2, y2))
+    old = (engine.scale, engine.invert)
+    engine.scale, engine.invert = scale, invert
+    try:
+        ws = engine.words(part)
+    finally:
+        engine.scale, engine.invert = old
+    return [dict(w, x=round(w["x"] + x1, 1), y=round(w["y"] + y1, 1), src="badge") for w in ws]
 
 
 class TesseractOcr:
