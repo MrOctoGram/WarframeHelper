@@ -213,6 +213,7 @@ class LogState:
             self.mission["type"] = MISSION_TYPES.get(mt, mt.replace("MT_", "").replace("_", " ").title())
             self.mission["type_id"] = mt
         if info.get("faction"):
+            self.mission["faction_id"] = info["faction"]
             self.mission["faction"] = FACTIONS.get(info["faction"], info["faction"].replace("FC_", "").title())
         try:
             lo, hi = int(info.get("minEnemyLevel")), int(info.get("maxEnemyLevel"))

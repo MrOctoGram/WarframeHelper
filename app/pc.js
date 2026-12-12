@@ -63,6 +63,21 @@
   // Aus der Missionsleiste nur den Teil zur nächsten Rotation (Zeit und Welle stehen schon groß da)
   const nextRot = (m) => String(m.detail || "").split(/\s{3,}/).filter((p) => /Rotation/.test(p)).join(" · ");
 
+  // "Für diese Mission": Element-Tipp zur Fraktion + beste eigene Relikte (aus der Web-App, je Mission zwischengespeichert)
+  let tipsKey = "", tipsOut = "";
+  function tipsHtml(m) {
+    const key = [m.name, m.factionId, m.tier].join("|");
+    if (key === tipsKey) return tipsOut;
+    let t = null;
+    try { t = window.wfhPc && window.wfhPc.missionTips ? window.wfhPc.missionTips(m.factionId, m.tier) : null; } catch (e) { t = null; }
+    if (!t || (!t.elem && !t.relics.length)) return "";
+    const rel = t.relics.map((r) => `<li><b>${esc(r.key)}</b> ×${r.count}<div class="m">${esc((r.needs || []).join(", ") || (r.top ? "bestes: " + r.top : ""))}</div></li>`).join("");
+    tipsKey = key;
+    tipsOut = `<div class="pctips"><h3>Für diese Mission</h3>${t.elem ? `<div class="elem">${t.elem}</div>` : ""}
+      ${rel ? `<div class="m">Deine besten ${esc(m.tier)}-Relikte:</div><ul class="pcrel">${rel}</ul>` : ""}</div>`;
+    return tipsOut;
+  }
+
   function missionCard() {
     const m = st.mission, g = st.game;
     if (m) {
@@ -74,6 +89,7 @@
         <div class="m">${esc([m.type, [m.faction, m.levels].filter(Boolean).join(" ")].filter(Boolean).join(" · "))}</div>
         <div class="pcbigrow"><div class="pcbig"><b>${m.elapsed != null ? fmtTime(m.elapsed) : "–"}</b><small>Zeit</small></div>${wave}${relics}</div>
         ${nextRot(m) ? `<div class="pcnext"><span>Nächste Belohnung</span> ${esc(nextRot(m))}</div>` : ""}
+        ${tipsHtml(m)}
       </section>`;
     }
     if (g.running) {

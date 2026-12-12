@@ -2572,6 +2572,13 @@
       return { ok: true, items: out };
     },
     // Beim Relikt-Auswählen: deine Relikte dieser Stufe, die dir am meisten bringen
+    // Tipps zur gerade geladenen Mission: Gegner-Schwächen und deine besten Relikte für die Riss-Stufe
+    missionTips(factionId, tier) {
+      const f = FACTIONS[factionId] || null;
+      const ra = tier ? this.relicAdvice(tier, null) : null;
+      return { ok: true, faction: f, elem: f ? `<b>${escapeHtml(f.n)}</b>: schwach gegen ${f.weak.map(elChip).join(" ")}${f.res ? ` · resistent gegen ${f.res.map(elChip).join(" ")}` : ""}<div class="m">${elemText(f.tip)}</div>` : "",
+        relics: ra && ra.ok ? ra.best.slice(0, 3) : [] };
+    },
     relicAdvice(tier, chosen) {
       if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
       const statusMap = itemStatusMap();

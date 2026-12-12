@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-043",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4.3: Tipps zur Mission",
+      "items": [
+        "Sobald eine Mission lädt, springt das PC-Programm von selbst auf die PC-Zentrale. Das Spiel bleibt dabei im Vordergrund.",
+        "Neu im Kasten „Gerade im Spiel“: „Für diese Mission“ mit den Schwächen der Gegner, einem Tipp für deine Waffen und, im Riss, deinen drei besten Relikten dieser Stufe."
+      ]
+    },
+    {
       "id": "2026-12-12-faehigkeiten-de",
       "date": "2026-12-12",
       "title": "Fähigkeiten auf Deutsch, Platz für Top-Builds",
