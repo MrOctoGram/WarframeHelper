@@ -70,11 +70,63 @@ def in_region(words, region, W, H):
     return [w for w in words if x1 <= w["x"] + w["w"] / 2 <= x2 and y1 <= w["y"] + w["h"] / 2 <= y2]
 
 
+def tile_group(words, img_h):
+    """Kachel-Listen (Inventar, Relikte): Wörter eines Namensfelds zu einem Namen zusammenfassen, auch wenn
+    die Texterkennung Lücken lässt ("Titani" "Prime:" / "Systeme" = eine Kachel). Spalten kommen aus den
+    gut lesbaren Namen der Seite, Namen stehen unten in der Kachel (höchstens zwei Zeilen)."""
+    u = unit(img_h or 1080)
+    bl = blocks(fragments(words))
+    cols = grid(cards(bl), u)[0]
+    if len(cols) < 3:
+        return words
+    pitch = sorted(b - a for a, b in zip(cols, cols[1:]))[len(cols) // 2 - 1]
+    if pitch < 6 * u:
+        return words
+    byc = {}
+    rest = []
+    for w in words:
+        cx = w["x"] + w["w"] / 2
+        c = min(range(len(cols)), key=lambda i: abs(cols[i] - cx))
+        inside = abs(cols[c] - cx) <= 0.45 * pitch and w["x"] >= cols[c] - 0.52 * pitch and w["x"] + w["w"] <= cols[c] + 0.52 * pitch
+        if kind_of(w["t"]) == "name" and inside and not w.get("src"):
+            byc.setdefault(c, []).append(w)
+        else:
+            rest.append(w)
+    out = list(rest)
+    for ws in byc.values():
+        ws.sort(key=lambda w: w["y"] + w["h"] / 2)
+        groups = []
+        for w in ws:
+            cy = w["y"] + w["h"] / 2
+            if groups and cy - groups[-1][0] <= 1.9 * u:
+                groups[-1][1].append(w)
+            else:
+                groups.append([cy, [w]])
+        for _, g in groups:
+            if len(g) == 1:
+                out.append(g[0])
+                continue
+            top = g[0]["y"] + g[0]["h"] / 2
+            g.sort(key=lambda w: (round((w["y"] + w["h"] / 2 - top) / (0.8 * u)), w["x"]))
+            x1, y1 = min(w["x"] for w in g), min(w["y"] for w in g)
+            x2, y2 = max(w["x"] + w["w"] for w in g), max(w["y"] + w["h"] for w in g)
+            # Höhe einer Zeile behalten (sonst gilt der Name als Überschrift); unten ausgerichtet
+            h = max(w["h"] for w in g)
+            out.append({"t": " ".join(w["t"] for w in g), "x": x1, "y": y2 - h, "w": x2 - x1, "h": h})
+    return out
+
+
+TILE_KINDS = ("inventory", "relics")
+
+
 def page_cards(pages, station=None):
     """Rohe Seiten -> Karten je Seite (ohne Zusammenführen). Dazu "GESAMMELT n" der ersten Seite, falls da."""
     st = station or {}
     pages = [p if isinstance(p, dict) else {"words": p} for p in pages]
-    pb = [blocks(fragments(in_region(p["words"], st.get("region"), p.get("w"), p.get("h")))) for p in pages]
+    pw = [in_region(p["words"], st.get("region"), p.get("w"), p.get("h")) for p in pages]
+    if st.get("kind") in TILE_KINDS:
+        pw = [tile_group(w, p.get("h") or 1080) for w, p in zip(pw, pages)]
+    pb = [blocks(fragments(w)) for w in pw]
     static = static_keys(pb) if len(pb) > 1 else set()
     out = []
     for p, bl in zip(pages, pb):

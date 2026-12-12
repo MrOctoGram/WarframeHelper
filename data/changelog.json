@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-032",
+      "date": "2026-12-12",
+      "title": "Inventur 1.2.1: Teile werden übernommen",
+      "items": [
+        "Die Inventur von heute früh hat Relikte, Ressourcen, Mods und Arkana eingetragen. Teile und Blaupausen hatte die Sicherung blockiert. Sie sind jetzt nachträglich übernommen.",
+        "Zweizeilige Namen wie „Titania Prime: Chassis“ werden zusammengesetzt, auch wenn die Texterkennung Lücken lässt. Ein unleserliches „Prime“ auf goldenem Hintergrund wird erkannt.",
+        "Ein Bauteil und seine Blaupause mit gleichem Namen zählen getrennt (vorher wurden sie zusammengelegt).",
+        "Die Sicherung gegen kaputte Inventuren ist etwas lockerer: Gebaute oder verkaufte Teile dürfen fehlen."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-031",
       "date": "2026-12-12",
       "title": "Inventur 1.2: genauer und schneller",

@@ -65,7 +65,7 @@ def evaluate(stations, lex):
                     elif h["cat"] in ("mod", "arcane"):
                         ident = (h["key"], rank)
                     else:
-                        ident = (h["key"],)
+                        ident = (h["key"], h["cat"])  # Teil und seine Blaupause haben denselben Schlüssel
                     t = tiles.get(ident)
                     if t is None:
                         t = tiles[ident] = {"station": st["id"], "kind": st["kind"], "text": c["t"], "cat": h["cat"], "key": h["key"],
@@ -147,7 +147,7 @@ def covered(stations):
     return out
 
 
-KEEP_RATIO = 0.85  # so viel vom alten Bestand muss wiedergefunden werden, sonst ist die Erkennung kaputt
+KEEP_RATIO = 0.75  # so viel vom alten Bestand muss wiedergefunden werden (kaputter Lauf 11.12.: 67 %, normaler: 80-85 %)
 
 
 def _ok(new, old):
@@ -181,12 +181,16 @@ def apply(parts, relics, inv, stations, lex):
             continue
         new, old = inv[sec], parts.get(sec) or {}
         new = _sane(new, old) if sec in ("have", "bp") else new
-        if _ok(new, old):
+        cmp = old
+        if sec == "have":
+            # Früher als Teil gezählte Blaupausen ("Frost: Chassis Blaupause") sind jetzt richtig unter bp
+            cmp = {k: v for k, v in old.items() if k not in inv.get("bp", {})}
+        if _ok(new, cmp):
             parts[sec] = dict(sorted(new.items()))
             notes.append(f"{sec}: {len(new)} Einträge (vorher {len(old)})")
         else:
-            kept = len(set(old) & set(new))
-            notes.append(f"{sec}: NICHT ersetzt, {len(new)} gefunden, nur {kept} von {len(old)} bisherigen wiedererkannt")
+            kept = len(set(cmp) & set(new))
+            notes.append(f"{sec}: NICHT ersetzt, {len(new)} gefunden, nur {kept} von {len(cmp)} bisherigen wiedererkannt")
     if "mods" in cov and _ok(inv["mods"], parts.get("mods") or {}):
         parts["modRanks"] = inv["modRanks"]
         mx = {k: 1 for k, r in inv["modRanks"].items() if lex.mod_max.get(k) and str(lex.mod_max[k]) in r}
