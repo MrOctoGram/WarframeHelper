@@ -84,7 +84,7 @@ class Lexicon:
             q = pre
         if process:
             best = process.extractOne(q, self.keys, scorer=fuzz.ratio, score_cutoff=cutoff)
-            if best:
+            if best and self._core_ok(q, best[0]):
                 return dict(self.by_norm[best[0]][0], score=round(best[1], 1))
             t = self.tail_match(q)
             if t:
@@ -94,6 +94,19 @@ class Lexicon:
             if best:
                 return dict(self.by_norm[best[0]][0], score=90)
         return None
+
+    @staticmethod
+    def _core_ok(q, k):
+        """Gleiche Endung ("blaupause") macht kurze, verstümmelte Namen künstlich ähnlich ("azi- im Blaupause"
+        ist nicht Azima). Ohne die gemeinsame Endung muss der Rest auch noch gut passen."""
+        a, b = q.split(), k.split()
+        n = 0
+        while n < min(len(a), len(b)) - 1 and a[-1 - n] == b[-1 - n]:
+            n += 1
+        if not n:
+            return True
+        # Lücken im Wort ("rhi e", "k ku") sind typische Aussetzer der Texterkennung und dürfen bleiben
+        return fuzz.ratio(" ".join(a[:-n]), " ".join(b[:-n])) >= 75 or len(a) - n > len(b) - n
 
     def tail_match(self, q):
         """Bauteil mit verstümmeltem Besitzer ("tita iap me: chassis" = Titania Prime: Chassis): Endung exakt,

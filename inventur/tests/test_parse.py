@@ -258,3 +258,10 @@ def test_part_and_blueprint_counted_separately_and_garbled_prime():
     inv, _, _ = evaluate([{"id": "inventar", "kind": "inventory", "done": True, "pages": pages}], lex)
     key = "/Lotus/Weapons/Corpus/LongGuns/CrpArSniper/CrpArSniperRifle|Receiver"
     assert inv["have"].get(key) == 1 and inv["bp"].get(key) == 1
+
+
+def test_no_false_match_through_common_suffix():
+    lex = Lexicon(json.load(open(os.path.join(ROOT, "data", "inventory-names.json"), encoding="utf-8"))["names"])
+    assert not lex.match_or_split("azi- im Blaupause")          # nicht Azima
+    assert not lex.match_or_split("Voi ng•. Antrieb Blaupause")  # nicht Cantare
+    assert lex.match("Rhi e: Chassis Blaupause")["de"] == "Rhino: Chassis Blaupause"
