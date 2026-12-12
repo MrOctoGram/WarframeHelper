@@ -1,2 +1,2 @@
 """WarframeHelper PC: Begleit-App für den zweiten Bildschirm."""
-__version__ = "0.3.0"
+__version__ = "0.3.1"

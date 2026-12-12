@@ -8,10 +8,12 @@ Karten im Inventar werden nie angeklickt (dort hieße Klick: Verkaufen).
 """
 from __future__ import annotations
 
+import re
 import time
 
-from .parse import (blocks, cards, collected_count, fragments, is_static, median_h, merge_pages, norm, page_similarity,
+from .parse import (blocks, cards, kind_of, collected_count, fragments, is_static, median_h, merge_pages, norm, page_similarity,
                     parse_count, relic_id, static_keys)
+from .digits import is_eye, read_count
 from .pips import find_pips
 
 try:
@@ -163,6 +165,7 @@ class Runner:
         settle = float(self.cfg.get("scroll_wait", 0.6))
         pages, last_blocks, same = [], None, 0
         names_seen, stale = set(), 0
+        unowned_seen = 0
         scroll_at = self.point(st, "scroll")
         scroll_px = None
         done = False
@@ -176,7 +179,25 @@ class Runner:
             words, img = self.look(f"{st['id']}-{i:03d}", with_img=True)
             bl = blocks(fragments(in_region(words, st.get("region"), img.size[0], img.size[1])))
             if st.get("badge") and hasattr(self.g, "ocr_crop") and (last_blocks is None or page_similarity(last_blocks, bl) < 0.95):
-                words = words + self.reread_badges(st, img, bl)
+                extra = self.reread_badges(st, img, bl)
+                if st.get("kind") in DIGIT_KINDS and hasattr(img, "crop"):
+                    # Hier zählt nur die eigene Ziffernerkennung (OCR las z. B. "x38" als 338, das Häkchen als 1
+                    # und die Schmiede-Zahl als Anzahl)
+                    words = drop_badge_counts(words, unit(img.size[1]))
+                # Nicht besessene Relikte (Auge-Symbol): Namen entfernen, die Kachel zählt nicht
+                gone = [e for e in extra if e.get("src") == "unowned"]
+                if gone:
+                    def inside(w, b):
+                        cx, cy = w["x"] + w["w"] / 2, w["y"] + w["h"] / 2
+                        return b["x"] - 2 <= cx <= b["x"] + b["w"] + 2 and b["y"] - 2 <= cy <= b["y"] + b["h"] + 2
+                    words = [w for w in words if not any(inside(w, b) for b in gone)]
+                    if st.get("kind") == "relics":
+                        unowned_seen += len(gone)
+                for e in extra:
+                    if e.get("src") == "name":  # nachgelesener Name ersetzt die Bruchstücke in seinem Feld
+                        x1, y1, x2, y2 = e.pop("box")
+                        words = [w for w in words if not (x1 <= w["x"] + w["w"] / 2 <= x2 and y1 <= w["y"] + w["h"] / 2 <= y2)]
+                words = words + [e for e in extra if e.get("src") != "unowned"]
             names_now = {norm(b["t"]) for b in bl if b["k"] == "name" and len(norm(b["t"])) >= 3}
             fresh = names_now - names_seen
             names_seen |= names_now
@@ -208,7 +229,7 @@ class Runner:
                         rid = relic_id(b["t"]) if b["k"] == "name" else None
                         if rid:
                             relic_seen.add(rid)
-                    if relic_limit and len(relic_seen) >= relic_limit + 10:
+                    if (relic_limit and len(relic_seen) >= relic_limit + 30) or unowned_seen >= 8:
                         self.log(f"Relikte: {len(relic_seen)} Kacheln gesehen, Rest ist nicht im Besitz")
                         done = True
                         break
@@ -248,32 +269,51 @@ class Runner:
             t += step
 
     def reread_badges(self, st, img, bl):
-        """Anzahl-Plaketten, die die Seitenerkennung verpasst hat, einzeln vergrößert nachlesen."""
-        h = median_h(bl)
+        """Anzahl-Plaketten, die die Seitenerkennung verpasst hat, nachlesen.
+
+        Relikte: eigene Ziffernerkennung (schnell, zuverlässig: "x3"). Sonst einmal vergrößert per OCR."""
+        u = unit(img.size[1])
         cs = cards(bl, width=img.size[0])
-        dx1, dy1, dx2, dy2 = st["badge"]
+        g = grid(cs, u)
         extra = []
+        relics = st.get("kind") == "relics" and hasattr(img, "crop")
+        digit = st.get("kind") in DIGIT_KINDS and hasattr(img, "crop")
         for c in cs:
-            if c.get("count") is not None:
-                continue
-            cx = c["x"] + c["w"] / 2
-            box = (cx + dx1 * h, c["y"] + dy1 * h, cx + dx2 * h, c["y"] + dy2 * h)
-            # Winzige Plaketten liest die Texterkennung je nach Vergrößerung mal so, mal so:
-            # mehrere Varianten probieren, bis eine Anzahl herauskommt.
-            got = []
-            for kw in BADGE_TRIES:
+            if relics and needs_name(c["t"]) and hasattr(self.g, "ocr_crop"):
+                # Bruchstück ("Requiem-Relikt:" ohne "II", "elikt: E7"): Namensfeld der Kachel vergrößert nachlesen
+                nb = name_box(c, u, g)
                 try:
-                    ws = self.g.ocr_crop(img, box, **kw)
-                except TypeError:
-                    ws = self.g.ocr_crop(img, box) if not got else []
+                    ws = self.g.ocr_crop(img, nb, scale=2.0)
                 except Exception as e:
-                    self.log(f"Nachlesen fehlgeschlagen: {e}")
-                    return extra
-                ws = [w for w in join_badge(ws) if parse_count(w["t"]) is not None]
-                if ws:
-                    got = ws
-                    break
-            extra.extend(got)
+                    self.log(f"Name nicht nachlesbar: {e}")
+                    ws = []
+                t = " ".join(w["t"] for w in sorted(ws, key=lambda w: (round((w["y"] + w["h"]) / (0.9 * u)), w["x"])))
+                if relic_id(t):
+                    extra.append({"t": t, "x": nb[0] + 0.5 * u, "y": nb[3] - 1.3 * u, "w": nb[2] - nb[0] - u, "h": u,
+                                  "src": "name", "box": nb})
+            if c.get("count") is not None and not digit:
+                continue
+            box = badge_box(st, c, u, g)
+            if digit:
+                try:
+                    n = read_count(img.crop(box), exp_h=0.75 * u, icon=not relics)
+                except Exception as e:  # pragma: no cover
+                    self.log(f"Ziffern nicht lesbar: {e}")
+                    n = None
+                if relics and not n and is_eye(img.crop(box), exp_h=0.75 * u):
+                    extra.append({"t": "", "x": c["x"], "y": c["y"], "w": c["w"], "h": c["h"], "src": "unowned"})
+                    continue
+                if n:
+                    # Als Wort an die Stelle der Plakette legen, die Auswertung ordnet es der Karte zu
+                    extra.append({"t": f"x{n}", "x": box[0] + 0.25 * (box[2] - box[0]), "y": box[1] + 0.35 * (box[3] - box[1]),
+                                  "w": 0.3 * (box[2] - box[0]), "h": 0.75 * u, "src": "digits"})
+                continue
+            try:
+                ws = self.g.ocr_crop(img, box)
+            except Exception as e:
+                self.log(f"Nachlesen fehlgeschlagen: {e}")
+                return extra
+            extra.extend(w for w in join_badge(ws) if parse_count(w["t"]) is not None)
         return extra
 
     # --- Gesamtlauf -----------------------------------------------------------------
@@ -319,3 +359,89 @@ def join_badge(ws):
     if parse_count(joined) is None:
         return ws
     return [dict(ws[0], t=joined, x=x, y=y, w=x2 - x, h=y2 - y)]
+
+
+def unit(img_h):
+    """Zeilenhöhe der Kartennamen in Pixeln (18,8 px bei 1080p); fester als der Median der Texthöhen."""
+    return 18.8 * img_h / 1080
+
+
+def _clusters(vals, gap):
+    groups = []
+    for v in sorted(vals):
+        if groups and v - groups[-1][-1] <= gap:
+            groups[-1].append(v)
+        else:
+            groups.append([v])
+    return groups
+
+
+def grid(cs, u):
+    """Spaltenmitten (aus vollständigen Namen) und Zeilen-Unterkanten der Kartennamen."""
+    cols = [sum(g) / len(g) for g in _clusters([c["x"] + c["w"] / 2 for c in cs if c["w"] >= 4 * u], 2 * u)]
+    rows = [max(g) for g in _clusters([c["y"] + c["h"] for c in cs], 1.6 * u)]
+    return cols, rows
+
+
+def columns(cs, h):  # alte Schnittstelle
+    return grid(cs, h)
+
+
+def badge_box(st, c, u, g=None):
+    """Bereich der Anzahl-Plakette einer Karte: an Spaltenmitte und Unterkante der Namenszeile ausgerichtet
+    (Bruchstücke und zweizeilige Namen verschieben den Kasten so nicht)."""
+    dx1, dy1, dx2, dy2 = st["badge"]
+    cx = c["x"] + c["w"] / 2
+    bottom = c["y"] + c["h"]
+    if g:
+        cols, rows = g
+        if cols:
+            near = min(cols, key=lambda m: abs(m - cx))
+            cx = near if abs(near - cx) <= 3 * u else cx
+        if rows:
+            near = min(rows, key=lambda m: abs(m - bottom))
+            bottom = near if abs(near - bottom) <= 1.8 * u else bottom
+    top = bottom - u  # Abstände in DEFAULT_STATIONS: ab Oberkante einer einzeiligen Namenszeile
+    return tuple(int(round(v)) for v in (cx + dx1 * u, top + dy1 * u, cx + dx2 * u, top + dy2 * u))
+
+
+DIGIT_KINDS = ("relics", "inventory")  # Anzahlen liest die eigene Ziffernerkennung (schnell, ohne OCR-Ausschnitte)
+RELIC_HINT = re.compile(r"elikt|lith|meso|neo|axi|requi|eterna", re.I)
+
+
+def needs_name(t):
+    """Relikt-Kachel, deren Name nur bruchstückhaft gelesen wurde."""
+    return bool(RELIC_HINT.search(t)) and not relic_id(t)
+
+
+def name_box(c, u, g=None):
+    """Namensfeld einer Relikt-Kachel (bis zu zwei Zeilen über der Unterkante), an Spalte/Zeile ausgerichtet."""
+    cx, bottom = c["x"] + c["w"] / 2, c["y"] + c["h"]
+    if g:
+        cols, rows = g
+        if cols:
+            near = min(cols, key=lambda m: abs(m - cx))
+            cx = near if abs(near - cx) <= 3 * u else cx
+        if rows:
+            near = min(rows, key=lambda m: abs(m - bottom))
+            bottom = near if abs(near - bottom) <= 1.8 * u else bottom
+    return tuple(int(round(v)) for v in (cx - 5.6 * u, bottom - 2.9 * u, cx + 5.6 * u, bottom + 0.4 * u))
+
+
+def drop_badge_counts(words, u):
+    """Von der OCR gelesene Anzahlen entfernen (die liest bei Relikten die Ziffernerkennung), aber Ziffern,
+    die zum Namen gehören ("Lith-Relikt: Cl" "4" = C14), stehen lassen."""
+    words = [dict(w) for w in words]
+    names = [w for w in words if kind_of(w["t"]) != "count"]
+    out = []
+    for w in sorted(words, key=lambda w: w["x"]):
+        if kind_of(w["t"]) != "count":
+            out.append(w)
+            continue
+        cy = w["y"] + w["h"] / 2
+        n = next((n for n in names if abs(n["y"] + n["h"] / 2 - cy) < 0.5 * u
+                  and -0.3 * u <= w["x"] - (n["x"] + n["w"]) <= 1.2 * u), None)
+        if n:  # an den Namen hängen, sonst hält die Auswertung "11" (Neo I1) für eine Anzahl
+            n["t"] = f'{n["t"]}{"" if n["t"][-1:].isalnum() and len(w["t"]) == 1 else " "}{w["t"]}'
+            n["w"] = max(n["w"], w["x"] + w["w"] - n["x"])
+    return out

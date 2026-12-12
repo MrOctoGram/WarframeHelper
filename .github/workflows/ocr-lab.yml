@@ -1,0 +1,28 @@
+name: OCR-Labor
+on:
+  workflow_dispatch:  # nur von Hand starten (Installation der deutschen Texterkennung dauert sehr lange)
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deutsche Texterkennung installieren (wie auf Toms PC)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Get-WindowsCapability -Online | Where-Object Name -Like 'Language.OCR*' | Select-Object Name, State
+          Add-WindowsCapability -Online -Name "Language.OCR~~~de-DE~0.0.1.0"
+      - run: pip install -r inventur/requirements.txt
+      - name: Labor
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python inventur/tests/ocr_lab.py de-DE en-US
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ocr-lab
+          path: ocr-lab/

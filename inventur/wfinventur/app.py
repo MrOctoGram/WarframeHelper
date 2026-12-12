@@ -220,8 +220,11 @@ class App:
             self.last_report = self._report(run_dir, meta, inv, unmatched, notes, uploaded)
             s = summary(inv)
             beep("done")
+            refused = [n.split(":")[0] for n in notes if "NICHT ersetzt" in n]
+            names = {"have": "Teile", "bp": "Blaupausen", "res": "Ressourcen", "mods": "Mods", "relics": "Relikte"}
+            warn = (" Nicht übernommen, weil zu viel Bekanntes fehlte: " + ", ".join(names.get(r, r) for r in refused) + ".") if refused else ""
             self.notify(("Fertig und hochgeladen. " if uploaded else "Fertig (nicht hochgeladen). ")
-                        + f"Relikte {s['Relikte']}, Teile {s['Teile']}, Ressourcen {s['Ressourcen']}, Mods {s['Mods']}.")
+                        + f"Relikte {s['Relikte']}, Teile {s['Teile']}, Ressourcen {s['Ressourcen']}, Mods {s['Mods']}." + warn)
         except Aborted as e:
             beep("error")
             self.notify(f"Abgebrochen{': ' + str(e) if str(e) else ''}. Es wurde nichts hochgeladen.")

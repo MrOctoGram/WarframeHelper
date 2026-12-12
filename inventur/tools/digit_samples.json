@@ -1,0 +1,149 @@
+[
+ {
+  "station": "relikte",
+  "image": "tests/fixtures/real/lab-relikte-000.jpg",
+  "words": "tests/fixtures/real/lab-relikte-000.words.json",
+  "skip": [
+   "Klappriger"
+  ],
+  "counts": [
+   3,
+   null,
+   4,
+   3,
+   null,
+   null,
+   2,
+   null,
+   2,
+   2,
+   null,
+   22,
+   2,
+   35,
+   23,
+   null,
+   36,
+   2,
+   2,
+   null
+  ]
+ },
+ {
+  "station": "relikte",
+  "image": "tests/fixtures/real/lab-relikte-005.jpg",
+  "words": "tests/fixtures/real/lab-relikte-005.words.json",
+  "skip": [
+   "Klappriger"
+  ],
+  "counts": [
+   null,
+   null,
+   19,
+   25,
+   null,
+   2,
+   29,
+   2,
+   8,
+   10,
+   7,
+   23,
+   null,
+   2,
+   19,
+   3,
+   5,
+   23,
+   18,
+   5
+  ]
+ },
+ {
+  "station": "relikte",
+  "image": "tests/fixtures/real/lab-relikte-001.jpg",
+  "words": "tests/fixtures/real/lab-relikte-001.words.json",
+  "skip": [
+   "Klappriger"
+  ],
+  "counts": [
+   null,
+   22,
+   2,
+   35,
+   23,
+   null,
+   36,
+   2,
+   2,
+   null,
+   2,
+   37,
+   35,
+   2,
+   39,
+   null,
+   null,
+   2,
+   null,
+   null
+  ]
+ },
+ {
+  "station": "relikte",
+  "image": "tests/fixtures/real/lab-relikte-009.jpg",
+  "words": "tests/fixtures/real/lab-relikte-009.words.json",
+  "skip": [
+   "Klappriger"
+  ],
+  "counts": [
+   13,
+   17,
+   28,
+   2,
+   8,
+   null,
+   10,
+   null,
+   4,
+   3,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "station": "relikte",
+  "image": "tests/fixtures/rel4.jpg",
+  "words": "tests/fixtures/rel4.words.json",
+  "counts": [
+   34,
+   32,
+   32,
+   29,
+   28,
+   26,
+   23,
+   23,
+   23,
+   22,
+   21,
+   20,
+   19,
+   19,
+   19,
+   18,
+   17,
+   17,
+   16,
+   16
+  ]
+ }
+]

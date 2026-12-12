@@ -86,8 +86,11 @@ def evaluate(stations, lex):
                     tiles[tgt]["seen"] += tiles[ident]["seen"]
                     del tiles[ident]
         idents = [i for i in order if i in tiles]
-        if limit:  # Relikte: die Liste zeigt danach alle nicht besessenen (ausgegraut)
-            idents = idents[:limit]
+        # Relikte: nicht besessene (Auge statt Anzahl) entfernt schon der Scan. Die Zahl "GESAMMELT" dient nur
+        # noch als Notbremse, falls die Auge-Erkennung ausfällt: falsch gelesene Namen dürfen echte Relikte am
+        # Ende der Liste (Requiem) nicht verdrängen.
+        if limit and len(idents) > limit + 25:
+            idents = idents[:limit + 25]
         for ident in idents:
             t = tiles[ident]
             t["count"] = _mode_count(t.pop("counts"))
@@ -144,8 +147,26 @@ def covered(stations):
     return out
 
 
+KEEP_RATIO = 0.85  # so viel vom alten Bestand muss wiedergefunden werden, sonst ist die Erkennung kaputt
+
+
 def _ok(new, old):
-    return len(new) > 0 and len(new) >= MIN_RATIO * len(old or {})
+    old = old or {}
+    if not new or len(new) < MIN_RATIO * len(old):
+        return False
+    if len(old) >= 20 and len(set(old) & set(new)) < KEEP_RATIO * len(old):
+        return False
+    return True
+
+
+def _sane(new, old):
+    """Ausreißer-Zahlen (Häkchen als "1" gelesen: 1 -> 11/111) durch den alten Wert ersetzen."""
+    out = dict(new)
+    for k, v in new.items():
+        o = (old or {}).get(k)
+        if isinstance(o, int) and isinstance(v, int) and v > 5 * o + 10:
+            out[k] = o
+    return out
 
 
 def apply(parts, relics, inv, stations, lex):
@@ -159,11 +180,13 @@ def apply(parts, relics, inv, stations, lex):
         if sec not in cov:
             continue
         new, old = inv[sec], parts.get(sec) or {}
+        new = _sane(new, old) if sec in ("have", "bp") else new
         if _ok(new, old):
             parts[sec] = dict(sorted(new.items()))
             notes.append(f"{sec}: {len(new)} Einträge (vorher {len(old)})")
         else:
-            notes.append(f"{sec}: NICHT ersetzt, nur {len(new)} gefunden (vorher {len(old)})")
+            kept = len(set(old) & set(new))
+            notes.append(f"{sec}: NICHT ersetzt, {len(new)} gefunden, nur {kept} von {len(old)} bisherigen wiedererkannt")
     if "mods" in cov and _ok(inv["mods"], parts.get("mods") or {}):
         parts["modRanks"] = inv["modRanks"]
         mx = {k: 1 for k, r in inv["modRanks"].items() if lex.mod_max.get(k) and str(lex.mod_max[k]) in r}
@@ -180,6 +203,7 @@ def apply(parts, relics, inv, stations, lex):
     src = inv["relics"] if "relics" in cov else None
     if src is not None:
         old = relics.get("counts") or {}
+        src = _sane(src, old)
         if _ok(src, old):
             relics = {k: v for k, v in relics.items() if k not in ("tmp",)}
             relics["counts"] = dict(sorted(src.items(), key=lambda kv: (-kv[1], kv[0])))
@@ -187,7 +211,7 @@ def apply(parts, relics, inv, stations, lex):
             relics["updatedAt"] = ts
             notes.append(f"relics: {len(src)} Sorten, {sum(src.values())} Stück (vorher {len(old)} Sorten)")
         else:
-            notes.append(f"relics: NICHT ersetzt, nur {len(src)} Sorten gefunden (vorher {len(old)})")
+            notes.append(f"relics: NICHT ersetzt, {len(src)} Sorten gefunden, nur {len(set(old) & set(src))} von {len(old)} bisherigen wiedererkannt")
     return parts, relics, notes
 
 

@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-031",
+      "date": "2026-12-12",
+      "title": "Inventur 1.2: genauer und schneller",
+      "items": [
+        "Die Inventur liest Anzahlen jetzt mit einer eigenen Ziffernerkennung statt mit der Windows-Texterkennung. Das ist schneller und verwechselt das Häkchen nicht mehr mit einer 1.",
+        "Im Inventar zählt nur noch die Zahl hinter dem Häkchen. Die Zahl neben dem Schmiede-Symbol (schon gebaut) wird nicht mehr als Anzahl genommen.",
+        "Relikte, die du nicht besitzt (Auge statt Anzahl), werden erkannt und nicht mehr mitgezählt.",
+        "Schlecht lesbare Relikt-Namen (Requiem, Neo I1, neue Relikte wie Lith P10) werden besser erkannt.",
+        "Sicherung: Findet eine Inventur viele bekannte Einträge nicht wieder, überschreibt sie deine Daten nicht.",
+        "Die Einblendungen des PC-Programms bleiben während der Inventur aus."
+      ]
+    },
+    {
       "id": "2026-12-11-pc-app-030",
       "date": "2026-12-11",
       "title": "PC-Programm 0.3.0: übersichtlicher",
