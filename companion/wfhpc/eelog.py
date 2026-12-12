@@ -45,6 +45,9 @@ def default_path():
     return os.path.join(base, "Warframe", "EE.log")
 
 
+DEF_WAVES = 3  # Verteidigung: Belohnung alle 3 Wellen (Toms Test 12.12.2026)
+
+
 def rotation(n_done):
     """Rotation der nächsten Belohnung, wenn schon n_done Belohnungen verteilt wurden."""
     return ROTATION[n_done % 4]
@@ -159,9 +162,9 @@ class LogState:
             if n and self.mission:
                 w = int(n.group(1))
                 self.mission["wave"] = w
-                # Belohnung nach Welle 5, 10, 15, ...: vor Welle w sind (w-1)//5 Runden verteilt
-                self.mission["rewards"] = (w - 1) // 5
-                ev.append({"type": "wave", "wave": w, "rotation": rotation((w - 1) // 5)})
+                # Belohnung nach Welle 3, 6, 9, ... (seit 2025, vorher alle 5 Wellen)
+                self.mission["rewards"] = (w - 1) // DEF_WAVES
+                ev.append({"type": "wave", "wave": w, "rotation": rotation((w - 1) // DEF_WAVES)})
         elif "SurvivalReward.lua: RewardUtilities: Gave reward tier" in msg and self.mission:
             self.mission["rewards"] += 1
             ev.append({"type": "reward_round", "count": self.mission["rewards"]})

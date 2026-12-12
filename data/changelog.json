@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-042",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4.2: Overlay-Fixes nach deinem Test",
+      "items": [
+        "Die Leiste oben bleibt jetzt dauerhaft sichtbar, auch im Orbiter, und geht nicht mehr ständig an und aus.",
+        "Verteidigung: Die Belohnung kommt alle 3 Wellen. Die Leiste rechnet jetzt richtig.",
+        "Hast du alle angebotenen Teile schon, empfiehlt das Overlay die Belohnung mit den meisten Dukaten.",
+        "Der Relikt-Tipp blitzt in der Mission nicht mehr kurz auf, sondern erscheint nur bei einer echten Relikt-Auswahl."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-041",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4.1: Relikt-Tipp schon vor dem Start",

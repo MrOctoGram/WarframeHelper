@@ -123,10 +123,13 @@ class Overlay(threading.Thread):
     def _render(self):
         rect = self.find_rect() if self.enabled and self.layers else None
         if not rect or rect[2] < 200 or rect[3] < 200:
-            if self._visible:
+            # kurze Aussetzer (Fokuswechsel, Fenster-Abfrage) nicht sofort ausblenden: sonst flackert es
+            self._miss = getattr(self, "_miss", 0) + 1
+            if self._visible and (not self.enabled or not self.layers or self._miss >= 8):
                 self.root.withdraw()
                 self._visible = False
             return
+        self._miss = 0
         if rect != self.rect:
             x, y, w, h = rect
             self.root.geometry(f"{w}x{h}+{x}+{y}")

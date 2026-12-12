@@ -15,7 +15,7 @@ import threading
 import time
 
 from . import overlay as ov
-from .eelog import LogWatcher, rotation
+from .eelog import DEF_WAVES, LogWatcher, rotation
 
 # Bereich des Belohnungsbildschirms, in dem die vier Namen stehen (Anteile des Spielbilds)
 REWARD_BAND = (0.10, 0.18, 0.90, 0.66)
@@ -30,7 +30,8 @@ def bar_lines(snap):
     """Text der Missionsleiste aus dem Log-Zustand. None = nichts anzeigen."""
     m = snap.get("mission") if snap else None
     if not snap or not snap.get("in_mission") or not m:
-        return None
+        # außerhalb der Mission dauerhaft eine ruhige Zeile (Tom: Leiste soll nicht an/aus gehen)
+        return "WarframeHelper", "bereit · F10: Relikt-Belohnung lesen"
     head = [m.get("name") or "Mission"]
     if m.get("tier") and " Riss" not in (m.get("name") or ""):
         head.append(f"{m['tier']}-Riss")
@@ -46,10 +47,10 @@ def bar_lines(snap):
         parts.append(f"⏱ {fmt_time(el)}")
     if t in ("MT_DEFENSE", "MT_MOBILE_DEFENSE") and m.get("wave"):
         w = m["wave"]
-        nxt = ((w - 1) // 5 + 1) * 5
+        nxt = ((w - 1) // DEF_WAVES + 1) * DEF_WAVES
         parts.append(f"Welle {w}")
         if t == "MT_DEFENSE":
-            parts.append(f"Belohnung nach Welle {nxt}: Rotation {rotation((w - 1) // 5)}")
+            parts.append(f"Belohnung nach Welle {nxt}: Rotation {rotation((w - 1) // DEF_WAVES)}")
     elif t == "MT_SURVIVAL" and el is not None:
         done = el // 300
         nxt = (done + 1) * 5
@@ -148,7 +149,8 @@ class Game:
             # Relikt-Auswahl vor dem Start (Sternenkarte) und im laufenden Riss. Vor dem Start ist die
             # Stufe oft noch unbekannt: dann zeigt die Web-App die besten Relikte jeder Stufe.
             threading.Thread(target=self.relic_picker, args=(ev.get("tier"), state.chosen_relic), daemon=True).start()
-        elif t in ("relic_picker_closed", "relic_chosen", "mission_start", "ship"):
+        elif t in ("relic_picker_closed", "relic_chosen", "mission_start", "ship", "relic_rewards", "relic_screen_open"):
+            self._advice_gen = getattr(self, "_advice_gen", 0) + 1
             self.overlay.hide("advice")
         if t == "relic_rewards":
             threading.Thread(target=self.relic_rewards, daemon=True).start()
@@ -208,6 +210,12 @@ class Game:
 
     # --- Relikt-Auswahl ------------------------------------------------------------------
     def relic_picker(self, tier, chosen):
+        # kurz warten: kommt gleich ein Schließen/Belohnungs-Ereignis, war es keine echte Auswahl (kein Flackern)
+        gen = getattr(self, "_advice_gen", 0)
+        time.sleep(1.5)
+        st = self.watcher.state if self.watcher else None
+        if gen != getattr(self, "_advice_gen", 0) or (st and st.relic_screen):
+            return
         key = json.dumps((chosen or {}).get("key"))
         res = self.ask_app(f"window.wfhPc.relicAdvice({json.dumps(tier)}, {key})")
         if not res or not res.get("ok") or not res.get("best"):
