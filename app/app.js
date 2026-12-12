@@ -2583,8 +2583,11 @@
           return { key: k, count: n, score: Math.round(w.score), needs: w.items.slice(0, 3), top: top ? top.name : null, vaulted: !!state.relics[k].v };
         })
         .sort((a, b) => b.score - a.score || b.count - a.count);
+      // Stufe unbekannt (Auswahl vor dem Missionsstart): die zwei besten je Stufe
+      const best = tier ? list.slice(0, 5) : ["Lith", "Meso", "Neo", "Axi", "Requiem"]
+        .flatMap((t) => list.filter((r) => r.key.startsWith(`${t} `)).slice(0, 2));
       const ch = chosen && state.relics[chosen] ? { key: chosen, count: counts[chosen] || 0, ...relicWorth(state.relics[chosen], statusMap) } : null;
-      return { ok: true, tier, best: list.slice(0, 5), total: list.length,
+      return { ok: true, tier, best, total: list.length,
         chosen: ch ? { key: ch.key, count: ch.count, needs: ch.items.slice(0, 3), score: Math.round(ch.score) } : null };
     },
     // EE.log: du hast mit Relikt `relic` die Belohnung `path` (/Lotus/StoreItems/...Recipes/...) bekommen.

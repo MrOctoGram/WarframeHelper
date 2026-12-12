@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-041",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4.1: Relikt-Tipp schon vor dem Start",
+      "items": [
+        "Die Einblendung „Deine besten Relikte“ erscheint jetzt auch bei der Relikt-Auswahl vor dem Missionsstart, nicht erst im laufenden Riss.",
+        "Ist die Riss-Stufe dort noch unbekannt, zeigt sie die zwei besten Relikte jeder Stufe."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-040",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4: Inventur prüfen vor dem Speichern",
