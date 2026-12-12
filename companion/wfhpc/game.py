@@ -249,7 +249,10 @@ class Game:
         res = self.ask_app(f"window.wfhPc.relicAdvice({json.dumps(tier)}, {key})")
         if not res or not res.get("ok") or not res.get("best"):
             return
-        self.overlay.show("advice", lambda cv, w, h: draw_advice(cv, w, h, res), seconds=90)
+        # Die Web-App antwortet manchmal erst nach Sekunden: wurde inzwischen gewählt, nichts mehr zeigen
+        if gen != getattr(self, "_advice_gen", 0):
+            return
+        self.overlay.show("advice", lambda cv, w, h: draw_advice(cv, w, h, res), seconds=30)
 
     # --- Relikt-Belohnung ----------------------------------------------------------------
     def ocr(self):
