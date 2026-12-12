@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-046",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4.6: Gewählte Belohnung selbst antippen",
+      "items": [
+        "Fehler behoben: Das Programm hat bisher eingetragen, was dein eigenes Relikt ergeben hat, nicht was du gewählt hast. Deine Wahl steht nicht im Spielprotokoll.",
+        "Jetzt wird nur das Relikt abgezogen. In der PC-Zentrale erscheint „Welche Belohnung hast du genommen?“. Ein Tipp darauf trägt das Teil ein.",
+        "Im Overlay erscheinen jetzt alle vier Belohnungen, auch wenn ein Name nicht sicher erkannt wurde."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-045",
       "date": "2026-12-12",
       "title": "PC-Zentrale: Belohnungen der Mission",
