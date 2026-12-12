@@ -2564,8 +2564,8 @@
         out.push({ ...pcRewardInfo(m.e.rw, statusMap), x: b.x, y: b.y, h: b.h, t: b.t, d: Math.round(m.d * 100) / 100 });
       }
       out.sort((a, b) => a.x - b.x);
-      // Bestes: erst was dir fehlt (letztes Teil zuerst), dann Platin, dann Dukaten
-      const score = (o) => (o.prio <= 1 ? 100000 - o.prio * 10000 : o.prio === 2 ? 5000 : 0) + (o.plat || 0) * 10 + (o.ducats || 0) / 10;
+      // Bestes: erst was dir fehlt (letztes Teil zuerst), sonst Dukaten (Tom verkauft kaum), Platin nur bei Gleichstand
+      const score = (o) => (o.prio <= 1 ? 100000 - o.prio * 10000 : o.prio === 2 ? 5000 : 0) + (o.ducats || 0) * 10 + (o.plat || 0) / 10;
       let best = null;
       for (const o of out) if (!best || score(o) > score(best)) best = o;
       if (best) best.best = true;

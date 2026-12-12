@@ -66,8 +66,8 @@ window.WFHBuilds = (() => {
   function loadTops() {
     if (topLoading) return;
     topLoading = true;
-    fetch("data/top-builds.json?v=35").then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
-    fetch("data/abilities.json?v=35").then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
+    fetch("data/top-builds.json?v=36").then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
+    fetch("data/abilities.json?v=36").then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
   }
   const allStarters = () => [...(tops || []), ...STARTERS];
   const builds = () => (S().parts.builds ||= {});

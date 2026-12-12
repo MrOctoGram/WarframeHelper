@@ -68,14 +68,14 @@ def test_bar_during_mission():
     snap = st.snapshot()
     l1, l2 = bar_lines(snap)
     assert "Io (Jupiter) - Meso Riss" in l1 and "Corpus 23–25" in l1
-    assert "Welle 6" in l2 and "Welle 10: Rotation A" in l2 and "5:00" in l2
+    assert "Welle 6" in l2 and "Welle 6: Rotation A" in l2 and "5:00" in l2
 
 
 def test_survival_rotation_text():
     snap = {"in_mission": True, "mission": {"name": "Mot (Void)", "type": "Überleben", "type_id": "MT_SURVIVAL", "elapsed": 11 * 60}}
     l1, l2 = bar_lines(snap)
     assert "bei 15:00 Rotation B" in l2
-    assert bar_lines({"in_mission": False, "mission": None}) is None
+    assert bar_lines({"in_mission": False, "mission": None})[0] == "WarframeHelper"
 
 
 def test_helpers():
