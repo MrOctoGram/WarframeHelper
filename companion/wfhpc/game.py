@@ -45,6 +45,10 @@ def bar_lines(snap):
     t = m.get("type_id") or ""
     if el is not None:
         parts.append(f"⏱ {fmt_time(el)}")
+    if t == "MT_DEFENSE" and not m.get("wave") and m.get("elapsed") is not None:
+        # Wellen stehen nur im Log des Hosts. Als Mitspieler zählen wir die Belohnungsrunden.
+        r = m.get("relic_runs") or 0
+        parts.append(f"Runde {r + 1} · Belohnung nach Welle {(r + 1) * DEF_WAVES} (Wellenzahl nur als Host)")
     if t in ("MT_DEFENSE", "MT_MOBILE_DEFENSE") and m.get("wave"):
         w = m["wave"]
         nxt = ((w - 1) // DEF_WAVES + 1) * DEF_WAVES
@@ -72,6 +76,25 @@ def reward_blocks(words, w, h):
         t = b["t"].strip()
         if len(t) >= 4 and any(ch.isalpha() for ch in t):
             out.append({"t": t, "x": round(b["x"] + b["w"] / 2), "y": round(b["y"]), "h": round(b["h"]), "bottom": round(b["y"] + b["h"])})
+    return out + merged_names(out, w)
+
+
+def merged_names(blocks, w):
+    """Lange Namen zerfallen in Wortgruppen nebeneinander ("Caliban" "Chassis" / "Blaupause").
+    Gruppen mit fast gleicher Unterkante und nahem x zu einem Namen je Spalte zusammenfügen."""
+    out = []
+    rest = sorted(blocks, key=lambda b: b["x"])
+    while rest:
+        g = [rest.pop(0)]
+        for b in list(rest):
+            if b["x"] - g[0]["x"] <= 0.075 * w and abs(b["bottom"] - g[0]["bottom"]) <= 40 and abs(b["y"] - g[0]["y"]) <= 60:
+                g.append(b)
+                rest.remove(b)
+        if len(g) > 1:
+            g.sort(key=lambda b: (b["y"] // 12, b["x"]))
+            out.append({"t": " ".join(b["t"] for b in g), "x": round(sum(b["x"] for b in g) / len(g)),
+                        "y": min(b["y"] for b in g), "h": max(b["bottom"] for b in g) - min(b["y"] for b in g),
+                        "bottom": max(b["bottom"] for b in g)})
     return out
 
 
@@ -115,20 +138,22 @@ class Game:
         if inv is not None and inv.busy():
             return None  # während der Inventur nichts einblenden (würde sonst mitgelesen)
         now = time.time()
-        if not self._hwnd or now - self._hwnd_at > 5:
-            self._hwnd = winapi.find_warframe()
-            self._hwnd_at = now
-        if not self._hwnd:
-            return None
         import ctypes
         u = ctypes.windll.user32
-        if u.IsIconic(self._hwnd) or not u.IsWindow(self._hwnd):
-            return None
-        # Nur zeigen, wenn Warframe vorn ist (sonst liegt das Overlay über anderen Programmen)
+        # Nur zeigen, wenn Warframe vorn ist. Das Vordergrundfenster selbst nehmen, wenn es zu Warframe
+        # gehört: find_warframe() fand mal das Spiel, mal ein anderes (unsichtbares) Fenster des Spiels,
+        # dann ging die Leiste alle paar Sekunden aus und an (Toms Test 12.12.).
         fg = u.GetForegroundWindow()
-        if fg != self._hwnd and fg != getattr(self.overlay, "_hwnd", None):
+        if fg and fg == getattr(self.overlay, "_hwnd", None):
+            fg = self._hwnd
+        elif fg and winapi._process_name(fg).startswith("warframe"):
+            if fg != self._hwnd:
+                self._hwnd, self._hwnd_at = fg, now
+        else:
             return None
-        return winapi.client_rect(self._hwnd)
+        if not fg or u.IsIconic(fg) or not u.IsWindow(fg):
+            return None
+        return winapi.client_rect(fg)
 
     # --- Web-App -------------------------------------------------------------------------
     def ask_app(self, expr):
@@ -269,6 +294,7 @@ class Game:
                 self.overlay.show("rewards", lambda cv, w, h: draw_status(cv, w, h, "Belohnungen nicht erkannt (F10 = nochmal lesen)"), seconds=6)
                 return
             self.last_rewards = items
+            self.log(f"Belohnungen erkannt: {[i.get('name') for i in items]}")
             self.overlay.show("rewards", lambda cv, w, h, it=items: draw_rewards(cv, w, h, it), seconds=25)
             # Fehlende Preise frisch von warframe.market holen und nachtragen
             missing = [i["slug"] for i in items if i.get("plat") is None and i.get("slug")]
