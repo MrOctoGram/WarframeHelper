@@ -160,6 +160,9 @@ class Game:
             threading.Thread(target=self.track_reward, args=(ev["path"], state.chosen_relic), daemon=True).start()
         if t == "mission_info":
             self._mission_rounds = len(self.session)
+            # Tom: beim Missionsstart soll das Programm (2. Bildschirm) gleich die Tipps zur Mission zeigen.
+            # Nur die Seite wechseln, das Fenster nicht nach vorn holen (sonst verliert das Spiel den Fokus).
+            self.ask_app("(/^#\\/pc\\/pruefen/.test(location.hash) || (location.hash = '#/pc'), 1)")
         elif t == "left_mission" and len(self.session) > self._mission_rounds:
             self.show_summary(self.session[self._mission_rounds:], "Bilanz dieser Mission")
 

@@ -90,3 +90,7 @@ kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border-radius: 5
 .rvrow.k-weg .rvkind { color: #e06c61; }
 .rvval { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted, #8a97a8); }
 .rvval b { color: var(--text, #e8edf3); }
+.pctips { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border, #2a3440); }
+.pctips h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold, #c9a85a); }
+.pcrel { margin: 4px 0 0; padding-left: 18px; }
+.pcrel li { margin: 2px 0; }
