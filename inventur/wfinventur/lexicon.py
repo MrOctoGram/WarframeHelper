@@ -28,6 +28,11 @@ class Lexicon:
             v.sort(key=lambda e: CAT_ORDER.index(e["cat"]) if e["cat"] in CAT_ORDER else 99)
         # Relikte nur exakt über das Muster erkennen, nie unscharf (sonst wird aus "Meso-Relikt: ?" A1)
         self.keys = [k for k, v in self.by_norm.items() if any(e["cat"] != "relic" for e in v)]
+        # Teile nach Endung ("chassis blaupause", "systeme") gruppiert: für unscharfe Suche nur unter Gleichen
+        self.by_tail: dict[str, list] = {}
+        for k in self.keys:
+            if ":" in k:
+                self.by_tail.setdefault(k.split(":", 1)[1].strip(), []).append(k)
         self.mod_max = {m["id"]: m.get("max", 0) for m in (mods or [])}
         self.relic_names = {e["key"].lower(): e["key"] for v in self.by_norm.values() for e in v if e["cat"] == "relic"}
 
@@ -81,10 +86,50 @@ class Lexicon:
             best = process.extractOne(q, self.keys, scorer=fuzz.ratio, score_cutoff=cutoff)
             if best:
                 return dict(self.by_norm[best[0]][0], score=round(best[1], 1))
+            t = self.tail_match(q)
+            if t:
+                return t
         else:  # pragma: no cover
             best = difflib.get_close_matches(q, self.keys, n=1, cutoff=cutoff / 100)
             if best:
                 return dict(self.by_norm[best[0]][0], score=90)
+        return None
+
+    def tail_match(self, q):
+        """Bauteil mit verstümmeltem Besitzer ("tita iap me: chassis" = Titania Prime: Chassis): Endung exakt,
+        Vorderteil unscharf, nur unter Teilen mit derselben Endung. Muss eindeutig vorn liegen."""
+        if not process:
+            return None
+        words = q.replace(":", " ").split()
+        for n in (2, 1):
+            if len(words) <= n:
+                continue
+            tail = " ".join(words[-n:])
+            cands = self.by_tail.get(tail)
+            if not cands:
+                continue
+            head = re.sub(r"[^a-zäöüß]", "", " ".join(words[:-n]))
+            if len(head) < 4:
+                return None
+            heads = {re.sub(r"[^a-zäöüß]", "", c.split(":", 1)[0]): c for c in cands}
+            # Das goldene "Prime" auf dem Bild liest die Texterkennung oft als "rime", "P me", "Pri e"
+            toks = words[:-n]
+            pk = next((i for i, w in enumerate(toks) if i and re.search(r"^(p[a-zäöüß']{0,4}|rime|rme|me|e)$", w)), None)
+            prime = pk is not None or bool(re.search(r"prime|rime|pri", " ".join(toks)))
+            heads = {h: c for h, c in heads.items() if h.endswith("prime") == prime} or heads
+            res = process.extract(head, list(heads), scorer=fuzz.ratio, limit=2)
+            if res and res[0][1] >= 70 and (len(res) < 2 or res[0][1] - res[1][1] >= 6):
+                return dict(self.by_norm[heads[res[0][0]]][0], score=min(85, round(res[0][1], 1)))
+            if prime:
+                # Nur den Namen vor dem verstümmelten "Prime" vergleichen ("Val ür Pt me" -> Valkyr)
+                base = re.sub(r"[^a-zäöüß]", "", "".join(toks[:pk if pk is not None else len(toks)]))
+                base = re.sub(r"(p|pt|pf|pi|pr|pri)$", "", base)
+                bases = {h[:-5]: c for h, c in heads.items() if h.endswith("prime")}
+                if len(base) >= 3 and bases:
+                    res = process.extract(base, list(bases), scorer=fuzz.ratio, limit=2)
+                    if res and res[0][1] >= 60 and (len(res) < 2 or res[0][1] - res[1][1] >= 10):
+                        return dict(self.by_norm[bases[res[0][0]]][0], score=70)
+            return None
         return None
 
     def match_trim(self, text):

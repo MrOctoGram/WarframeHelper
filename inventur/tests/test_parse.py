@@ -234,3 +234,27 @@ def test_relic_name_digit_kept_and_not_rank():
     assert [w["t"] for w in out] == ["Neo-Rellkt: 11"]
     c = cards(blocks(fragments(out)))[0]
     assert c["rank"] is None and c["t"].endswith("11")
+
+
+def test_tile_group_joins_broken_names():
+    from wfinventur.runner import tile_group
+    from wfinventur.parse import blocks, cards, fragments
+    ws = []
+    for i, cx in enumerate([170, 377, 584, 791, 998]):
+        ws.append({"t": f"Gauss: Chassis Blaupause{i}", "x": cx - 80, "y": 500, "w": 160, "h": 18})
+    ws += [{"t": "Titani", "x": 1146, "y": 342, "w": 49, "h": 18}, {"t": "Prime:", "x": 1213, "y": 337, "w": 55, "h": 23},
+           {"t": "Systeme", "x": 1170, "y": 365, "w": 76, "h": 21}]
+    out = cards(blocks(fragments(tile_group(ws, 1080))))
+    assert any(c["t"] == "Titani Prime: Systeme" for c in out), [c["t"] for c in out]
+
+
+def test_part_and_blueprint_counted_separately_and_garbled_prime():
+    lex = Lexicon(json.load(open(os.path.join(ROOT, "data", "inventory-names.json"), encoding="utf-8"))["names"])
+    assert lex.match("Tita ia P me: Chassis")["de"] == "Titania Prime: Chassis"
+    assert lex.match("Xak rime: Systeme")["de"] == "Xaku Prime: Systeme"
+    assert lex.match("Ember: Chassis")["de"] == "Ember: Chassis"
+    pages = [{"words": [{"t": "Ambassador: Gehäuse", "x": 100, "y": 300, "w": 160, "h": 18},
+                        {"t": "Ambassador: Gehäuse Blaupause", "x": 400, "y": 300, "w": 200, "h": 18}], "w": 1920, "h": 1080}]
+    inv, _, _ = evaluate([{"id": "inventar", "kind": "inventory", "done": True, "pages": pages}], lex)
+    key = "/Lotus/Weapons/Corpus/LongGuns/CrpArSniper/CrpArSniperRifle|Receiver"
+    assert inv["have"].get(key) == 1 and inv["bp"].get(key) == 1
