@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-044",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4.4: Overlay bleibt stabil",
+      "items": [
+        "Die Leiste oben ging alle paar Sekunden aus und an, weil das Programm das Spielfenster mal fand und mal nicht. Behoben. Davon war auch die Belohnungs-Übersicht betroffen.",
+        "Spielst du als Mitspieler (nicht Host), schreibt Warframe die Wellen nicht ins Protokoll. Die Leiste zeigt dann die Runde und nach welcher Welle die Belohnung kommt.",
+        "Lange Teilenamen auf dem Belohnungsbildschirm (z. B. „Caliban Chassis Blaupause“) werden besser erkannt."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-043",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4.3: Tipps zur Mission",

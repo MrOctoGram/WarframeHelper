@@ -112,3 +112,12 @@ def test_picker_before_start_has_no_stale_tier():
     ev2 = st.feed("700.000 Script [Info]: ThemedProjectionManager.lua: PopulateInventoryGrid")
     pick = [e for e in ev2 if e["type"] == "relic_picker"]
     assert pick and pick[0]["tier"] is None  # vor dem Start: Stufe unbekannt -> alle Stufen
+
+
+def test_client_defense_and_merged_names():
+    from wfhpc.game import merged_names
+    snap = {"in_mission": True, "mission": {"name": "X", "type_id": "MT_DEFENSE", "elapsed": 60, "wave": 0, "relic_runs": 1}}
+    assert "Runde 2" in bar_lines(snap)[1] and "Welle 6" in bar_lines(snap)[1]
+    b = [{"t": "Caliban", "x": 1255, "y": 414, "h": 18, "bottom": 433}, {"t": "Chassis", "x": 1391, "y": 414, "h": 18, "bottom": 433},
+         {"t": "Blaupause", "x": 1324, "y": 436, "h": 24, "bottom": 459}, {"t": "Nervo Prime", "x": 1091, "y": 412, "h": 47, "bottom": 459}]
+    assert [m["t"] for m in merged_names(b, 1920)] == ["Caliban Chassis Blaupause"]
