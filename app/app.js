@@ -2572,6 +2572,21 @@
       return { ok: true, items: out };
     },
     // Beim Relikt-Auswählen: deine Relikte dieser Stufe, die dir am meisten bringen
+    // Kurzinfo zu Relikten (Missions-Loottabelle): Bestand, was dir daraus fehlt, bestes Teil
+    relicBrief(keys) {
+      if (!state.relics) return {};
+      const statusMap = itemStatusMap();
+      const counts = state.owned?.counts || {};
+      const out = {};
+      for (const k of keys || []) {
+        const r = state.relics[k];
+        if (!r) continue;
+        const w = relicWorth(r, statusMap);
+        const top = r.rw.map((rw) => pcRewardInfo(rw, statusMap)).sort((a, b) => a.prio - b.prio || (b.ducats || 0) - (a.ducats || 0))[0];
+        out[k] = { count: counts[k] || 0, needs: w.items.slice(0, 2), top: top ? top.name : null, vaulted: !!r.v };
+      }
+      return out;
+    },
     // Tipps zur gerade geladenen Mission: Gegner-Schwächen und deine besten Relikte für die Riss-Stufe
     missionTips(factionId, tier) {
       const f = FACTIONS[factionId] || null;
