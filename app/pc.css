@@ -94,3 +94,9 @@ kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border-radius: 5
 .pctips h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold, #c9a85a); }
 .pcrel { margin: 4px 0 0; padding-left: 18px; }
 .pcrel li { margin: 2px 0; }
+.pcrots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; }
+.pcrot h4 { margin: 0 0 4px; font-size: 12px; color: var(--gold, #c9a85a); text-transform: uppercase; letter-spacing: .04em; }
+.pcrot ul { margin: 0; padding: 0; list-style: none; }
+.pcrot li { padding: 3px 6px; border-left: 3px solid transparent; margin: 2px 0; font-size: 13px; }
+.pcrot li.hot { border-left-color: var(--teal, #3fc1b0); background: rgba(63, 193, 176, .08); }
+.pcrot .need { color: var(--teal, #3fc1b0); }

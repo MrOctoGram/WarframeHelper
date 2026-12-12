@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-045",
+      "date": "2026-12-12",
+      "title": "PC-Zentrale: Belohnungen der Mission",
+      "items": [
+        "Während einer Mission zeigt die PC-Zentrale die Belohnungen der Mission für jede Rotation (A, B, C) mit Chance.",
+        "Dazu steht, wann welche Rotation kommt, zum Beispiel bei Verteidigung A, A, B, C alle 3 Wellen.",
+        "Relikte in der Liste zeigen, wie viele du hast und welche Teile dir daraus fehlen. Lohnende Relikte sind türkis markiert."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-044",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4.4: Overlay bleibt stabil",
