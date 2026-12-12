@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from .parse import RELIC_RE, norm
+from .parse import RELIC_RE, norm, relic_code, relic_era
 
 try:
     from rapidfuzz import fuzz, process
@@ -35,10 +35,8 @@ class Lexicon:
         m = RELIC_RE.search(text)
         if not m:
             return None
-        era = m.group(1).capitalize()
-        code = m.group(2).replace(" ", "").upper()
-        if era == "Requiem":
-            code = code.capitalize() if not re.fullmatch(r"I{1,3}V?|IV", code) else code
+        era = relic_era(m.group(1))
+        code = relic_code(m.group(1), m.group(2))
         key = self.relic_names.get(f"{era} {code}".lower())
         score = 100
         if not key:
@@ -46,6 +44,11 @@ class Lexicon:
             # OCR-Verwechsler bei Relikt-Codes: O/0, I/1, S/5, B/8
             fixed = code[:1] + code[1:].translate(str.maketrans("OILSB", "01158"))
             key = self.relic_names.get(f"{era} {fixed}".lower())
+        if not key and era != "Requiem":
+            fixed = code[:1] + code[1:].translate(str.maketrans("OILSB", "01158"))
+            if re.fullmatch(r"[A-Z]\d{1,2}", fixed):
+                # Relikt, das unsere Daten noch nicht kennen (neu im Spiel): Muster ist eindeutig, nicht raten
+                key, score = f"{era} {fixed}", 70
         if not key and era == "Requiem" and re.fullmatch(r"[A-Za-zÄÖÜäöü]{3,}", m.group(2)):
             key, score = f"Requiem {m.group(2).capitalize()}", 90  # neue Requiem-Relikte (z. B. Eterna)
         if key:
@@ -87,8 +90,8 @@ class Lexicon:
     def match_trim(self, text):
         """Wie match, aber kurze Störwörter vorn/hinten (aus Bildern erkannt) dürfen wegfallen."""
         m = self.match(text)
-        if m and m["score"] >= 95:
-            return m
+        if m and (m["score"] >= 95 or m["cat"] == "relic"):
+            return m  # Relikt-Codes nie durch Abschneiden "verbessern" ("Pl O" ist P10, nicht P1)
         words = text.split()
         best = m
         for a in range(0, min(3, len(words) - 1) + 1):

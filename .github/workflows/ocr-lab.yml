@@ -1,10 +1,6 @@
 name: OCR-Labor
 on:
-  push:
-    paths:
-      - "inventur/tests/ocr_lab.py"
-      - ".github/workflows/ocr-lab.yml"
-  workflow_dispatch:
+  workflow_dispatch:  # nur von Hand starten (Installation der deutschen Texterkennung dauert sehr lange)
 permissions:
   contents: read
 jobs:

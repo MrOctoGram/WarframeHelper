@@ -195,3 +195,42 @@ def test_runner_stops_despite_flicker():
     r = Runner(g, {"max_pages": 60}, log=lambda m: None)
     pages, done = r.scan_list(st)
     assert done and len(pages) < 12
+
+
+def test_apply_refuses_broken_scan():
+    """Erkennt eine Inventur viele bisherige Teile nicht wieder, wird nichts ersetzt; 1 -> 111 bleibt 1."""
+    from wfinventur.results import _sane
+    old = {"have": {f"/x/{i}|Chassis": 1 for i in range(40)}}
+    inv = {k: {} for k in ("bp", "res", "mods", "modRanks", "arcanes", "relics", "relicsRefined")}
+    inv["have"] = {f"/x/{i}|Chassis": 1 for i in range(25)}  # 15 von 40 verloren
+    st = [{"id": "inventar", "kind": "inventory", "done": True, "pages": []}]
+    parts, _, notes = apply(old, {}, inv, st, LEX)
+    assert parts["have"] == old["have"] and any("NICHT ersetzt" in n for n in notes)
+    assert _sane({"a": 111, "b": 3}, {"a": 1, "b": 2}) == {"a": 1, "b": 3}
+
+
+def test_relic_names_from_noisy_ocr():
+    from wfinventur.parse import relic_id
+    cases = {
+        "Requiemqelikt: I": "Requiem I|Intakt",
+        "RequienAelikt: Ill [Strahlend]": "Requiem III|Strahlend",
+        "Requien#elikt: IV": "Requiem IV|Intakt",
+        "Neo-Rellkt: 11": "Neo I1|Intakt",
+        "Neo-RefIkt: N24": "Neo N24|Intakt",
+        "Lith- Relikt: A2": "Lith A2|Intakt",
+        "Axi-Relikt: Yl": "Axi Y1|Intakt",
+    }
+    for t, want in cases.items():
+        assert relic_id(t) == want, (t, relic_id(t))
+
+
+def test_relic_name_digit_kept_and_not_rank():
+    from wfinventur.runner import drop_badge_counts
+    from wfinventur.parse import blocks, cards, fragments
+    ws = [{"t": "Neo-Rellkt:", "x": 120.8, "y": 544.8, "w": 98.0, "h": 18.4},
+          {"t": "11", "x": 226.8, "y": 546.0, "w": 11.6, "h": 17.2},
+          {"t": "x23", "x": 100, "y": 400, "w": 30, "h": 17}]
+    out = drop_badge_counts(ws, 18.8)
+    assert [w["t"] for w in out] == ["Neo-Rellkt: 11"]
+    c = cards(blocks(fragments(out)))[0]
+    assert c["rank"] is None and c["t"].endswith("11")

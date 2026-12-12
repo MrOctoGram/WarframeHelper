@@ -40,7 +40,8 @@ def refine_of(word: str):
     return None
 # "Meso-Relikt: D8", "Requiem-Relikt: Eterna", "Meso D8 Relikt", "MESO-RELIKT: E7"
 RELIC_RE = re.compile(
-    r"\b(lith|meso|neo|axi|requiem)(?:\s*-?\s*rel[^\s:;.]*)?\s*[:;.]?\s+([a-z]{1,2}\s?[\dlIoO]{1,2}|[a-z]{2,}|i{1,3}v?|iv)\b", re.I)
+    r"\b(lith|meso|neo|axi|requie[mn])(?:\s*-?\s*[^\s:;.]{3,6}t\b|\s*-?\s*rel[^\s:;.]*)?\s*[:;.]?\s+"
+    r"([a-z1|]{1,2}\s?[\dlIoO]{1,2}|[a-z]{2,}|i{1,3}v?|iv)\b", re.I)
 NUM = r"(\d{1,3}(?:[.,   ]\d{3})+|\d{1,7})"
 # Symbole vor der Zahl (Häkchen, Stapel), die die Texterkennung als Zeichen liest
 ICON = r"(?:[^\w\s\[\](){}|]|[©®@OoQØGgaAeEcC0]\s)?"  # Klammern nie: "[30]" ist ein Rang
@@ -177,6 +178,9 @@ def static_keys(pages_blocks, tol: float = 4.0):
     static = set()
     for a, b in zip(pages_blocks, pages_blocks[1:]):
         for x in a:
+            # Anzahlen nie: "x2" steht beim Scrollen oft zufällig an derselben Stelle (andere Kachel)
+            if x.get("k") == "count":
+                continue
             if any(same_block(x, y, tol) for y in b):
                 static.add((x["t"], round(x["x"] / 8), round(x["y"] / 8)))
     return static
@@ -203,7 +207,7 @@ def _clean_name(n):
         m = LEAD_COUNT_RE.match(t)
         if m:
             t, n["count"] = m.group(2), to_int(m.group(1))
-    for rx in RANK_TAIL_RES:
+    for rx in ([] if RELIC_RE.search(t) else RANK_TAIL_RES):  # Relikte haben keinen Rang ("Neo I1" liest sich "11")
         m = rx.search(t)
         if m and m.start() > 0:
             n["rank"] = int(m.group(1))
@@ -351,12 +355,30 @@ def collected_count(words):
     return int(m.group(1)) if m else None
 
 
+def relic_era(era: str) -> str:
+    return "Requiem" if era.lower().startswith("requie") else era.capitalize()
+
+
+def relic_code(era: str, code: str) -> str:
+    """Code aus der Texterkennung glätten: "11" -> "I1" (Neo I1), "Ill" -> "III" (Requiem)."""
+    code = code.replace(" ", "")
+    if relic_era(era) == "Requiem":
+        if re.fullmatch(r"[Il1|]{1,3}[Vv]?|[Il1|][Vv]", code):
+            return re.sub(r"[Il1|]", "I", code).upper()
+        return code.capitalize()
+    code = code.upper()
+    if code[:1] in "1|":
+        code = "I" + code[1:]
+    return code
+
+
 def relic_id(text: str):
     """Relikt-Kachel ohne Lexikon wiedererkennen ("Meso D8|Strahlend"), z. B. zum Zählen beim Scrollen."""
     m = RELIC_RE.search(text)
     if not m:
         return None
-    code = m.group(2).replace(" ", "").upper()
-    code = code[:1] + code[1:].translate(str.maketrans("OILSB", "01158"))
+    code = relic_code(m.group(1), m.group(2))
+    if relic_era(m.group(1)) != "Requiem":
+        code = code[:1] + code[1:].translate(str.maketrans("OILSB", "01158"))
     ref = next((refine_of(w) for w in text.split() if w.startswith("[") and refine_of(w)), None)
-    return f"{m.group(1).capitalize()} {code}|{ref or 'Intakt'}"
+    return f"{relic_era(m.group(1))} {code}|{ref or 'Intakt'}"

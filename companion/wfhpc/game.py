@@ -110,6 +110,9 @@ class Game:
     # --- Spielfenster --------------------------------------------------------------------
     def game_rect(self):
         from wfinventur import winapi
+        inv = getattr(self.app, "_inventur", None)
+        if inv is not None and inv.busy():
+            return None  # während der Inventur nichts einblenden (würde sonst mitgelesen)
         now = time.time()
         if not self._hwnd or now - self._hwnd_at > 5:
             self._hwnd = winapi.find_warframe()
@@ -141,7 +144,8 @@ class Game:
     # --- Ereignisse aus EE.log -----------------------------------------------------------
     def on_event(self, ev, state):
         t = ev["type"]
-        if t in ("relic_picker",):
+        if t == "relic_picker" and state.in_mission and ev.get("tier"):
+            # nur bei der Relikt-Auswahl im laufenden Riss, nicht im Menü Ausstattung > Void-Relikte
             threading.Thread(target=self.relic_picker, args=(ev.get("tier"), state.chosen_relic), daemon=True).start()
         elif t in ("relic_picker_closed", "relic_chosen", "mission_start", "ship"):
             self.overlay.hide("advice")
