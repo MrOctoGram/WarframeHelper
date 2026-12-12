@@ -2,6 +2,14 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-033",
+      "date": "2026-12-12",
+      "title": "Inventur 1.2.2: keine falschen Blaupausen mehr",
+      "items": [
+        "Die Inventur hat unleserliche Namen manchmal einer ähnlich klingenden Blaupause zugeordnet (z. B. Azima, Cantare). Das ist behoben, die falschen Einträge sind entfernt."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-032",
       "date": "2026-12-12",
       "title": "Inventur 1.2.1: Teile werden übernommen",
