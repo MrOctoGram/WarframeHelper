@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-top-builds",
+      "date": "2026-12-12",
+      "title": "Top-Builds von Overframe, auf Deutsch",
+      "items": [
+        "In der Build-Sammlung gibt es jetzt den Bereich „Top-Builds von Overframe“: der beliebteste Build für jeden deiner Frames (für Ember, Nekros und Banshee je zwei) und für 18 starke Waffen, darunter Ignis Wraith und Amprex.",
+        "Titel und Notizen sind eigene deutsche Kurzfassungen, Fähigkeiten und Mods tragen die offiziellen deutschen Namen. Der Link zum Original auf Overframe ist dabei.",
+        "„Übernehmen“ legt eine eigene Kopie mit Rängen und Polaritäten wie im Original an. Auf jeder Item-Seite stehen die passenden Top-Builds direkt bei den Builds."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-047",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4.7: Relikt-Tipp verschwindet rechtzeitig",
