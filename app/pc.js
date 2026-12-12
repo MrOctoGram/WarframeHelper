@@ -15,6 +15,7 @@
 
   const api = () => (window.pywebview && window.pywebview.api) || null;
   const onPage = () => /^#\/pc\b/.test(location.hash);
+  const onReview = () => /^#\/pc\/pruefen\b/.test(location.hash);
 
   async function poll() {
     clearTimeout(timer);
@@ -143,14 +144,125 @@
       return `<div class="pccard"><h2>PC-Programm aktualisieren</h2><div class="m">Diese Seite braucht das PC-Programm ab Version 0.3.0. Rechtsklick auf das Symbol neben der Uhr → „Update herunterladen“.</div></div>`;
     }
     if (!st) return `<div class="empty">${err ? `PC-Programm antwortet nicht: ${esc(err)}` : "Frage das PC-Programm …"}</div>`;
-    return `${statusChips()}${flash ? `<div class="pcflash">${esc(flash)}</div>` : ""}
+    const rv = st.inventur && st.inventur.review;
+    const banner = rv ? `<a class="pcupdate pcreviewbar" href="#/pc/pruefen"><div><b>Inventur wartet auf deine Prüfung</b><div class="m">${fmt(rv.changes)} Änderungen. Gespeichert wird erst, was du bestätigst.</div></div><span class="btn">Jetzt prüfen</span></a>` : "";
+    return `${statusChips()}${flash ? `<div class="pcflash">${esc(flash)}</div>` : ""}${banner}
       <div class="pcgrid"><div class="pccol">${missionCard()}${sessionCard()}</div><div class="pccol">${sideCards()}</div></div>`;
   }
 
   function page() {
+    if (onReview()) { loadReview(); return reviewPage(); }
     return `<header class="hero"><div class="kicker">PC-Programm${st ? ` ${esc(st.version)}` : ""}</div><h1 class="ptitle">PC-Zentrale</h1>
       <div class="m">Was das Programm gerade über dein Spiel weiß. Aktualisiert sich von selbst.</div></header>
       <div id="pc-root">${inner()}</div>`;
+  }
+
+
+  // ---------- Prüfliste nach der Inventur (#/pc/pruefen) ----------
+  // Die Texterkennung wird nie fehlerfrei. Darum speichert das PC-Programm erst, was hier angehakt ist.
+  let rv = null, rvErr = null, rvSel = new Set(), rvBusy = false, rvMsg = "", rvLoading = false;
+  const KIND = { neu: "neu", weg: "weg", anders: "geändert" };
+
+  async function loadReview() {
+    if (rvLoading) return;
+    rvLoading = true;
+    try {
+      for (let i = 0; i < 60 && !api(); i++) await new Promise((r) => setTimeout(r, 100));
+      const a = api();
+      if (!a || typeof a.pc_review !== "function") { rvErr = "Diese Seite braucht das PC-Programm ab Version 0.4.0."; }
+      else {
+        const r = await a.pc_review();
+        const fresh = r && r.review;
+        if (!rv || !fresh || fresh.at !== rv.at) {
+          rv = fresh || null;
+          rvSel = new Set();
+          if (rv) rv.sections.forEach((s) => s.items.forEach((it) => { if (it.checked) rvSel.add(it.id); }));
+        }
+        rvErr = r && r.ok ? null : (r && r.error) || "Keine Antwort";
+      }
+    } catch (e) { rvErr = String((e && e.message) || e); }
+    rvLoading = false;
+    paintReview();
+  }
+
+  function rvRow(it) {
+    const val = (v) => (v == null ? "–" : fmt(v));
+    return `<label class="rvrow k-${it.kind}${it.unsure ? " unsure" : ""}">
+      <input type="checkbox" data-rv="${esc(it.id)}"${rvSel.has(it.id) ? " checked" : ""}>
+      <span class="rvname">${esc(it.name)}${it.unsure ? `<em title="Schlecht lesbar oder unplausibel: bitte im Spiel nachsehen">unsicher</em>` : ""}</span>
+      <span class="rvkind">${KIND[it.kind]}</span>
+      <span class="rvval">${val(it.old)} → <b>${val(it.new)}</b></span>
+    </label>`;
+  }
+
+  function rvSection(s) {
+    const n = (k) => s.items.filter((i) => i.kind === k).length;
+    const on = s.items.filter((i) => rvSel.has(i.id)).length;
+    const unsure = s.items.filter((i) => i.unsure).length;
+    const big = s.items.length > 40;
+    const parts = [n("neu") && `${n("neu")} neu`, n("weg") && `${n("weg")} weg`, n("anders") && `${n("anders")} geändert`].filter(Boolean).join(", ");
+    if (!s.items.length) return `<section class="pccard rvsec"><div class="pccard-h"><h2>${esc(s.label)}</h2><span class="m">keine Änderung</span></div></section>`;
+    const warn = s.ok ? "" : `<div class="m warn">Auffällig viel Bekanntes wurde nicht gefunden. „Weg“ ist darum nicht angehakt: nur abhaken, was du wirklich nicht mehr hast.</div>`;
+    const sorted = [...s.items].sort((a, b) => (b.unsure - a.unsure) || ({ weg: 0, anders: 1, neu: 2 }[a.kind] - { weg: 0, anders: 1, neu: 2 }[b.kind]) || a.name.localeCompare(b.name, "de"));
+    return `<section class="pccard rvsec">
+      <div class="pccard-h"><h2>${esc(s.label)}</h2><span class="m">${esc(parts)} · ${on} von ${s.items.length} angehakt</span></div>
+      ${warn}${unsure ? `<div class="m">${unsure} unsichere Einträge stehen oben und sind nicht angehakt.</div>` : ""}
+      <div class="pcbtns rvbtns"><button type="button" class="mini" data-rvact="all:${s.id}">Alle</button><button type="button" class="mini" data-rvact="none:${s.id}">Keine</button><button type="button" class="mini" data-rvact="sure:${s.id}">Nur sichere</button></div>
+      <details class="rvlist"${big ? "" : " open"}><summary>${big ? `Liste zeigen (${s.items.length})` : "Liste"}</summary>${sorted.map(rvRow).join("")}</details>
+    </section>`;
+  }
+
+  function reviewInner() {
+    if (rvErr) return `<div class="pccard"><div class="m warn">${esc(rvErr)}</div></div>`;
+    if (rvMsg && !rv) return `<div class="pccard"><h2>Gespeichert</h2><div class="m">${esc(rvMsg)}</div><div class="pcbtns"><a class="btn" href="#/pc">Zur PC-Zentrale</a></div></div>`;
+    if (!rv) return `<div class="empty">${rvLoading ? "Lade Prüfliste …" : "Keine Inventur zum Prüfen offen. Drück im Orbiter F9, um eine zu starten."}</div>`;
+    const total = rv.sections.reduce((a, s) => a + s.items.length, 0);
+    const sum = rv.summary ? Object.entries(rv.summary).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ") : "";
+    return `<div class="pccard rvhead">
+        <div class="m">Gelesen: ${sum}</div>
+        <div class="m">Angehakt wird übernommen, der Rest bleibt wie vorher. Unsicheres im Spiel nachsehen.</div>
+        <div class="pcbtns"><button type="button" class="btn" data-rvact="save"${rvBusy ? " disabled" : ""}>${rvBusy ? "Speichere …" : `${rvSel.size} von ${total} Änderungen speichern`}</button><button type="button" class="mini" data-rvact="discard"${rvBusy ? " disabled" : ""}>Alles verwerfen</button></div>
+        ${rvMsg ? `<div class="pcflash">${esc(rvMsg)}</div>` : ""}
+      </div>
+      ${rv.sections.map(rvSection).join("")}`;
+  }
+
+  function reviewPage() {
+    return `<header class="hero"><div class="kicker">Inventur</div><h1 class="ptitle">Inventur prüfen</h1>
+      <div class="m">Was die Inventur gelesen hat, verglichen mit deinem gespeicherten Stand.</div></header>
+      <div id="rv-root">${reviewInner()}</div>`;
+  }
+
+  function paintReview() {
+    const root = document.getElementById("rv-root");
+    if (root && onReview()) {
+      const opened = [...root.querySelectorAll("details.rvlist")].map((d) => d.open);
+      root.innerHTML = reviewInner();
+      root.querySelectorAll("details.rvlist").forEach((d, i) => { if (opened[i] != null) d.open = opened[i]; });
+    }
+  }
+
+  async function reviewAct(cmd) {
+    const a = api();
+    if (!rv || !a) return;
+    const [what, sec] = cmd.split(":");
+    const items = sec ? (rv.sections.find((s) => s.id === sec) || { items: [] }).items : [];
+    if (what === "all") items.forEach((i) => rvSel.add(i.id));
+    else if (what === "none") items.forEach((i) => rvSel.delete(i.id));
+    else if (what === "sure") items.forEach((i) => (i.unsure ? rvSel.delete(i.id) : rvSel.add(i.id)));
+    else if (what === "discard") {
+      if (!confirm("Diese Inventur verwerfen? Gespeichert wird nichts.")) return;
+      await a.pc_review_discard();
+      rv = null; rvMsg = "Verworfen. Es wurde nichts gespeichert.";
+    } else if (what === "save") {
+      rvBusy = true; rvMsg = ""; paintReview();
+      const r = await a.pc_review_save([...rvSel]);
+      rvBusy = false;
+      if (r && r.ok) { rv = null; rvMsg = `${r.message} Die App lädt die neuen Daten beim nächsten Öffnen der Seiten.`; }
+      else rvMsg = `Speichern ging nicht: ${(r && r.error) || "unbekannt"}. Die Liste bleibt offen, du kannst es nochmal versuchen.`;
+      poll();
+    }
+    paintReview();
   }
 
   // Kleine Live-Karte in der Seitenleiste
@@ -166,7 +278,7 @@
 
   function paint() {
     const root = document.getElementById("pc-root");
-    if (root && onPage()) root.innerHTML = inner();
+    if (root && onPage() && !onReview()) root.innerHTML = inner();
     const lc = document.getElementById("pclive");
     if (lc) {
       lc.innerHTML = liveCard();
@@ -204,8 +316,19 @@
     document.addEventListener("change", (e) => {
       const c = e.target.closest("[data-pcopt]");
       if (c) setOpt(c.dataset.pcopt, c.checked);
+      const r = e.target.closest("[data-rv]");
+      if (r) {
+        if (r.checked) rvSel.add(r.dataset.rv); else rvSel.delete(r.dataset.rv);
+        const b = document.querySelector('[data-rvact="save"]');
+        const total = rv ? rv.sections.reduce((a, s) => a + s.items.length, 0) : 0;
+        if (b && !rvBusy) b.textContent = `${rvSel.size} von ${total} Änderungen speichern`;
+      }
     });
-    window.addEventListener("hashchange", () => { if (onPage()) poll(); });
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rvact]");
+      if (b) { e.preventDefault(); reviewAct(b.dataset.rvact); }
+    });
+    window.addEventListener("hashchange", () => { rvMsg = ""; if (onPage()) poll(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
     poll();
   }

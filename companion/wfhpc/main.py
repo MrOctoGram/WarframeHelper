@@ -154,6 +154,34 @@ class AppApi:
             return {"ok": False, "error": str(e)}
 
 
+    # Prüfliste nach der Inventur ---------------------------------------------------------
+    def pc_review(self):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        inv = self._app._inventur
+        return {"ok": True, "review": inv.review() if inv else None}
+
+    def pc_review_save(self, accepted):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        inv = self._app._inventur
+        if not inv:
+            return {"ok": False, "error": "Inventur nicht verfügbar"}
+        try:
+            ok, msg = inv.review_save(accepted)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        except Exception as e:
+            log(f"Prüfliste speichern: {e}")
+            return {"ok": False, "error": str(e)}
+
+    def pc_review_discard(self):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        if self._app._inventur:
+            self._app._inventur.review_discard()
+        return {"ok": True}
+
+
 class SettingsApi:
     def __init__(self, app: "App"):
         self._app = app
@@ -278,7 +306,7 @@ class App:
             return
         try:
             from .inventur import Inventur
-            self._inventur = Inventur(self._notify, log)
+            self._inventur = Inventur(self._notify, log, on_review=self._open_review)
             self._inventur.sync_token(self._cfg["githubToken"], self._cfg["repo"])
             hint = self._inventur.start_hook(extra=self._on_key)
             if hint:
@@ -376,6 +404,15 @@ class App:
                 self._window.evaluate_js("location.hash = '#/pc'")
             except Exception as e:
                 log(f"PC-Zentrale: {e}")
+
+    def _open_review(self):
+        """Nach der Inventur: Fenster zeigen und die Prüfliste aufschlagen."""
+        self._show()
+        if self._window:
+            try:
+                self._window.evaluate_js("location.hash = '#/pc/pruefen'")
+            except Exception as e:
+                log(f"Prüfliste: {e}")
 
     def _reload_main(self):
         if self._window:

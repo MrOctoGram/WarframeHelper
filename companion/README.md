@@ -23,6 +23,9 @@ Das Fenster öffnet sich auf dem zweiten Bildschirm und merkt sich Position und 
 
 ## Inventur per F9
 
+Ab 0.4: Nach dem Lesen öffnet sich die Seite **Inventur prüfen**. Dort steht alles, was neu, weg oder geändert
+wäre. Gespeichert wird nur, was angehakt ist; unsichere Einträge sind vorab nicht angehakt.
+
 Die Inventur aus dem eigenständigen Inventur-Programm steckt jetzt hier drin: im Orbiter **F9** drücken,
 **Esc** bricht ab. Im Menü des Symbols unter **Inventur** gibt es außerdem „Nur aktuelle Ansicht lesen“,
 „Letzten Bericht öffnen“ und „Klickpunkte einrichten“. Details zum Ablauf: [inventur/README.md](../inventur/README.md).

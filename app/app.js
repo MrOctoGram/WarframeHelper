@@ -2210,7 +2210,7 @@
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
-    else if (path === "pc" && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
+    else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
       state.page = null;
       state.view = VIEWS.includes(path) ? path : "plan";
