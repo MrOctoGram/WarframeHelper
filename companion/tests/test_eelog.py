@@ -105,3 +105,10 @@ def test_summary():
     assert head.startswith("3 Relikte") and "~8 Platin" in head and "50 Dukaten" in head
     assert used == "Meso V15 ×2, Axi D6 ×1"
     assert rows[0][0] == "★ Paris Prime Griff ×2" and rows[1][1] == "–"
+
+
+def test_picker_before_start_has_no_stale_tier():
+    st, ev, now = run(LOG)
+    ev2 = st.feed("700.000 Script [Info]: ThemedProjectionManager.lua: PopulateInventoryGrid")
+    pick = [e for e in ev2 if e["type"] == "relic_picker"]
+    assert pick and pick[0]["tier"] is None  # vor dem Start: Stufe unbekannt -> alle Stufen

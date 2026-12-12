@@ -139,6 +139,7 @@ class LogState:
                     ev.append({"type": "left_mission", "mission": dict(self.mission or {})})
                 self.in_mission = False
                 self.relic_screen = False
+                self.selected = None  # alte Auswahl gilt nicht für die nächste Relikt-Auswahl
                 self._pending_load = False
                 ev.append({"type": "ship"})
             elif self.mission:

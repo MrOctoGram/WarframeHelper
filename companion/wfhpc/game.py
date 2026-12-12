@@ -144,8 +144,9 @@ class Game:
     # --- Ereignisse aus EE.log -----------------------------------------------------------
     def on_event(self, ev, state):
         t = ev["type"]
-        if t == "relic_picker" and state.in_mission and ev.get("tier"):
-            # nur bei der Relikt-Auswahl im laufenden Riss, nicht im Menü Ausstattung > Void-Relikte
+        if t == "relic_picker" and self.app._cfg.get("overlays", True):
+            # Relikt-Auswahl vor dem Start (Sternenkarte) und im laufenden Riss. Vor dem Start ist die
+            # Stufe oft noch unbekannt: dann zeigt die Web-App die besten Relikte jeder Stufe.
             threading.Thread(target=self.relic_picker, args=(ev.get("tier"), state.chosen_relic), daemon=True).start()
         elif t in ("relic_picker_closed", "relic_chosen", "mission_start", "ship"):
             self.overlay.hide("advice")
