@@ -61,6 +61,15 @@ window.WFHBuilds = (() => {
     arcLoading = true;
     fetch("data/arcanes.json?v=21").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
   }
+  // Top-Builds von Overframe (data/top-builds.json, Texte auf Deutsch) + offizielle DE-Fähigkeitsnamen (data/abilities.json)
+  let tops = null, abil = null, topLoading = false;
+  function loadTops() {
+    if (topLoading) return;
+    topLoading = true;
+    fetch("data/top-builds.json?v=35").then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
+    fetch("data/abilities.json?v=35").then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
+  }
+  const allStarters = () => [...(tops || []), ...STARTERS];
   const builds = () => (S().parts.builds ||= {});
   const modIdx = () => {
     if (!S().mods) return null;
@@ -254,33 +263,43 @@ window.WFHBuilds = (() => {
         ${c.forma ? `<span class="tag">${c.forma} Forma</span>` : ""}</div></div></a>`;
   }
 
-  function starterCards(filterItem) {
+  function starterCards(filterItem, which) {
     const taken = new Set(Object.values(builds()).map((b) => b.from));
-    return STARTERS.filter((s) => !taken.has("start:" + s.key)).map((s) => {
+    const pool = which === "top" ? tops || [] : which === "own" ? STARTERS : allStarters();
+    return pool.filter((s) => !taken.has("start:" + s.key)).map((s) => {
       const it = findItem(s.item);
       if (!it || (filterItem && baseName(filterItem.name) !== baseName(it.name))) return "";
+      if (!filterItem && s.votes && !ownsBase(it)) return ""; // in der Sammlung nur Top-Builds für Sachen, die Tom hat
+      const src = s.votes ? `<span class="tag ok">Overframe · ${s.votes} 👍</span>` : "";
       return `<div class="item bcard starter">${A.imgHtml(it)}<div><div class="n">${esc(it.name)}: ${esc(s.name)}</div>
-        <div class="m">${esc(s.note.split(". ")[0])}.</div>
+        <div class="m">${esc(s.note.split(". ")[0])}.</div>${src ? `<div class="tags">${src}</div>` : ""}
         <div class="tags">${Object.values(s.mods).slice(0, 4).map((n) => `<span class="tag">${esc(modIdx()?.byName[n]?.de || n)}</span>`).join("")}<span class="tag">…</span></div></div>
         <button class="btn small" data-bstart="${s.key}">Übernehmen</button></div>`;
     }).join("");
   }
-  // Grundversion bevorzugen, außer Tom hat die Prime-Version (dann die)
+  // Grundversion bevorzugen, außer Tom hat die Prime-Version (dann die). Waffen: exakter Name.
   function findItem(name) {
     const xp = S().profile?.xp || {};
+    const exact = S().items.find((i) => i.name === name && i.group !== "Warframes");
+    if (exact) return exact;
     const cands = S().items.filter((i) => i.group === "Warframes" && baseName(i.name) === name);
     return cands.find((i) => xp[i.id] !== undefined && /Prime$/.test(i.name)) || cands.find((i) => xp[i.id] !== undefined) || cands.find((i) => i.name === name) || cands[0];
   }
+  function ownsBase(it) {
+    const xp = S().profile?.xp;
+    if (!xp) return true;
+    return S().items.some((i) => i.group === it.group && baseName(i.name) === baseName(it.name) && xp[i.id] !== undefined);
+  }
   function takeStarter(key) {
-    const s = STARTERS.find((x) => x.key === key);
+    const s = allStarters().find((x) => x.key === key);
     const it = s && findItem(s.item);
     const idx = modIdx();
     if (!it || !idx) return;
     const mods = {};
-    for (const [k, n] of Object.entries(s.mods)) { const m = idx.byName[n]; if (m) mods[k] = { id: m.id, r: m.max }; }
+    for (const [k, n] of Object.entries(s.mods)) { const m = idx.byName[n]; if (m) mods[k] = { id: m.id, r: Math.min(m.max, s.ranks?.[k] ?? m.max) }; }
     const arcs = s.arcs.map((n) => arcanes?.find((a) => a.n === n)).filter(Boolean).map((a) => ({ id: a.id, r: a.max || ARC_RANK_MAX }));
     const id = createBuild(it.id, { name: s.name, note: s.note, url: s.url || "", mods, arcs, from: "start:" + key });
-    suggestPolarity(id);
+    if (s.pol) update(id, (b) => { b.pol = { ...s.pol }; }, true); else suggestPolarity(id);
     location.hash = buildHref(id);
   }
 
@@ -289,11 +308,13 @@ window.WFHBuilds = (() => {
   function renderList() {
     const box = document.getElementById("builds-list");
     if (!box) return;
-    A.loadMods(); loadArcanes();
+    A.loadMods(); loadArcanes(); loadTops();
     const all = Object.entries(builds()).sort((a, b) => (b[1].up || "").localeCompare(a[1].up || ""));
     const q = listQuery.trim().toLowerCase();
     const list = all.filter(([, b]) => !q || [b.name, itemOf(b)?.name, b.note].some((s) => s && s.toLowerCase().includes(q)));
-    const starters = modIdx() ? starterCards() : "";
+    const starters = modIdx() ? starterCards(null, "own") : "";
+    const topCards = modIdx() ? starterCards(null, "top") : "";
+    const topN = (topCards.match(/class="item bcard starter"/g) || []).length;
     document.getElementById("builds-summary").innerHTML = `<div class="hero"><div class="kicker">Arsenal</div><div class="ptitle">Build-Sammlung</div>
       <div class="m">Deine Mod-Setups pro Frame und Waffe. Tipp auf einen Slot zum Ändern. Fehlende Mods und Kapazität rechnet der Helper mit.</div></div>
       <div class="bnew">
@@ -305,6 +326,7 @@ window.WFHBuilds = (() => {
         <div class="bnew"><input id="b-code" type="text" placeholder="WFH1.… oder Link" autocomplete="off"><button class="btn" id="b-import" type="button">Ansehen</button></div>
         <div class="m" id="b-import-err"></div></details>`;
     box.innerHTML = (starters ? `<h2>Vorschläge zum Übernehmen</h2><div class="list blist">${starters}</div>` : "") +
+      (topN ? `<details class="btops"><summary><h2>Top-Builds von Overframe · ${topN}</h2><span class="m">Die beliebtesten Builds für deine Frames und Waffen, Texte auf Deutsch. Übernehmen legt eine eigene Kopie an.</span></summary><div class="list blist">${topCards}</div></details>` : "") +
       `<h2>Meine Builds${all.length ? ` · ${all.length}` : ""}</h2>` +
       (all.length > 4 ? `<input id="b-search" type="search" class="bsearch" placeholder="Builds durchsuchen" value="${esc(listQuery)}" autocomplete="off">` : "") +
       (list.length ? `<div class="list blist">${list.map(([id, b]) => cardHtml(id, b)).join("")}</div>`
@@ -312,13 +334,27 @@ window.WFHBuilds = (() => {
       `<div class="m" id="b-sync">${esc(S().partsSync || "")}</div>`;
   }
 
+  // Fähigkeiten eines Frames mit offiziellen deutschen Namen
+  function abilitiesFor(item) {
+    if (!item || !abil || !["Warframes", "Archwing", "Necramechs"].includes(item.group)) return null;
+    return abil[item.name] || abil[baseName(item.name)] || null;
+  }
+  function abilitiesHtml(item, open) {
+    const f = abilitiesFor(item);
+    if (!f) return "";
+    return `<details class="babil"${open ? " open" : ""}><summary>Fähigkeiten (deutsche Namen wie im Spiel)</summary><ol>
+      ${f.ab.map((a) => `<li><b>${esc(a.de)}</b>${a.en && a.en !== a.de ? ` <small class="m">(${esc(a.en)})</small>` : ""}<div class="m">${esc(a.d)}</div></li>`).join("")}</ol>
+      ${f.passive ? `<div class="m"><b>Passiv:</b> ${esc(f.passive)}</div>` : ""}</details>`;
+  }
+
   // Abschnitt auf der Item-Seite
   function itemSection(item) {
     const L = layout(item);
     if (!L.n && !L.arcs) return "";
     const mine = Object.entries(builds()).filter(([, b]) => b.item === item.id);
+    loadTops();
     const st = modIdx() ? starterCards(item) : "";
-    return `<h2>Builds</h2><div class="bitem">
+    return `<h2>Builds</h2><div class="bitem">${abilitiesHtml(item)}
       <a class="ofbtn" href="${overframeUrl(item)}" target="_blank" rel="noopener"><span>Top-Builds auf Overframe</span><small>overframe.gg ↗</small></a>
       ${mine.length ? `<div class="linkrow">${mine.map(([id, b]) => { const c = calc(b); const { miss } = missing(b); return `<a class="pill" href="${buildHref(id)}">${esc(b.name)}<small>${hasInventory() && miss.length ? `${miss.length} fehlen` : `${c.used}/${c.cap}`}</small></a>`; }).join("")}</div>` : ""}
       ${st ? `<div class="list blist">${st}</div>` : ""}
@@ -328,7 +364,7 @@ window.WFHBuilds = (() => {
 
   // Build-Seite (#/b/<id>)
   function page(id) {
-    A.loadMods(); loadArcanes();
+    A.loadMods(); loadArcanes(); loadTops();
     const b = builds()[id];
     if (!b) return `<div class="empty">Build nicht gefunden. <a href="#/builds">Zur Sammlung</a></div>`;
     return editorHtml(b, id, false);
@@ -384,7 +420,7 @@ window.WFHBuilds = (() => {
          <label class="bfield"><span>Overframe-Link (optional)</span><input id="b-url" type="url" inputmode="url" placeholder="https://overframe.gg/build/…" value="${esc(b.url)}"></label>
          <label class="check"><input type="checkbox" id="b-reactor" ${(b.cap ?? 60) === 60 ? "checked" : ""}> Orokin-Reaktor bzw. -Katalysator eingebaut (doppelte Kapazität)</label>`;
     return head + actions + capBar(c) + capNote +
-      `<div class="pgrid"><div class="pcol">
+      `<div class="pgrid"><div class="pcol">${abilitiesHtml(it)}
         <div class="arsenal">
           ${top.length ? `<div class="bgrid top">${top.map(slot).join("")}</div>` : ""}
           ${rest.length ? `<div class="bgrid">${rest.map(slot).join("")}</div>` : ""}

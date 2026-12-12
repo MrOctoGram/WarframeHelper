@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-faehigkeiten-de",
+      "date": "2026-12-12",
+      "title": "Fähigkeiten auf Deutsch, Platz für Top-Builds",
+      "items": [
+        "Auf jeder Frame-Seite und in jedem Frame-Build stehen jetzt die vier Fähigkeiten und die Passive mit den offiziellen deutschen Namen aus dem Spiel (z. B. Feueropfer statt Immolation), samt kurzer Beschreibung.",
+        "Die Build-Sammlung kann jetzt Top-Builds von Overframe anzeigen und übernehmen. Die Builds selbst folgen, sobald Overframe wieder erreichbar ist."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-041",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4.1: Relikt-Tipp schon vor dem Start",
