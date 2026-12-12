@@ -120,6 +120,10 @@ class App:
         self.mode = None  # "run", "calib"
         self.icon = None
         self.last_report = None
+        # Prüfliste: im PC-Programm gesetzt. Dann wird nach dem Scan nichts mehr still gespeichert,
+        # sondern on_review() aufgerufen; hochgeladen wird erst mit confirm_review().
+        self.on_review = None
+        self.pending = None
 
     # --- Meldungen ---------------------------------------------------------------------
     def log(self, msg):
@@ -210,6 +214,16 @@ class App:
             self._write(run_dir, "ergebnis.json", full)
             notes = []
             uploaded = False
+            if not only_current and self.cfg.get("upload") and self.cfg.get("token") and self.on_review:
+                self.prepare_review(run_dir, raw, full, inv, entries, data["stations"], lex)
+                self.last_report = self._report(run_dir, meta, inv, unmatched, ["Wartet auf Prüfung im PC-Programm"], False)
+                beep("done")
+                self.notify("Inventur fertig. Bitte im PC-Programm prüfen, was übernommen werden soll.")
+                try:
+                    self.on_review()
+                except Exception as e:
+                    self.log(f"Prüfliste öffnen: {e}")
+                return
             if not only_current and self.cfg.get("upload") and self.cfg.get("token"):
                 notes = self.upload(raw, full, inv, data["stations"], lex)
                 uploaded = True
@@ -244,6 +258,52 @@ class App:
             self._cleanup_runs()
             self.mode = None
             self.busy.release()
+
+    # --- Prüfliste ---------------------------------------------------------------------
+    def prepare_review(self, run_dir, raw, full, inv, entries, stations, lex):
+        from . import review
+        gh = GitHub(self.cfg["token"], self.cfg["repo"], self.cfg["branch"])
+        ref = self.cfg["branch"]
+        parts = gh.read_json("owned-parts.json", ref) or {}
+        relics = gh.read_json("owned-relics.json", ref) or {}
+        rv = review.build(parts, relics, inv, entries, stations, lex)
+        rv["summary"] = summary(inv)
+        rv["run"] = os.path.basename(run_dir)
+        light = [{k: v for k, v in st.items() if k != "pages"} for st in stations]
+        self.pending = {"review": rv, "raw": raw, "full": full, "inv": inv, "stations": light, "lex": lex}
+        self._write(run_dir, "pruefliste.json", rv)
+        return rv
+
+    def review_info(self):
+        p = self.pending
+        return p["review"] if p else None
+
+    def confirm_review(self, accepted):
+        """Bestätigte Änderungen hochladen. Liefert (ok, Meldung)."""
+        from . import review
+        p = self.pending
+        if not p:
+            return False, "Keine Inventur zum Prüfen offen"
+        gh = GitHub(self.cfg["token"], self.cfg["repo"], self.cfg["branch"])
+        box = {}
+
+        def build(read):
+            parts, relics, changed = review.finalize(read("owned-parts.json") or {}, read("owned-relics.json") or {},
+                                                     p["inv"], p["stations"], p["lex"], p["review"], accepted)
+            box["changed"] = changed
+            files = {"owned-parts.json": parts, "owned-inventory.json": p["full"], "inventur-raw.json": p["raw"]}
+            if changed.get("relics"):
+                files["owned-relics.json"] = relics
+            return files
+
+        gh.update(build, f"Inventur per PC-Programm, geprüft ({p['full']['meta']['at']})")
+        self.pending = None
+        n = sum((box.get("changed") or {}).values())
+        self.log(f"Prüfliste übernommen: {box.get('changed')}")
+        return True, f"{n} Änderungen gespeichert."
+
+    def discard_review(self):
+        self.pending = None
 
     def upload(self, raw, full, inv, stations, lex):
         gh = GitHub(self.cfg["token"], self.cfg["repo"], self.cfg["branch"])

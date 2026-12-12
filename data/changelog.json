@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-040",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4: Inventur prüfen vor dem Speichern",
+      "items": [
+        "Nach der Inventur speichert das PC-Programm nichts mehr von selbst. Es öffnet die Seite „Inventur prüfen“ mit allem, was neu, weg oder geändert wäre.",
+        "Unsichere Einträge (schlecht lesbar oder unplausibel) stehen oben und sind nicht angehakt. Gespeichert wird nur, was du anhakst. Der Rest bleibt wie vorher.",
+        "Fehlt auffällig viel, sind die „Weg“-Einträge nicht angehakt. So verschwindet nichts aus Versehen."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-033",
       "date": "2026-12-12",
       "title": "Inventur 1.2.2: keine falschen Blaupausen mehr",

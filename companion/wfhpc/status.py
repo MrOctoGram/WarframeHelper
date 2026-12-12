@@ -71,6 +71,17 @@ def mission_info(snap: dict | None) -> dict | None:
     })
 
 
+def _review_head(inv):
+    """Offene Prüfliste kurz: Zeitpunkt und Anzahl Änderungen (die Liste selbst holt pc_review)."""
+    try:
+        rv = inv.review() if inv else None
+    except Exception:
+        rv = None
+    if not rv:
+        return None
+    return {"at": rv.get("at"), "changes": sum(len(s["items"]) for s in rv.get("sections") or [])}
+
+
 def build_status(app) -> dict:
     cfg = app._cfg
     game = getattr(app, "_game", None)
@@ -104,7 +115,8 @@ def build_status(app) -> dict:
         "mission": mission_info(snap),
         "session": session_info(getattr(game, "session", []) if game else []),
         "options": {k: bool(cfg.get(k, True)) for k in OPTIONS},
-        "inventur": {"available": bool(inv), "busy": inv_busy, "blocked": bool(inv and getattr(inv, "blocked", False))},
+        "inventur": {"available": bool(inv), "busy": inv_busy, "blocked": bool(inv and getattr(inv, "blocked", False)),
+                     "review": _review_head(inv)},
         "setup": {
             "playerId": bool(cfg.get("playerId")),
             "token": bool(cfg.get("githubToken")),

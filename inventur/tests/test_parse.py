@@ -265,3 +265,25 @@ def test_no_false_match_through_common_suffix():
     assert not lex.match_or_split("azi- im Blaupause")          # nicht Azima
     assert not lex.match_or_split("Voi ng•. Antrieb Blaupause")  # nicht Cantare
     assert lex.match("Rhi e: Chassis Blaupause")["de"] == "Rhino: Chassis Blaupause"
+
+
+def test_review_lists_changes_and_saves_only_accepted():
+    from wfinventur import review
+    lex = Lexicon(json.load(open(os.path.join(ROOT, "data", "inventory-names.json"), encoding="utf-8"))["names"])
+    A = "/Lotus/Weapons/Corpus/LongGuns/CrpArSniper/CrpArSniperRifle|Receiver"
+    B = "/Lotus/Weapons/Tenno/Melee/Swords/TnDagathBladeWhip/TnDagathBladeWhip|Blade"
+    parts_old = {"have": {A: 5, B: 1}, "bp": {}, "daily": {"x": 1}}
+    inv = {"have": {A: 1}, "bp": {B: 1}, "res": {}, "mods": {}, "modRanks": {}, "arcanes": {}, "relics": {}, "relicsRefined": {}}
+    stations = [{"id": "inventar", "kind": "inventory", "done": True}]
+    entries = [{"cat": "part", "key": A, "de": "Ambassador: Gehäuse", "score": 100},
+               {"cat": "partbp", "key": B, "de": "Dorrclave: Klinge Blaupause", "score": 100}]
+    rv = review.build(parts_old, {}, inv, entries, stations, lex)
+    have = {i["key"]: i for s in rv["sections"] if s["id"] == "have" for i in s["items"]}
+    assert have[A]["kind"] == "anders" and have[A]["unsure"] and not have[A]["checked"]  # 5 -> 1: Anzahl nicht gelesen
+    assert have[B]["kind"] == "weg"
+    bp = [i for s in rv["sections"] if s["id"] == "bp" for i in s["items"]]
+    assert bp[0]["kind"] == "neu" and bp[0]["checked"]
+    accepted = [bp[0]["id"]]  # nur die neue Blaupause bestätigt
+    parts, relics, changed = review.finalize(parts_old, {}, inv, stations, lex, rv, accepted)
+    assert parts["have"] == {A: 5, B: 1} and parts["bp"] == {B: 1} and parts["daily"] == {"x": 1}
+    assert changed["bp"] == 1 and changed["have"] == 0

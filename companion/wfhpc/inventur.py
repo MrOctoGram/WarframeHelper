@@ -20,13 +20,14 @@ def _ensure_path():
 class Inventur:
     """Hülle um wfinventur.app.App. notify(msg, title) zeigt Hinweise über das PC-Programm."""
 
-    def __init__(self, notify, log):
+    def __init__(self, notify, log, on_review=None):
         _ensure_path()
         from wfinventur import app as inv_app
         self._mod = inv_app
         self._log = log
         self.app = inv_app.App()
         self.app.icon = _Notifier(notify)
+        self.app.on_review = on_review  # Prüfliste vor dem Speichern (Seite #/pc/pruefen)
         self._hook = None
         self.blocked = False
 
@@ -77,6 +78,16 @@ class Inventur:
     def open_report(self):
         path = self.app.last_report
         os.startfile(path if path and os.path.exists(path) else self._mod.HOME)
+
+    # Prüfliste ------------------------------------------------------------------------
+    def review(self):
+        return self.app.review_info()
+
+    def review_save(self, accepted):
+        return self.app.confirm_review(list(accepted or []))
+
+    def review_discard(self):
+        self.app.discard_review()
 
     def busy(self) -> bool:
         return bool(self.app.mode)

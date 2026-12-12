@@ -169,8 +169,9 @@ def _sane(new, old):
     return out
 
 
-def apply(parts, relics, inv, stations, lex):
-    """Neue Stände in owned-parts.json / owned-relics.json einarbeiten. Liefert (parts, relics, notes)."""
+def apply(parts, relics, inv, stations, lex, force=False):
+    """Neue Stände in owned-parts.json / owned-relics.json einarbeiten. Liefert (parts, relics, notes).
+    force=True: Sicherung aus (für die Prüfliste, dort entscheidet der Mensch)."""
     cov = covered(stations)
     notes = []
     parts = dict(parts or {})
@@ -185,13 +186,13 @@ def apply(parts, relics, inv, stations, lex):
         if sec == "have":
             # Früher als Teil gezählte Blaupausen ("Frost: Chassis Blaupause") sind jetzt richtig unter bp
             cmp = {k: v for k, v in old.items() if k not in inv.get("bp", {})}
-        if _ok(new, cmp):
+        if force or _ok(new, cmp):
             parts[sec] = dict(sorted(new.items()))
             notes.append(f"{sec}: {len(new)} Einträge (vorher {len(old)})")
         else:
             kept = len(set(cmp) & set(new))
             notes.append(f"{sec}: NICHT ersetzt, {len(new)} gefunden, nur {kept} von {len(cmp)} bisherigen wiedererkannt")
-    if "mods" in cov and _ok(inv["mods"], parts.get("mods") or {}):
+    if "mods" in cov and (force or _ok(inv["mods"], parts.get("mods") or {})):
         parts["modRanks"] = inv["modRanks"]
         mx = {k: 1 for k, r in inv["modRanks"].items() if lex.mod_max.get(k) and str(lex.mod_max[k]) in r}
         # Ohne erkannte Ränge alte Max-Markierungen behalten, solange die Mod noch da ist
@@ -208,7 +209,7 @@ def apply(parts, relics, inv, stations, lex):
     if src is not None:
         old = relics.get("counts") or {}
         src = _sane(src, old)
-        if _ok(src, old):
+        if force or _ok(src, old):
             relics = {k: v for k, v in relics.items() if k not in ("tmp",)}
             relics["counts"] = dict(sorted(src.items(), key=lambda kv: (-kv[1], kv[0])))
             relics["refined"] = inv["relicsRefined"]
