@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-11-pc-app-030",
+      "date": "2026-12-11",
+      "title": "PC-Programm 0.3.0: übersichtlicher",
+      "items": [
+        "Neu im PC-Programm: die Seite „PC“ (PC-Zentrale). Sie zeigt live, ob Warframe läuft, welche Mission gerade läuft (Zeit, Welle, nächste Rotation) und was diese Sitzung gebracht hat: Relikte, gebrauchte Teile, Platin, Dukaten.",
+        "Dort lassen sich auch die Einblendungen, die Missionsleiste und das automatische Eintragen umschalten. Alle Tastenkürzel (F9, Umschalt+F9, Esc, F10) stehen auf einen Blick dabei.",
+        "In der Seitenleiste zeigt eine kleine Live-Karte immer die aktuelle Mission oder „Im Orbiter“.",
+        "Einstellungen neu gestaltet: in Abschnitte gegliedert, Token lässt sich kurz anzeigen, Einblendungs-Schalter sind jetzt auch hier.",
+        "Einblendungen im Spiel in den Farben der App: runde Kästen, Farbstreifen je Art (fehlt dir, Forma, hast du), „Beste Wahl“ als goldenes Etikett, Bilanz mit großen Kennzahlen.",
+        "Hinweise im PC-Programm sprechen nicht mehr von der Chrome-Erweiterung."
+      ]
+    },
+    {
       "id": "2026-12-11-pc-app-021",
       "date": "2026-12-11",
       "title": "PC-Programm 0.2.1",

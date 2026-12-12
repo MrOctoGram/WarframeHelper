@@ -14,13 +14,18 @@ import threading
 import time
 
 KEY = "#010203"          # diese Farbe wird durchsichtig
-BG = "#0d131c"
-BORDER = "#2a3a4c"
-GOLD = "#d8b45a"
-TEAL = "#5fd3c6"
-TEXT = "#e8eef5"
-DIM = "#93a4b8"
-RED = "#ff8a7a"
+# Farben wie in der Web-App (app/style.css), damit Spiel-Einblendungen und Fenster zusammenpassen
+BG = "#0e1521"           # Kasten (fast schwarz-blau, deckend: Tk kennt keine Halbtransparenz je Element)
+BG_2 = "#162132"         # Kopfzeile/abgesetzte Flächen
+BORDER = "#2b3b52"       # normale Kante
+GOLD = "#d9b46a"
+GOLD_2 = "#f3d79a"
+GOLD_DIM = "#6e5b36"     # feine Goldlinie oben an normalen Kästen
+TEAL = "#5fd3d0"
+OK = "#55c08a"
+TEXT = "#ecebe6"
+DIM = "#8f9bad"
+RED = "#e06c61"
 CLS_COLORS = {"need": TEAL, "forma": "#c9a2ff", "have": DIM}
 FONT = "Segoe UI"
 
@@ -142,8 +147,36 @@ class Overlay(threading.Thread):
 
 
 # --- Zeichenhilfen (auch für die Tests ohne Tk nutzbar: cv muss nur create_* kennen) ---------
+def round_rect(cv, x1, y1, x2, y2, r, **kw):
+    """Rechteck mit runden Ecken (Polygon mit doppelten Eckpunkten + smooth)."""
+    r = max(0, min(r, (x2 - x1) / 2, (y2 - y1) / 2))
+    pts = [x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+           x1, y2, x1, y2 - r, x1, y1 + r, x1, y1]
+    return cv.create_polygon(pts, smooth=True, **kw)
+
+
 def box(cv, x, y, w, h, border=BORDER, fill=BG, width=2):
-    cv.create_rectangle(x, y, x + w, y + h, fill=fill, outline=border, width=width)
+    """Kasten im Stil der App: runde Ecken, feine Kante, farbige Linie oben.
+    border=GOLD/TEAL/... hebt den Kasten hervor (Kante + kräftigere Linie oben)."""
+    accent = border != BORDER
+    r = max(5, min(12, int(h / 5)))
+    round_rect(cv, x, y, x + w, y + h, r, fill=fill, outline=border if accent else BORDER, width=width if accent else 1)
+    cv.create_line(x + r, y + 1, x + w - r, y + 1, fill=border if accent else GOLD_DIM, width=3 if accent else 2)
+
+
+def stripe(cv, x, y, h, color, w=4):
+    """Farbiger Streifen links am Kasten (zeigt die Art: fehlt dir, Forma, hast du …)."""
+    cv.create_rectangle(x + 1, y + 6, x + 1 + w, y + h - 6, fill=color, outline=color)
+
+
+def pill(cv, x, y, s, color=GOLD, size=9):
+    """Kleines Etikett mit farbiger Fläche und dunkler Schrift. Gibt (Breite, Höhe) zurück."""
+    px = max(9, round(size * 1.4))
+    w = int(len(s) * px * 0.66) + px
+    h = px + 8
+    round_rect(cv, x, y, x + w, y + h, h // 2, fill=color, outline=color)
+    cv.create_text(x + w // 2, y + h // 2, text=s, fill="#14100a", font=(FONT, -px, "bold"), anchor="center")
+    return w, h
 
 
 def text(cv, x, y, s, size=11, color=TEXT, bold=False, anchor="nw", width=None):

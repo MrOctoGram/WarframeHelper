@@ -300,67 +300,86 @@ def _s(h):
 def draw_bar(cv, w, h, lines):
     s = _s(h)
     l1, l2 = lines
-    bw, bh = int(max(620, 7.5 * max(len(l1), len(l2 or ""))) * s), int(52 * s)
+    bw, bh = int(max(620, 7.5 * max(len(l1), len(l2 or ""))) * s), int(54 * s)
     x, y = (w - bw) // 2, int(6 * s)
     ov.box(cv, x, y, bw, bh)
-    ov.text(cv, x + bw // 2, y + int(6 * s), l1, size=int(11 * s), color=ov.GOLD, bold=True, anchor="n")
+    ov.text(cv, x + bw // 2, y + int(8 * s), l1, size=int(11 * s), color=ov.GOLD_2, bold=True, anchor="n")
     if l2:
-        ov.text(cv, x + bw // 2, y + int(28 * s), l2, size=int(10 * s), color=ov.TEXT, anchor="n")
+        ov.text(cv, x + bw // 2, y + int(30 * s), l2, size=int(10 * s), color=ov.TEXT, anchor="n")
 
 
 def draw_status(cv, w, h, msg):
     s = _s(h)
-    bw, bh = int(460 * s), int(36 * s)
+    bw, bh = int(max(420, 7.8 * len(msg)) * s), int(40 * s)
     x, y = (w - bw) // 2, int(h * 0.12)
-    ov.box(cv, x, y, bw, bh)
+    ov.box(cv, x, y, bw, bh, border=ov.TEAL)
     ov.text(cv, x + bw // 2, y + bh // 2, msg, size=int(11 * s), anchor="center")
+
+
+def reward_style(it):
+    """(Etikett, Farbe) je Belohnung: beste Wahl, fehlt dir, Forma, hast du."""
+    if it.get("best"):
+        return "★ BESTE WAHL", ov.GOLD
+    if it.get("prio", 3) <= 1:
+        return "FEHLT DIR", ov.TEAL
+    if it.get("cls") == "forma":
+        return "FORMA", ov.CLS_COLORS["forma"]
+    return "HAST DU", ov.DIM
 
 
 def draw_rewards(cv, w, h, items):
     s = _s(h)
-    bw, bh = int(250 * s), int(92 * s)
+    bw, bh = int(256 * s), int(100 * s)
     for it in items:
         x = int(it["x"] - bw / 2)
         y = int((it.get("y") or h * 0.4) + (it.get("h") or 0) + 46 * s)
         x = max(4, min(w - bw - 4, x))
         best = it.get("best")
+        label, color = reward_style(it)
         ov.box(cv, x, y, bw, bh, border=ov.GOLD if best else ov.BORDER, width=3 if best else 2)
-        color = ov.CLS_COLORS.get(it.get("cls"), ov.TEXT)
-        top = "★ BESTE WAHL" if best else ("FEHLT DIR" if it.get("prio", 3) <= 1 else "Forma" if it.get("cls") == "forma" else "hast du")
-        ov.text(cv, x + 10 * s, y + 6 * s, top, size=int(10 * s), color=ov.GOLD if best else color, bold=True)
-        ov.text(cv, x + 10 * s, y + 26 * s, it.get("name") or it.get("n"), size=int(10 * s), color=ov.TEXT, width=int(bw - 20 * s))
+        ov.stripe(cv, x, y, bh, color, w=max(3, int(4 * s)))
+        px = x + int(14 * s)
+        if best or it.get("prio", 3) <= 1:
+            ov.pill(cv, px, y + int(9 * s), label, color=color, size=int(8 * s))
+        else:
+            ov.text(cv, px, y + int(10 * s), label, size=int(8 * s), color=color, bold=True)
+        ov.text(cv, px, y + int(34 * s), it.get("name") or it.get("n"), size=int(10.5 * s), color=ov.TEXT, bold=True, width=int(bw - 28 * s))
         plat = f"{it['plat']} Platin" if it.get("plat") is not None else "Platin: –"
-        duc = f"{it['ducats']} Dukaten" if it.get("ducats") else ""
-        ov.text(cv, x + 10 * s, y + bh - 24 * s, f"{plat}   {duc}".strip(), size=int(10 * s), color=ov.DIM)
+        ov.text(cv, px, y + bh - int(24 * s), plat, size=int(10 * s), color=ov.GOLD_2 if it.get("plat") else ov.DIM, bold=bool(it.get("plat")))
+        if it.get("ducats"):
+            ov.text(cv, x + bw - int(12 * s), y + bh - int(24 * s), f"{it['ducats']} Dukaten", size=int(10 * s), color=ov.DIM, anchor="ne")
 
 
 def draw_advice(cv, w, h, res):
     s = _s(h)
     rows = res.get("best") or []
-    bw = int(360 * s)
-    bh = int((44 + 40 * len(rows) + (34 if res.get("chosen") else 0)) * s)
+    bw = int(380 * s)
+    bh = int((50 + 46 * len(rows) + (40 if res.get("chosen") else 0)) * s)
     x, y = w - bw - int(16 * s), int(h * 0.16)
     ov.box(cv, x, y, bw, bh, border=ov.GOLD)
     tier = res.get("tier") or "alle Stufen"
-    ov.text(cv, x + 12 * s, y + 8 * s, f"Deine besten Relikte ({tier})", size=int(11 * s), color=ov.GOLD, bold=True)
-    yy = y + 36 * s
+    ov.text(cv, x + 14 * s, y + 12 * s, f"Deine besten Relikte · {tier}", size=int(11 * s), color=ov.GOLD_2, bold=True)
+    yy = y + 44 * s
     for r in rows:
         needs = ", ".join(r.get("needs") or []) or (f"bestes: {r['top']}" if r.get("top") else "nichts, was dir fehlt")
-        ov.text(cv, x + 12 * s, yy, f"{r['key']}  ×{r['count']}", size=int(10 * s), color=ov.TEXT, bold=True)
-        ov.text(cv, x + 12 * s, yy + 18 * s, needs[:60], size=int(9 * s), color=ov.TEAL if r.get("needs") else ov.DIM)
-        yy += 40 * s
+        ov.stripe(cv, x, yy - 4 * s, 42 * s, ov.TEAL if r.get("needs") else ov.BORDER, w=max(3, int(3 * s)))
+        ov.text(cv, x + 14 * s, yy, r["key"], size=int(10.5 * s), color=ov.TEXT, bold=True)
+        ov.text(cv, x + bw - 14 * s, yy, f"×{r['count']}", size=int(10.5 * s), color=ov.GOLD, bold=True, anchor="ne")
+        ov.text(cv, x + 14 * s, yy + 19 * s, needs[:64], size=int(9 * s), color=ov.TEAL if r.get("needs") else ov.DIM)
+        yy += 46 * s
     ch = res.get("chosen")
     if ch:
-        ov.text(cv, x + 12 * s, yy + 4 * s, f"Ausgewählt: {ch['key']} – " + (", ".join(ch.get("needs") or []) or "nichts, was dir fehlt"),
-                size=int(9 * s), color=ov.DIM, width=int(bw - 24 * s))
+        cv.create_line(x + 14 * s, yy, x + bw - 14 * s, yy, fill=ov.BORDER)
+        ov.text(cv, x + 14 * s, yy + 8 * s, f"Ausgewählt: {ch['key']} – " + (", ".join(ch.get("needs") or []) or "nichts, was dir fehlt"),
+                size=int(9 * s), color=ov.DIM, width=int(bw - 28 * s))
 
 
 def draw_toast(cv, w, h, msg):
     s = _s(h)
-    bw, bh = int(max(360, 8 * len(msg)) * s), int(34 * s)
+    bw, bh = int(max(360, 8 * len(msg)) * s), int(38 * s)
     x, y = (w - bw) // 2, int(h - 150 * s)
     ov.box(cv, x, y, bw, bh, border=ov.TEAL)
-    ov.text(cv, x + bw // 2, y + bh // 2, msg, size=int(10 * s), anchor="center")
+    ov.text(cv, x + bw // 2, y + bh // 2, "✓  " + msg, size=int(10 * s), anchor="center")
 
 
 def summary_lines(rounds):
@@ -389,15 +408,25 @@ def draw_summary(cv, w, h, title, rounds):
     s = _s(h)
     head, used, rows = summary_lines(rounds)
     rows = rows[:12]
-    bw = int(560 * s)
-    bh = int((86 + 22 * len(rows)) * s)
+    plat = sum(r.get("plat") or 0 for r in rounds)
+    duc = sum(r.get("ducats") or 0 for r in rounds)
+    need = sum(1 for r in rounds if r.get("need"))
+    bw = int(580 * s)
+    bh = int((134 + 24 * len(rows)) * s)
     x, y = (w - bw) // 2, int(h * 0.18)
     ov.box(cv, x, y, bw, bh, border=ov.GOLD)
-    ov.text(cv, x + 14 * s, y + 8 * s, title, size=int(12 * s), color=ov.GOLD, bold=True)
-    ov.text(cv, x + 14 * s, y + 32 * s, head, size=int(9 * s), color=ov.TEXT, width=int(bw - 28 * s))
-    ov.text(cv, x + 14 * s, y + 52 * s, f"Benutzt: {used}" if used else "", size=int(9 * s), color=ov.DIM, width=int(bw - 28 * s))
-    yy = y + 78 * s
-    for name, plat, need in rows:
-        ov.text(cv, x + 14 * s, yy, name, size=int(10 * s), color=ov.TEAL if need else ov.TEXT)
-        ov.text(cv, x + bw - 14 * s, yy, plat, size=int(10 * s), color=ov.DIM, anchor="ne")
-        yy += 22 * s
+    ov.text(cv, x + 16 * s, y + 12 * s, title, size=int(12 * s), color=ov.GOLD_2, bold=True)
+    # vier Kennzahlen nebeneinander
+    stats = [(str(len(rounds)), "Relikte"), (str(need), "gebraucht"), (f"~{plat}", "Platin"), (str(duc), "Dukaten")]
+    cw = (bw - 32 * s) / 4
+    for i, (v, lab) in enumerate(stats):
+        cx = x + 16 * s + cw * i
+        ov.text(cv, cx, y + 42 * s, v, size=int(16 * s), color=ov.TEAL if i == 1 and need else ov.TEXT, bold=True)
+        ov.text(cv, cx, y + 70 * s, lab.upper(), size=int(7.5 * s), color=ov.DIM, bold=True)
+    ov.text(cv, x + 16 * s, y + 94 * s, f"Benutzt: {used}" if used else "", size=int(9 * s), color=ov.DIM, width=int(bw - 32 * s))
+    yy = y + 122 * s
+    cv.create_line(x + 16 * s, yy - 6 * s, x + bw - 16 * s, yy - 6 * s, fill=ov.BORDER)
+    for name, plat_s, nd in rows:
+        ov.text(cv, x + 16 * s, yy, name, size=int(10 * s), color=ov.TEAL if nd else ov.TEXT, bold=nd)
+        ov.text(cv, x + bw - 16 * s, yy, plat_s, size=int(10 * s), color=ov.GOLD_2 if plat_s != "–" else ov.DIM, anchor="ne")
+        yy += 24 * s
