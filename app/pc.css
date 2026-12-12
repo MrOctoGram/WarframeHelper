@@ -100,3 +100,8 @@ kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border-radius: 5
 .pcrot li { padding: 3px 6px; border-left: 3px solid transparent; margin: 2px 0; font-size: 13px; }
 .pcrot li.hot { border-left-color: var(--teal, #3fc1b0); background: rgba(63, 193, 176, .08); }
 .pcrot .need { color: var(--teal, #3fc1b0); }
+.pcpicks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pcpick { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border, #2a3440); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; font: inherit; }
+.pcpick.need { border-color: var(--teal, #3fc1b0); }
+.pcpick:disabled { opacity: .5; cursor: default; }
+.pcpick.dim { opacity: .5; cursor: default; }

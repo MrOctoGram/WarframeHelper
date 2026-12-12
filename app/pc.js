@@ -140,6 +140,31 @@
       <div class="m">Starte das Spiel, dann erscheinen hier Mission und Bilanz. Für die Einblendungen im Spiel unter Optionen → Anzeige „Randloses Vollbild“ oder „Fenster“ wählen.</div></section>`;
   }
 
+  // Was hast du auf dem Belohnungsbildschirm genommen? (steht nicht im Spielprotokoll)
+  const takenKey = "wfh.pc.taken";
+  function pickCard() {
+    const lr = st.lastRewards;
+    if (!lr || !lr.at || !lr.items || !lr.items.length || Date.now() / 1000 - lr.at > 900) return "";
+    const taken = JSON.parse(localStorage.getItem(takenKey) || "{}");
+    const done = taken[lr.at];
+    const btns = lr.items.map((it, i) => it.unk ? `<span class="pcpick dim">${esc(it.name)}</span>`
+      : `<button class="pcpick${it.need ? " need" : ""}" data-pick="${i}" ${done ? "disabled" : ""}>${esc(it.name)}</button>`).join("");
+    return `<section class="pccard live"><div class="pccard-h"><h2>Welche Belohnung hast du genommen?</h2></div>
+      <div class="m">${done ? `Eingetragen: <b>${esc(done)}</b>` : "Das Spiel schreibt deine Wahl nicht ins Protokoll. Tipp sie hier an, dann landet das Teil in deinem Bestand."}</div>
+      <div class="pcpicks">${btns}</div></section>`;
+  }
+  function onPick(e) {
+    const b = e.target.closest("[data-pick]");
+    if (!b || !st.lastRewards) return;
+    const it = st.lastRewards.items[+b.dataset.pick];
+    const r = window.wfhPc && window.wfhPc.takeReward ? window.wfhPc.takeReward(it.n) : null;
+    const taken = JSON.parse(localStorage.getItem(takenKey) || "{}");
+    taken[st.lastRewards.at] = (r && r.name) || it.name;
+    localStorage.setItem(takenKey, JSON.stringify(taken));
+    paint();
+  }
+  document.addEventListener("click", onPick);
+
   function sessionCard() {
     const s = st.session;
     if (!s.count) {
@@ -200,7 +225,7 @@
     const rv = st.inventur && st.inventur.review;
     const banner = rv ? `<a class="pcupdate pcreviewbar" href="#/pc/pruefen"><div><b>Inventur wartet auf deine Prüfung</b><div class="m">${fmt(rv.changes)} Änderungen. Gespeichert wird erst, was du bestätigst.</div></div><span class="btn">Jetzt prüfen</span></a>` : "";
     return `${statusChips()}${flash ? `<div class="pcflash">${esc(flash)}</div>` : ""}${banner}
-      <div class="pcgrid"><div class="pccol">${missionCard()}${sessionCard()}</div><div class="pccol">${sideCards()}</div></div>`;
+      <div class="pcgrid"><div class="pccol">${missionCard()}${pickCard()}${sessionCard()}</div><div class="pccol">${sideCards()}</div></div>`;
   }
 
   function page() {

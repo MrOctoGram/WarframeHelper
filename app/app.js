@@ -2563,11 +2563,22 @@
         if (prev) out.splice(out.indexOf(prev), 1);
         out.push({ ...pcRewardInfo(m.e.rw, statusMap), x: b.x, y: b.y, h: b.h, t: b.t, d: Math.round(m.d * 100) / 100 });
       }
+      // Nicht erkannte Namen trotzdem zeigen (sonst fehlen Kacheln im Overlay, z. B. neue Primes)
+      const ys = out.map((o) => o.y + o.h);
+      const nameY = ys.length ? Math.max(...ys) : null;
+      for (const b of texts || []) {
+        if (out.some((o) => Math.abs(o.x - b.x) < 90)) continue;
+        if (nameY == null ? !/:|Blaupause|Prime/.test(b.t) : Math.abs(b.y + b.h - nameY) > 30) continue;
+        const prev = out.find((o) => o.unk && Math.abs(o.x - b.x) < 90);
+        if (prev && prev.t.length >= b.t.length) continue;
+        if (prev) out.splice(out.indexOf(prev), 1);
+        out.push({ n: b.t, name: b.t, label: "nicht sicher erkannt", cls: "unk", prio: 9, ducats: null, plat: null, x: b.x, y: b.y, h: b.h, t: b.t, unk: true });
+      }
       out.sort((a, b) => a.x - b.x);
       // Bestes: erst was dir fehlt (letztes Teil zuerst), sonst Dukaten (Tom verkauft kaum), Platin nur bei Gleichstand
       const score = (o) => (o.prio <= 1 ? 100000 - o.prio * 10000 : o.prio === 2 ? 5000 : 0) + (o.ducats || 0) * 10 + (o.plat || 0) / 10;
       let best = null;
-      for (const o of out) if (!best || score(o) > score(best)) best = o;
+      for (const o of out) if (!o.unk && (!best || score(o) > score(best))) best = o;
       if (best) best.best = true;
       return { ok: true, items: out };
     },
@@ -2614,7 +2625,19 @@
     },
     // EE.log: du hast mit Relikt `relic` die Belohnung `path` (/Lotus/StoreItems/...Recipes/...) bekommen.
     // Relikt abziehen, Teil eintragen (wie "Genommen" im Relikte-Tab).
-    logReward(relic, path) {
+    // Auf dem Belohnungsbildschirm gewählte Belohnung eintragen (Knopf in der PC-Zentrale)
+    takeReward(n) {
+      if (!state.relics) return { ok: false };
+      for (const r of Object.values(state.relics)) for (const rw of r.rw) if (rw.n === n) {
+        const { st, part } = addRewardPart(rw);
+        if (part) touchParts();
+        return { ok: true, name: part ? `${st.item.name} ${partDe(part)}` : rwName(rw, itemStatusMap()), part: !!part };
+      }
+      return { ok: false };
+    },
+    // EE.log nennt nur, was DEIN Relikt ergeben hat ("local player gets reward"), nicht was du gewählt hast.
+    // Darum hier nur das Relikt abziehen; das gewählte Teil trägt takeReward ein (addPart=true nur für Altfälle).
+    logReward(relic, path, addPart = false) {
       if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
       const toks = (t) => String(t || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1);
       const want = new Set(toks(String(path).split("/").pop()));
@@ -2636,9 +2659,10 @@
       }
       const out = { ok: true, relic: null, name: null };
       if (best && best.sc >= 2.5 && best.sc > second) {
-        const { st, part } = addRewardPart(best.rw);
-        if (part) touchParts();
-        out.name = part ? `${st.item.name} ${partDe(part)}` : rwName(best.rw, itemStatusMap());
+        const sm = itemStatusMap();
+        let st = sm[best.rw.i] || null, part = st ? rewardPart(best.rw, st.item) : null;
+        if (addPart) { ({ st, part } = addRewardPart(best.rw)); if (part) touchParts(); }
+        out.name = part ? `${st.item.name} ${partDe(part)}` : rwName(best.rw, sm);
         out.plat = prices().p[slugOf(best.rw.n)]?.sell ?? null;
         out.ducats = best.rw.d || null;
         out.slug = slugOf(best.rw.n);

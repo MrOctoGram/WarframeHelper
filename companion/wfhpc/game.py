@@ -217,9 +217,10 @@ class Game:
                              "ducats": res.get("ducats"), "need": res.get("need"), "mission": m.get("name")})
         msg = []
         if res.get("name"):
-            msg.append(f"Eingetragen: {res['name']}")
+            msg.append(f"Dein Relikt gab: {res['name']}")
         if res.get("relic"):
             msg.append(f"{res['relic']} noch {res.get('left', 0)}×")
+        msg.append("Gewähltes in der PC-Zentrale antippen")
         if msg:
             self.overlay.show("toast", lambda cv, w, h, m=" · ".join(msg): draw_toast(cv, w, h, m), seconds=8)
 
@@ -294,6 +295,7 @@ class Game:
                 self.overlay.show("rewards", lambda cv, w, h: draw_status(cv, w, h, "Belohnungen nicht erkannt (F10 = nochmal lesen)"), seconds=6)
                 return
             self.last_rewards = items
+            self.last_rewards_at = time.time()
             self.log(f"Belohnungen erkannt: {[i.get('name') for i in items]}")
             self.overlay.show("rewards", lambda cv, w, h, it=items: draw_rewards(cv, w, h, it), seconds=25)
             # Fehlende Preise frisch von warframe.market holen und nachtragen

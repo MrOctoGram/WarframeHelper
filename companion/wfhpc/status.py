@@ -113,6 +113,7 @@ def build_status(app) -> dict:
             "chosenRelic": _plain((snap or {}).get("chosen_relic")),
         },
         "mission": mission_info(snap),
+        "lastRewards": _plain({"at": getattr(game, "last_rewards_at", 0), "items": [{"n": i.get("n"), "name": i.get("name"), "need": (i.get("prio") or 9) <= 1, "unk": bool(i.get("unk"))} for i in (getattr(game, "last_rewards", None) or [])]}) if game else None,
         "session": session_info(getattr(game, "session", []) if game else []),
         "options": {k: bool(cfg.get(k, True)) for k in OPTIONS},
         "inventur": {"available": bool(inv), "busy": inv_busy, "blocked": bool(inv and getattr(inv, "blocked", False)),
