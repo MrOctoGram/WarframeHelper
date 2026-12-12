@@ -66,8 +66,8 @@ window.WFHBuilds = (() => {
   function loadTops() {
     if (topLoading) return;
     topLoading = true;
-    fetch("data/top-builds.json?v=36").then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
-    fetch("data/abilities.json?v=36").then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
+    fetch("data/top-builds.json?v=40").then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
+    fetch("data/abilities.json?v=40").then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
   }
   const allStarters = () => [...(tops || []), ...STARTERS];
   const builds = () => (S().parts.builds ||= {});
@@ -280,7 +280,7 @@ window.WFHBuilds = (() => {
   // Grundversion bevorzugen, außer Tom hat die Prime-Version (dann die). Waffen: exakter Name.
   function findItem(name) {
     const xp = S().profile?.xp || {};
-    const exact = S().items.find((i) => i.name === name && i.group !== "Warframes");
+    const exact = S().items.find((i) => i.name === name && (i.group !== "Warframes" || /Umbra$/.test(name)));
     if (exact) return exact;
     const cands = S().items.filter((i) => i.group === "Warframes" && baseName(i.name) === name);
     return cands.find((i) => xp[i.id] !== undefined && /Prime$/.test(i.name)) || cands.find((i) => xp[i.id] !== undefined) || cands.find((i) => i.name === name) || cands[0];
