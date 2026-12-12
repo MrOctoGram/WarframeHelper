@@ -2,6 +2,14 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-12-pc-app-047",
+      "date": "2026-12-12",
+      "title": "PC-Programm 0.4.7: Relikt-Tipp verschwindet rechtzeitig",
+      "items": [
+        "Der Kasten „Deine besten Relikte“ blieb manchmal lange stehen, obwohl du schon gewählt hattest. Jetzt verschwindet er mit deiner Wahl und spätestens nach 30 Sekunden."
+      ]
+    },
+    {
       "id": "2026-12-12-pc-app-046",
       "date": "2026-12-12",
       "title": "PC-Programm 0.4.6: Gewählte Belohnung selbst antippen",
