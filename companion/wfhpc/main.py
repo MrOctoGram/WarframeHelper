@@ -293,7 +293,19 @@ class App:
         return ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                 f"Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0 WarframeHelperPC/{__version__}")
 
+    def _watchdog(self):
+        """Tom 13.12.: Fenster blieb dunkelblau, Brücke fehlte ("Main window failed to start").
+        Lädt die Seite nicht binnen 25 s fertig, neu laden (bis zu 3-mal)."""
+        import time
+        for attempt in range(3):
+            time.sleep(25)
+            if getattr(self, "_loaded", False):
+                return
+            log(f"Seite nach 25 s nicht geladen, lade neu (Versuch {attempt + 1})")
+            self._reload_main()
+
     def _after_start(self):
+        threading.Thread(target=self._watchdog, daemon=True).start()
         self._start_game()
         self._start_inventur()
         threading.Thread(target=self._tray, daemon=True).start()
@@ -347,6 +359,7 @@ class App:
         self._save()
 
     def _on_loaded(self):
+        self._loaded = True
         try:
             if allowed_url(self._window.get_current_url(), self._cfg["appUrl"]):
                 self._window.evaluate_js(self._shim)
@@ -395,6 +408,9 @@ class App:
         if self._window:
             self._window.show()
             self._window.restore()
+            if not getattr(self, "_loaded", False):
+                # Beim Autostart versteckt erzeugt: WebView2 lädt manchmal erst, wenn das Fenster sichtbar ist
+                threading.Timer(1.0, self._reload_main).start()
 
     def _open_pc(self):
         """Fenster zeigen und die PC-Zentrale aufschlagen."""
@@ -415,6 +431,7 @@ class App:
                 log(f"Prüfliste: {e}")
 
     def _reload_main(self):
+        self._loaded = False
         if self._window:
             try:
                 self._window.load_url(self._cfg["appUrl"])
