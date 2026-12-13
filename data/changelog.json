@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-13-pc-app-048",
+      "date": "2026-12-13",
+      "title": "PC-Programm 0.4.8: Fenster lädt zuverlässiger",
+      "items": [
+        "Blieb das Fenster nach dem Start dunkelblau, hing die Seite und das Programm war nicht verbunden („PC-Programm antwortet nicht“).",
+        "Jetzt lädt das Programm die Seite von selbst neu, wenn sie nach 25 Sekunden nicht fertig ist, und auch, wenn du das Fenster über das Symbol im Infobereich öffnest."
+      ]
+    },
+    {
       "id": "2026-12-12-top-builds",
       "date": "2026-12-12",
       "title": "Top-Builds von Overframe, auf Deutsch",
