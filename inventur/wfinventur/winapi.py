@@ -109,7 +109,19 @@ def find_warframe():
         return True
 
     user32.EnumWindows(WNDENUMPROC(cb), 0)
-    return found[0] if found else None
+    if not found:
+        return None
+    # Warframe hat mehrere sichtbare Fenster (Tom 12./13.12.: falsches, kleines Fenster erwischt ->
+    # "nicht mehr im Vordergrund", Overlay flackert). Vordergrund zuerst, sonst das größte.
+    fg = user32.GetForegroundWindow()
+    if fg in found:
+        return fg
+
+    def area(h):
+        r = wintypes.RECT()
+        user32.GetClientRect(h, ctypes.byref(r))
+        return (r.right - r.left) * (r.bottom - r.top)
+    return max(found, key=area)
 
 
 def client_rect(hwnd):
@@ -226,11 +238,15 @@ class WarframeGame:
         from .runner import Aborted
         if self.abort.is_set():
             raise Aborted()
-        if user32.GetForegroundWindow() != self.hwnd:
+        if not self._front():
             time.sleep(0.5)
-            if user32.GetForegroundWindow() != self.hwnd:
+            if not self._front():
                 self.abort.set()
                 raise Aborted("Warframe ist nicht mehr im Vordergrund")
+
+    def _front(self):
+        fg = user32.GetForegroundWindow()
+        return fg == self.hwnd or (fg and _process_name(fg).startswith("warframe"))
 
     def wait(self, sec):
         end = time.time() + sec

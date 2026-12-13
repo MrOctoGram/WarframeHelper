@@ -2,6 +2,14 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-13-pc-app-049",
+      "date": "2026-12-13",
+      "title": "PC-Programm 0.4.9: Inventur startet wieder",
+      "items": [
+        "Die Inventur brach nach wenigen Sekunden mit „Warframe ist nicht mehr im Vordergrund“ ab. Das Programm hatte ein falsches, verstecktes Fenster des Spiels erwischt. Jetzt nimmt es das richtige Spielfenster."
+      ]
+    },
+    {
       "id": "2026-12-13-pc-app-048",
       "date": "2026-12-13",
       "title": "PC-Programm 0.4.8: Fenster lädt zuverlässiger",
