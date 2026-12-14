@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-14-pc-app-050",
+      "date": "2026-12-14",
+      "title": "PC-Programm 0.5.0: kein dunkelblaues Fenster mehr",
+      "items": [
+        "Das Fenster blieb manchmal dunkelblau, vor allem nachdem der PC geschlafen hatte. Das Programm zeichnet die Seite jetzt ohne Grafikbeschleunigung, das ist robuster.",
+        "Außerdem prüft es laufend, ob die Seite noch antwortet und etwas anzeigt, und lädt sie sonst von selbst neu. Nach dem Ruhezustand lädt es auch neu."
+      ]
+    },
+    {
       "id": "2026-12-13-pc-app-049",
       "date": "2026-12-13",
       "title": "PC-Programm 0.4.9: Inventur startet wieder",

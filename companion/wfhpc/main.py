@@ -280,6 +280,10 @@ class App:
         win.events.maximized += lambda: self._geom.update(maximized=True)
         win.events.restored += lambda: self._geom.update(maximized=False)
         os.makedirs(os.path.join(config.HOME, "webview"), exist_ok=True)
+        # WebView2 zeichnet nach Ruhezustand/Monitorwechsel manchmal nur noch die Hintergrundfarbe
+        # (GPU-Prozess weg). Ohne GPU-Beschleunigung ist die Seite robuster; sie braucht keine 3D-Leistung.
+        if os.name == "nt":
+            os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-gpu --disable-gpu-compositing")
         webview.start(
             self._after_start, private_mode=False,
             storage_path=os.path.join(config.HOME, "webview"),
@@ -300,9 +304,43 @@ class App:
         for attempt in range(3):
             time.sleep(25)
             if getattr(self, "_loaded", False):
-                return
+                break
             log(f"Seite nach 25 s nicht geladen, lade neu (Versuch {attempt + 1})")
             self._reload_main()
+        # Tom 14.12.: Fenster wieder dunkelblau, obwohl geladen (nach Ruhezustand / über Nacht).
+        # Dauerhaft prüfen: Zeitsprung (PC schlief) oder leere/hängende Seite -> neu laden.
+        last, last_reload = time.time(), 0.0
+        while True:
+            time.sleep(20)
+            now = time.time()
+            reason = None
+            if now - last > 90:
+                reason = f"Ruhezustand erkannt ({int(now - last)} s Pause)"
+            elif getattr(self, "_loaded", False):
+                n = self._probe_page()
+                if n is None:
+                    reason = "Seite antwortet nicht"
+                elif n < 20:
+                    reason = "Seite ist leer"
+            last = now
+            if reason and now - last_reload > 120:
+                log(f"{reason}, lade neu")
+                last_reload = now
+                self._reload_main()
+
+    def _probe_page(self):
+        """Textlänge der Seite (None = keine Antwort binnen 8 s)."""
+        out = []
+
+        def run():
+            try:
+                out.append(int(self._window.evaluate_js("document.body ? document.body.innerText.length : 0") or 0))
+            except Exception:
+                pass
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        t.join(8)
+        return out[0] if out else None
 
     def _after_start(self):
         threading.Thread(target=self._watchdog, daemon=True).start()
