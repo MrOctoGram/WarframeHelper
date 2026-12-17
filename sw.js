@@ -94,3 +94,27 @@ self.addEventListener("fetch", (e) => {
   }
   if (url.hostname === "cdn.warframestat.us") return e.respondWith(image(req).catch(() => Response.error()));
 });
+
+// ---------- Push-Benachrichtigungen (Dienst scripts/notify.js auf GitHub, Dez 2026) ----------
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: "WarframeHelper", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "WarframeHelper", {
+    body: d.body || "",
+    tag: d.tag || undefined,
+    icon: "app/icon-180.png",
+    badge: "app/icon-180.png",
+    data: { url: d.url || "#/live" },
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const target = new URL("./" + (e.notification.data?.url || "#/live"), self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) {
+      if (w.url.startsWith(self.registration.scope)) { await w.focus(); try { await w.navigate(target); } catch { w.postMessage({ type: "wfh-open", url: target }); } return; }
+    }
+    await self.clients.openWindow(target);
+  })());
+});

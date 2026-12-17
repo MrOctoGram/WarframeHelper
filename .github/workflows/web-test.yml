@@ -1,9 +1,9 @@
 name: Web-App testen
 on:
   push:
-    paths: ["app/**", "data/**", "index.html", "sw.js", "tests/**", ".github/workflows/web-test.yml"]
+    paths: ["app/**", "data/**", "index.html", "sw.js", "tests/**", "scripts/notify.js", ".github/workflows/web-test.yml"]
   pull_request:
-    paths: ["app/**", "data/**", "index.html", "sw.js", "tests/**", ".github/workflows/web-test.yml"]
+    paths: ["app/**", "data/**", "index.html", "sw.js", "tests/**", "scripts/notify.js", ".github/workflows/web-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,8 @@ jobs:
           node-version: "22"
       - name: Zusammenführen (app/store.js)
         run: node --test tests/store.test.js
+      - name: Was ist für dich (app/worldwatch.js)
+        run: node --test tests/worldwatch.test.js
       - name: Playwright installieren
         run: |
           npm install --no-save --no-package-lock playwright

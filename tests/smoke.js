@@ -23,6 +23,15 @@ const parts = { updatedAt: new Date().toISOString(), inventurAt: new Date(Date.n
 for (const n of relicNames) for (const rw of relics[n].rw.slice(0, 2)) if (rw.i) parts.have[`${rw.i}|${rw.n.replace(/^.* Prime /, "").replace(/ Blueprint$/, "")}`] = 1;
 for (const m of mods.slice(0, 30)) parts.mods[m.id] = { 0: 2 };
 const owned = { updatedAt: new Date().toISOString(), counts: Object.fromEntries(relicNames.map((n, i) => [n, i + 1])) };
+// Weltzustand mit einer Invasion und einem Alarm, deren Belohnungen Teile fehlender Items sind
+const missingItem = items.find((it, n) => n % 3 === 2 && !it.prime && it.group === "Primär") || items[2];
+const ci = (key) => ({ key, type: key, count: 1 });
+const world = {
+  invasions: [{ id: "inv1", node: "Adaro (Sedna)", desc: "Corpus Siege", completion: 40, completed: false, vsInfestation: false,
+    attacker: { faction: "Corpus", reward: { countedItems: [ci(`${missingItem.name} Barrel`)] } }, defender: { faction: "Grineer", reward: { countedItems: [ci("Fieldron")] } } }],
+  alerts: [{ id: "al1", expiry: new Date(Date.now() + 864e5).toISOString(), mission: { node: "Gaia (Earth)", type: "Interception", faction: "Grineer", minEnemyLevel: 10, maxEnemyLevel: 15, reward: { countedItems: [ci("Orokin Reactor Blueprint")] } } }],
+  fissures: [], voidTrader: { activation: new Date(Date.now() + 864e5).toISOString(), expiry: new Date(Date.now() + 3 * 864e5).toISOString(), location: "Kronia Relay (Saturn)", inventory: [] },
+};
 const fake = { "profile.json": profile, "owned-parts.json": parts, "owned-relics.json": owned, "market-prices.json": { at: new Date().toISOString(), prices: {} } };
 
 // ---------- Seiten ----------
@@ -30,7 +39,7 @@ const firstMission = Object.keys(missions.nodes)[0];
 const part = Object.keys(parts.have)[0];
 const ROUTES = [
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
-  "#/mehr", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
+  "#/mehr", "#/live", "#/benachrichtigungen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, `#/mod/${encodeURIComponent(mods[0].id)}`,
 ];
@@ -61,7 +70,8 @@ function serve() {
       const name = new URL(r.request().url()).pathname.split("/").pop();
       return fake[name] ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fake[name]) }) : r.fulfill({ status: 404, body: "" });
     });
-    await ctx.route((url) => !url.href.startsWith(base) && !/raw\.githubusercontent\.com/.test(url.href), (r) => r.fulfill({ status: 404, body: "" }));
+    await ctx.route(/api\.warframestat\.us/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(world) }));
+    await ctx.route((url) => !url.href.startsWith(base) && !/raw\.githubusercontent\.com|api\.warframestat\.us/.test(url.href), (r) => r.fulfill({ status: 404, body: "" }));
     const page = await ctx.newPage();
     let errors = [];
     page.on("pageerror", (e) => errors.push(e.message));

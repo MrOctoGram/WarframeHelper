@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-live",
+      "date": "2026-12-18",
+      "title": "Neu: Live für dich und Benachrichtigungen aufs Handy",
+      "items": [
+        "Neue Seite „Live für dich“ (unter „Mehr“ und am PC rechts auf der Startseite): Invasionen, Alarme, Schiedsgericht, Baro und Varzia, gefiltert auf das, was dir fehlt. Vandal- und Wraith-Teile aus Invasionen sind türkis markiert.",
+        "„Das solltest du jetzt bauen“: das Item mit der meisten Mastery, für das alles da ist, plus was in der Schmiede läuft.",
+        "„Beste Mission für dich jetzt“: die fünf Missionen, in denen gerade am meisten droppt, das dir fehlt. Überleben und Verteidigung zählen etwas mehr.",
+        "Benachrichtigungen aufs Handy, auch wenn die App zu ist: zum Beispiel wenn eine Invasion ein Teil bringt, das dir fehlt, die Schmiede fertig ist oder Baro etwas für dich hat. Einschalten unter „Mehr“ → „Benachrichtigungen“. Am iPhone geht das nur in der App vom Home-Bildschirm. Nachts zwischen 23 und 8 Uhr bleibt es still.",
+        "Am PC zeigt das PC-Programm (ab 0.6.2) dieselben Hinweise als Windows-Nachricht."
+      ]
+    },
+    {
       "id": "2026-12-17-aufraeumen-fokus",
       "date": "2026-12-17",
       "title": "Aufgeräumt unter der Haube",

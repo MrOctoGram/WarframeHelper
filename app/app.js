@@ -1425,7 +1425,7 @@
     const { kind, arg } = state.page;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     $("#back").hidden = kind === "today" || kind === "more";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1605,7 +1605,7 @@
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
         <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      </div><aside class="plan-side">${worldHtml()}${progressCardHtml()}
+      </div><aside class="plan-side">${L().sideCard()}${worldHtml()}${progressCardHtml()}
       <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
   }
 
@@ -1660,6 +1660,8 @@
     const relicN = Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0);
     const invAge = state.parts.inventurAt ? Math.floor((Date.now() - Date.parse(state.parts.inventurAt)) / 864e5) : null;
     const tiles = [
+      ["#/live", "Live für dich", (() => { const n = L().liveEvents().length; return n ? `${n} Sache${n > 1 ? "n" : ""} für dich` : "Invasionen, Alarme, Jetzt bauen"; })()],
+      ["#/benachrichtigungen", "Benachrichtigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
       ["#/ziele", "Ziele", goals ? `${goals} aktiv` : "Locker, ohne Fristen"],
       ["#/riven", "Riven-Hilfe", "Perfekter Roll je Waffe"],
       ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
@@ -1835,7 +1837,7 @@
   }
 
   // ---------- Live-Weltzustand (api.warframestat.us): Varzia, Baro, Void-Risse ----------
-  const WS_KEY = "wfh.world.v3";
+  const WS_KEY = "wfh.world.v4";
   // Tages-/Wochen-Checkliste und Vault-Hinweis stehen in app/daily.js
   let dailyApi = null;
   const D = () => dailyApi ||= window.WFH_DAILY({ state, esc: escapeHtml, gloss: glossCell, fmt, render, loadWorld, touchParts, itemStatusMap, partProgress,
@@ -1847,14 +1849,21 @@
   async function loadWorld() {
     try {
       const c = JSON.parse(localStorage.getItem(WS_KEY) || "null");
-      if (c && Date.now() - c.at < 10 * 60000) { state.world = c.d; return render(); }
+      if (c && Date.now() - c.at < 10 * 60000) { state.world = c.d; state.worldAt = c.at; return render(); }
       const d = await (await fetch("https://api.warframestat.us/pc/?language=de", { cache: "no-store" })).json();
       const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired),
         sortie: d.sortie, archonHunt: d.archonHunt, steelPath: d.steelPath, dailyDeals: d.dailyDeals,
         nightwave: d.nightwave && { expiry: d.nightwave.expiry, activeChallenges: d.nightwave.activeChallenges },
-        archimedeas: (d.archimedeas || []).map((a) => ({ type: a.typeKey || a.type, expiry: a.expiry })) };
+        archimedeas: (d.archimedeas || []).map((a) => ({ type: a.typeKey || a.type, expiry: a.expiry })),
+        // Für „Live für dich“ (app/live.js): Invasionen und Alarme mit Belohnungen
+        invasions: (d.invasions || []).filter((x) => !x.completed).map((x) => ({ id: x.id, node: x.node, desc: x.desc, completion: x.completion, completed: x.completed, vsInfestation: x.vsInfestation,
+          attacker: { faction: x.attacker?.faction, reward: x.attacker?.reward && { countedItems: x.attacker.reward.countedItems, items: x.attacker.reward.items } },
+          defender: { faction: x.defender?.faction, reward: x.defender?.reward && { countedItems: x.defender.reward.countedItems, items: x.defender.reward.items } } })),
+        alerts: (d.alerts || []).map((a) => ({ id: a.id, expiry: a.expiry, mission: a.mission && { node: a.mission.node, type: a.mission.type, faction: a.mission.faction, minEnemyLevel: a.mission.minEnemyLevel, maxEnemyLevel: a.mission.maxEnemyLevel,
+          reward: a.mission.reward && { countedItems: a.mission.reward.countedItems, items: a.mission.reward.items } } })) };
       localStorage.setItem(WS_KEY, JSON.stringify({ at: Date.now(), d: slim }));
       state.world = slim;
+      state.worldAt = Date.now();
     } catch { state.world = state.world || null; }
     render();
   }
@@ -2350,9 +2359,15 @@
   const progressCardHtml = () => F().progressCardHtml();
   const cycleFocus = (...a) => F().cycleFocus(...a);
 
+  // ---------- Live für dich + Benachrichtigungen: app/live.js (Logik in app/worldwatch.js) ----------
+  let liveApi = null;
+  const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partCount, partProgress, partDe,
+    planData, buildCheck, craftNeeds, resCount, foundryList, foundryHtml, byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
+    worldHtml, fmtWhen, modById, modCount, loadWorld });
+
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
-  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus"];
+  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -2369,6 +2384,8 @@
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
     else if (path === "mehr") { state.page = { kind: "more" }; }
+    else if (path === "live") { state.page = { kind: "live" }; loadWorld(); }
+    else if (path === "benachrichtigungen") { state.page = { kind: "push" }; }
     else if (path === "speichern") { state.page = { kind: "sync" }; refreshSyncInfo(); }
     else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
@@ -2683,6 +2700,7 @@
     loadOwned();
     setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
+    L(); // hält die Liste für Benachrichtigungen (watch.json) aktuell
   }
 
   // ---------- Schnittstelle für das PC-Programm (Overlays im Spiel) ----------
