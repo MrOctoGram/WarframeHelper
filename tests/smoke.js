@@ -30,7 +30,7 @@ const firstMission = Object.keys(missions.nodes)[0];
 const part = Object.keys(parts.have)[0];
 const ROUTES = [
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
-  "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
+  "#/mehr", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, `#/mod/${encodeURIComponent(mods[0].id)}`,
 ];

@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-mehr-tab",
+      "date": "2026-12-17",
+      "title": "Neuer Tab „Mehr“",
+      "items": [
+        "Ziele, Riven-Hilfe, Fokus & Intrinsics, Verkaufen, Missionen, Inventur, Speichern & Geräte und die Neuigkeiten findest du jetzt gesammelt unter „Mehr“, jeweils mit kurzem Stand.",
+        "Fähigkeiten neuer Warframes kommen jetzt mit dem automatischen Montags-Update dazu."
+      ]
+    },
+    {
       "id": "2026-12-17-pc-selbstupdate",
       "date": "2026-12-17",
       "title": "PC-Programm 0.6.1 aktualisiert sich selbst",

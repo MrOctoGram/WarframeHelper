@@ -835,3 +835,10 @@ details.more summary { cursor: pointer; color: var(--gold); font-size: 13px; mar
 .syncbox input { flex: 1 1 220px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-2, #334); background: rgba(0,0,0,.25); color: inherit; font-size: 15px; }
 .syncwarn { color: var(--warn, #e8a33d); }
 #sync-msg { margin-left: 8px; color: var(--muted, #9aa); }
+
+/* Mehr (#/mehr) */
+.moregrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+.moretile { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid rgba(217,180,106,.25); border-radius: 4px 12px 4px 12px; background: linear-gradient(160deg, rgba(217,180,106,.08), rgba(17,25,38,.9) 60%); color: var(--text); text-decoration: none; }
+.moretile:hover { text-decoration: none; border-color: var(--gold); }
+.moretile b { color: var(--gold-2, var(--gold)); font-size: 15px; }
+.moretile small { color: var(--muted); font-size: 12.5px; }
