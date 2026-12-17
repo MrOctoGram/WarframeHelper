@@ -180,6 +180,13 @@ class AppApi:
             return {"ok": False, "error": str(e)}
 
 
+    # Windows-Hinweis aus der Web-App (Live für dich, ab 0.6.2) ----------------------------
+    def pc_notify(self, title, body):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        self._app._notify(str(body)[:250], str(title)[:60])
+        return {"ok": True}
+
     # Prüfliste nach der Inventur ---------------------------------------------------------
     def pc_review(self):
         if not self._ok():

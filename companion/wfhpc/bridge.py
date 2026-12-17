@@ -26,6 +26,8 @@ SAVE_FILES = {
     "owned-relics.json": {"max": 200_000, "message": "Relikt-Bestand aktualisiert"},
     "owned-parts.json": {"max": 200_000, "message": "Teile-Bestand aktualisiert"},
     "market-prices.json": {"max": 300_000, "message": "Platin-Preise aktualisiert"},
+    "watch.json": {"max": 400_000, "message": "Benachrichtigungs-Liste aktualisiert"},
+    "push-subs.json": {"max": 50_000, "message": "Gerät für Benachrichtigungen"},
 }
 SLUG_RE = re.compile(r"^[a-z0-9_]+$")
 
