@@ -257,7 +257,7 @@
       ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
     ].join("");
     const statusLine = i.status === "missing" ? "nicht im Besitz" : i.status === "done" ? "gemeistert" : `Rang ${i.rank}/${i.cap}`;
-    return `<a class="item" href="${itemHref(i.id)}">${imgHtml(i)}
+    return `<a class="item${i.prime ? " isprime" : ""}${i.status === "done" ? " isdone" : ""}" href="${itemHref(i.id)}">${imgHtml(i)}
       <div><div class="n">${escapeHtml(i.name)}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
       ${i.status === "progress" ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>
       <div class="pts"><b>${i.open ? "+" + fmt(i.open) : "✓"}</b>${i.open ? "Mastery" : ""}</div></a>`;
@@ -892,6 +892,7 @@
   }
 
   // Seitenleiste am PC: kurzer Überblick
+  let hudShown = false;
   function renderHud() {
     const el = $("#hud");
     if (!el || !state.profile || !state.items.length) return;
@@ -904,7 +905,9 @@
     const inv = inventurDue();
     const fl = foundryList();
     const ready = fl.filter((x) => new Date(x.done) <= Date.now()).length;
-    el.innerHTML = `<div class="hud-ring" style="--p:${pct}"><b>${pct}%</b><small>gemeistert</small></div>
+    const intro = !hudShown; hudShown = true;
+    el.innerHTML = `<div class="hud-ring${intro ? " intro" : ""}" style="--p:${pct}"><b${intro ? ` data-count="${pct}"` : ""}>${pct}%</b><small>gemeistert</small></div>
+      ${window.WFHCycles?.mini(state.world) || ""}
       <div class="hud-rows">
         <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
         <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
@@ -1562,7 +1565,7 @@
         rows.slice(0, 8).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + farmHtml + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
     }
     if (readyAll.length) {
-      const pill = (x) => `<a class="pill${x.b.resOk === false || x.b.missingItems.length ? "" : " ready"}" href="${itemHref(x.i.id)}">${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`;
+      const pill = (x) => `<a class="pill pimg${x.b.resOk === false || x.b.missingItems.length ? "" : " ready"}" href="${itemHref(x.i.id)}">${imgHtml(x.i)}${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`;
       const ok = readyAll.filter((x) => x.b.resOk === true && !x.b.missingItems.length);
       const lack = readyAll.filter((x) => x.b.resOk === false || x.b.missingItems.length);
       const unk = readyAll.filter((x) => x.b.resOk === null && !x.b.missingItems.length);
@@ -1579,11 +1582,11 @@
     if (vs) steps.push(vs);
     if (d.topMissions.length) steps.push({ t: "Farmen", sub: "Missionen, in denen die meisten fehlenden Teile droppen", body:
       d.topMissions.map((m) => `<div class="mission"><div class="mn">${linkify(m.node)}</div><div class="m">${m.parts.length} Teil${m.parts.length > 1 ? "e" : ""} für ${m.items.size} Item${m.items.size > 1 ? "s" : ""} · +${fmt(m.mastery)} Mastery${m.tip ? ` · Tipp: ${linkify(m.tip)}` : ""}</div>${elemHtml(m.node)}
-        <div class="linkrow small">${m.parts.slice(0, 6).map((x) => `<a class="pill" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</a>`).join("")}${m.parts.length > 6 ? `<span class="muted">+${m.parts.length - 6}</span>` : ""}</div></div>`).join("") });
+        <div class="linkrow small">${m.parts.slice(0, 6).map((x) => `<a class="pill pimg" href="${partHref(x.i.id, x.p.part)}">${imgHtml(x.i)}${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}</a>`).join("")}${m.parts.length > 6 ? `<span class="muted">+${m.parts.length - 6}</span>` : ""}</div></div>`).join("") });
     if (d.level.length) steps.push({ t: "Leveln", sub: `${d.level.length} Item${d.level.length > 1 ? "s" : ""} noch nicht auf Maximalrang · +${fmt(d.level.reduce((s, x) => s + x.st.open, 0))} Mastery`, body: levelHtml(d.level) });
     const buys = buyList().filter((x) => x.price != null && x.price <= BUY_MAX);
     if (buys.length) steps.push({ t: "Günstig kaufen statt farmen", sub: `${buys.length === 1 ? "1 fehlendes Teil" : `${buys.length} fehlende Teile`} für je höchstens ${BUY_MAX} Platin · zusammen ${fmt(buys.reduce((s2, x) => s2 + x.price, 0))} Platin`, body:
-      `<div class="linkrow small">${buys.slice(0, 8).map((x) => `<a class="pill ready" href="${partHref(x.i.id, x.p.part)}">${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}<small>${x.price} Pl.</small></a>`).join("")}</div><a class="btn" href="#/parts?buy">Einkaufsliste</a>` });
+      `<div class="linkrow small">${buys.slice(0, 8).map((x) => `<a class="pill pimg ready" href="${partHref(x.i.id, x.p.part)}">${imgHtml(x.i)}${escapeHtml(x.i.name)} ${escapeHtml(partDe(x.p))}<small>${x.price} Pl.</small></a>`).join("")}</div><a class="btn" href="#/parts?buy">Einkaufsliste</a>` });
     if (d.spare) { const ss = sellSummary(); steps.push({ t: "Verkaufen statt horten", sub: `${d.spare} überzählige Teile${ss.plat ? ` · etwa ${fmt(ss.plat)} Platin` : ""}${ss.duc ? ` · ${fmt(ss.duc)} Dukaten` : ""}`, body:
       `<div class="linkrow"><a class="btn" href="#/sell">Was bringt Platin?</a><a class="pill" href="#/parts?cleanup">Aufräumen-Liste</a></div>` }); }
 
@@ -1597,15 +1600,17 @@
       return `<a class="meta" href="${itemHref(it.id)}">${imgHtml(it)}<div><div class="n">${escapeHtml(x.name)}${x.like ? ` <span class="muted">${escapeHtml(x.like)}</span>` : ""}</div><div class="m">${escapeHtml(x.why)}</div></div><span class="tag ${s.status}">${badge}</span></a>`;
     }).join("");
     const inv = inventurBanner() + D().strip();
+    const invD = inventurDue();
+    const invPill = invD.due ? "" : `<a class="invpill" href="#/inventur" title="Nächste Inventur in ${INV_DAYS - invD.days} Tagen"><i></i>Inventur ${invD.days === 0 ? "heute" : `vor ${invD.days} Tag${invD.days > 1 ? "en" : ""}`}</a>`;
     el.innerHTML = `${inv}
-      <div class="hero"><div class="kicker">Deine nächste Welle</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
+      <div class="hero"><div class="hero-top"><span class="kicker">Deine nächste Welle</span>${invPill}</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
       <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div></div>
       <div class="plan-grid"><div class="plan-main">${G().card()}
       <ol class="steps">${steps.map((s) => `<li class="step"><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div>${s.body}</li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag im Tab „Teile“ ein, was du hast.</li>`}</ol>
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
         <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      </div><aside class="plan-side">${worldHtml()}${progressCardHtml()}
+      </div><aside class="plan-side">${window.WFHCycles?.card(state.world) || ""}${worldHtml()}${progressCardHtml()}
       <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
   }
 
@@ -1615,7 +1620,7 @@
     if (!box) return;
     if (q.length < 2) { box.innerHTML = ""; return; }
     const items = state.items.filter((i) => i.name.toLowerCase().includes(q) || (i.de || "").toLowerCase().includes(q)).slice(0, 12)
-      .map((i) => `<a class="pill" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a>`);
+      .map((i) => `<a class="pill pimg" href="${itemHref(i.id)}">${imgHtml(i)}${escapeHtml(i.name)}</a>`);
     const relics = Object.keys(state.relics || {}).filter((n) => n.toLowerCase().includes(q)).slice(0, 8)
       .map((n) => `<a class="pill relic" href="${relicHref(n)}">${escapeHtml(n)}</a>`);
     const mods = (state.mods || []).filter((m) => m.de.toLowerCase().includes(q) || m.n.toLowerCase().includes(q)).slice(0, 6)
@@ -1633,7 +1638,7 @@
   function inventurBanner() {
     const { due, days } = inventurDue();
     const last = days == null ? "Noch keine Inventur gemacht." : days === 0 ? "Letzte Inventur: heute." : `Letzte Inventur: vor ${days} Tag${days > 1 ? "en" : ""}.`;
-    if (!due) return `<div class="inv ok"><div><b>Inventur aktuell</b><div class="m">${last} Nächste in ${INV_DAYS - days} Tag${INV_DAYS - days > 1 ? "en" : ""}.</div></div><button class="mini" data-inv="ics">Erinnerung in den Kalender</button></div>`;
+    if (!due) return "";
     return `<div class="inv due"><div><b>Zeit für die Inventur</b><div class="m">${last} Prüf kurz, ob Relikte und Teile noch stimmen. Oder sag Claude „Inventur“, dann liest Claude sie aus dem Spiel ab.</div></div>
       <div class="invbtns"><a class="btn" href="#/inventur">Inventur starten</a><button class="mini" data-inv="done">Stimmt alles</button><button class="mini" data-inv="ics">Wöchentlich erinnern</button></div></div>`;
   }
@@ -1644,6 +1649,7 @@
     rows.sort((a, b) => a.i.name.localeCompare(b.i.name, "de"));
     const relics = Object.entries(state.owned.counts).filter(([, c]) => c).sort((a, b) => a[0].localeCompare(b[0], "de", { numeric: true }));
     return `<h1>Inventur</h1>
+      <div class="row invtop"><span class="m">Einmal pro Woche kurz prüfen, ob die Zahlen noch stimmen.</span><button class="mini" data-inv="ics">Wöchentlich in den Kalender</button></div>
       <div class="note">So geht's im Spiel (nur anschauen, nichts verkaufen):<ol>
         <li>Menü → Ausstattung → <b>Void-Relikte</b>: Anzahl je Relikt mit der Liste unten vergleichen. Verfeinerte Relikte zählen mit.</li>
         <li>Menü → Ausstattung → <b>Inventar</b> → Suche „Prime“, dann „Blaupause“: Teile mit der Liste unten vergleichen.</li>
@@ -1655,11 +1661,30 @@
       <button class="btn wide" data-inv="done">Inventur abschließen</button>`;
   }
   // ---------- Mehr (#/mehr): alle Bereiche ohne eigenen Tab ----------
+  const MORE_ICONS = {
+    parts: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
+    mods: '<path d="M6 3h12l2 3v12l-2 3H6l-2-3V6z"/><path d="M8 8h8M8 12h8M10 16h4"/>',
+    builds: '<path d="M12 2.8l7.5 4.3v9.8L12 21.2l-7.5-4.3V7.1z"/><path d="M12 7.5l3.6 2.1v4.8L12 16.5l-3.6-2.1V9.6z"/>',
+    ziele: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    riven: '<path d="M12 2.5l3.5 7-3.5 12-3.5-12z"/><path d="M6.5 9.5h11"/>',
+    fokus: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3.5 3"/><path d="M17 3.5l1.5 2.5L21 7"/>',
+    sell: '<path d="M4 8h16l-1.6 12H5.6z"/><path d="M9 8a3 3 0 0 1 6 0"/><path d="M10 13.5h4"/>',
+    missionen: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.4 3.2 14.6 0 18M12 3c-3.2 3.4-3.2 14.6 0 18"/>',
+    inventur: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11l2 2 4-4M8.5 16.5h7"/>',
+    speichern: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/>',
+    pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+    news: '<path d="M12 3l2.2 5.6L20 9.2l-4.5 3.9 1.4 5.9L12 16l-4.9 3 1.4-5.9L4 9.2l5.8-.6z"/>',
+  };
   function morePage() {
     const goals = (state.parts.goals || []).filter((g) => !g.doneAt && !g.paused).length;
     const relicN = Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0);
     const invAge = state.parts.inventurAt ? Math.floor((Date.now() - Date.parse(state.parts.inventurAt)) / 864e5) : null;
+    const partsOpen = Object.values(state.parts.have || {}).reduce((a, b) => a + b, 0);
+    const news = window.WFHChangelog?.unseenCount?.() || 0;
     const tiles = [
+      ["#/parts", "Teile", partsOpen ? `${fmt(partsOpen)} Teile im Bestand` : "Was dir fehlt", "parts", 1],
+      ["#/mods", "Mods", "Sammlung und Kern-Mods", "mods", 1],
+      ["#/builds", "Builds", "Deine und Top-Builds", "builds", 1],
       ["#/ziele", "Ziele", goals ? `${goals} aktiv` : "Locker, ohne Fristen"],
       ["#/riven", "Riven-Hilfe", "Perfekter Roll je Waffe"],
       ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
@@ -1670,7 +1695,10 @@
       ...(window.WFHPcView?.isPc ? [["#/pc", "PC-Zentrale", "Mission, Bilanz, Schalter"]] : []),
       ["#news", "Neuigkeiten", "Was ist neu in der App"],
     ];
-    return `<h1>Mehr</h1><div class="moregrid">${tiles.map(([h, t, s]) => `<a class="moretile" href="${h}"${h === "#news" ? " data-news" : ""}><b>${t}</b><small>${escapeHtml(s)}</small></a>`).join("")}</div>`;
+    const ic = MORE_ICONS;
+    const key = (h) => h.replace(/^#\/?/, "");
+    const badge = (h) => h === "#news" && news ? `<span class="mbadge">${news} neu</span>` : h === "#/inventur" && inventurDue().due ? `<span class="mbadge warn">fällig</span>` : "";
+    return `<h1>Mehr</h1><div class="moregrid">${tiles.map(([h, t, s, , phoneOnly]) => `<a class="moretile${phoneOnly ? " tx-only" : ""}" href="${h}"${h === "#news" ? " data-news" : ""}>${badge(h)}<svg viewBox="0 0 24 24" aria-hidden="true">${ic[key(h)] || ic.news}</svg><b>${t}</b><small>${escapeHtml(s)}</small></a>`).join("")}</div>`;
   }
 
   // ---------- Speichern & Geräte (#/speichern) ----------
@@ -1852,7 +1880,8 @@
       const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired),
         sortie: d.sortie, archonHunt: d.archonHunt, steelPath: d.steelPath, dailyDeals: d.dailyDeals,
         nightwave: d.nightwave && { expiry: d.nightwave.expiry, activeChallenges: d.nightwave.activeChallenges },
-        archimedeas: (d.archimedeas || []).map((a) => ({ type: a.typeKey || a.type, expiry: a.expiry })) };
+        archimedeas: (d.archimedeas || []).map((a) => ({ type: a.typeKey || a.type, expiry: a.expiry })),
+        cycles: window.WFHCycles?.slim(d) };
       localStorage.setItem(WS_KEY, JSON.stringify({ at: Date.now(), d: slim }));
       state.world = slim;
     } catch { state.world = state.world || null; }
@@ -1861,7 +1890,7 @@
   const PREFERRED = /Survival|Defense|Überleben|Verteidigung/i;
   function worldHtml() {
     const w = state.world;
-    if (!w) return "";
+    if (!w) return `<section class="world skel" aria-busy="true"><h2>Gerade im Spiel</h2><i class="sk"></i><i class="sk"></i><i class="sk s"></i></section>`;
     const statusMap = itemStatusMap();
     const items = byId();
     const relicByU = {};
@@ -2352,6 +2381,7 @@
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
+  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe" };
   const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
@@ -2384,8 +2414,9 @@
     $("#page-view").hidden = !state.page;
     const cur = state.page ? state.page.kind : state.view;
     const tab = MORE_KINDS.includes(cur) ? "more" : cur;
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === tab));
-    if (!state.page) document.title = "WarframeHelper";
+    document.querySelectorAll("#tabs a").forEach((a) => { a.classList.toggle("on", a.dataset.view === tab); a.classList.toggle("sub-on", a.dataset.view === "more" && ["parts", "mods", "builds"].includes(tab)); });
+    window.WFHUi?.routed(tab);
+    if (!state.page) document.title = `${TAB_TITLES[state.view] || "Plan"} · WarframeHelper`;
     render();
     window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
   }
