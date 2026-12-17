@@ -26,7 +26,7 @@ window.WFHRiven = (() => {
   function load() {
     if (data || loading) return;
     loading = true;
-    fetch("data/rivens.json?v=28").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetch(`data/rivens.json?v=${window.WFH_V}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then((d) => {
         data = d;
         data.byId = {}; data.byName = {};

@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-offline",
+      "date": "2026-12-17",
+      "title": "Startet schneller und geht auch offline",
+      "items": [
+        "Die App merkt sich ihre Dateien, Spieldaten und Item-Bilder. Beim zweiten Öffnen ist sie sofort da, auch im Funkloch.",
+        "Neue Versionen der App kommen trotzdem sofort an. Spieldaten (Items, Relikte, Mods) aktualisieren sich im Hintergrund.",
+        "Ohne Netz siehst du deinen zuletzt geladenen Stand. Änderungen werden gespeichert, sobald du wieder online bist."
+      ]
+    },
+    {
       "id": "2026-12-17-speichern-zusammenfuehren",
       "date": "2026-12-17",
       "title": "Speichern ohne Datenverlust, jetzt auch am iPhone",

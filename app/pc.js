@@ -90,7 +90,7 @@
   function lootHtml(m) {
     if (!m.node) return "";
     if (!missions) {
-      if (missions === null) { missions = false; fetch("data/missions.json?v=" + Date.now().toString().slice(0, 6)).then((r) => r.json()).then((d) => { missions = d; paint(); }).catch(() => {}); }
+      if (missions === null) { missions = false; fetch(`data/missions.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { missions = d; paint(); }).catch(() => {}); }
       return "";
     }
     const key = m.node + "|" + Math.floor(Date.now() / 60000);
