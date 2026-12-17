@@ -59,15 +59,15 @@ window.WFHBuilds = (() => {
   function loadArcanes() {
     if (arcanes || arcLoading) return;
     arcLoading = true;
-    fetch("data/arcanes.json?v=21").then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
+    fetch(`data/arcanes.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
   }
   // Top-Builds von Overframe (data/top-builds.json, Texte auf Deutsch) + offizielle DE-Fähigkeitsnamen (data/abilities.json)
   let tops = null, abil = null, topLoading = false;
   function loadTops() {
     if (topLoading) return;
     topLoading = true;
-    fetch("data/top-builds.json?v=40").then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
-    fetch("data/abilities.json?v=40").then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
+    fetch(`data/top-builds.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
+    fetch(`data/abilities.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
   }
   const allStarters = () => [...(tops || []), ...STARTERS];
   const builds = () => (S().parts.builds ||= {});

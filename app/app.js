@@ -1968,7 +1968,7 @@
   function loadMods() {
     if (state.mods || state.modsLoading) return;
     state.modsLoading = true;
-    fetch("data/mods.json?v=23").then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
+    fetch(`data/mods.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.mods = d.mods; modIndex = null; render(); })
       .catch(() => { state.modsLoading = false; const el = $("#mods-list"); if (el) el.innerHTML = `<div class="empty">Mod-Daten konnten nicht geladen werden.</div>`; });
   }
   // Bestand je Mod: { Rang: Anzahl }, z. B. { "0": 2, "10": 1 } = zwei unaufgewertete und eine maximierte Kopie.
@@ -2749,24 +2749,24 @@
 
   async function init() {
     bind();
-    const res = await fetch("data/items.json");
+    const res = await fetch(`data/items.json?v=${window.WFH_V}`);
     loadRemotePrices();
     state.items = (await res.json()).items;
     resetIndexes();
     route();
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) { state.profile = { ...JSON.parse(cached), source: "cache" }; render(); }
-    fetch("data/farm.json")
+    fetch(`data/farm.json?v=${window.WFH_V}`)
       .then((r) => r.json())
       .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; state.nodeFaction = d.nodeFaction || null; resetIndexes(); render(); })
       .catch(() => {});
-    fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
-    fetch("data/missions.json?v=43").then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
-    fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
+    fetch(`data/glossary-de.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
+    fetch(`data/missions.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
+    fetch(`data/wiki-de.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
     setInterval(() => { if (document.visibilityState === "visible") { render(); loadWorld(); } }, 5 * 60000);
-    fetch("data/relics.json")
+    fetch(`data/relics.json?v=${window.WFH_V}`)
       .then((r) => r.json())
       .then((d) => {
         state.relics = d.relics;
@@ -2973,4 +2973,9 @@
   window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText });
 
   init().catch((err) => renderSource(err.message));
+
+  // Offline-Modus und schneller Start (sw.js)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 })();

@@ -20,6 +20,10 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Persönliches Wiki:** Jede Karte öffnet eine Seite für Item (`#/i/<id>`), Teil (`#/p/<id>|<Teil>`) oder Relikt (`#/r/<Name>`). Item- und Relikt-Namen im Text sind verlinkt.
 - **Inventur:** `#/inventur`, Erinnerung nach 7 Tagen im Plan, Termin als Kalenderdatei (.ics). Datum steht als `inventurAt` in `owned-parts.json`.
 
+## Speichern und Offline
+- **Speichern & Geräte** (`#/speichern`): Eigene Daten werden zusammengeführt statt überschrieben (`app/store.js`). Am iPhone einmalig einen eigenen GitHub-Schlüssel (nur dieses Repo, Contents read/write) eintragen.
+- **Offline:** `sw.js` hält App, Spieldaten und Item-Bilder vor. Spieldaten hängen an der App-Version (`?v=` in `index.html`, in JS `window.WFH_V`), damit neuer Code nie alte Daten bekommt.
+
 ## Aufs iPhone
 Seite in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
 

@@ -7,6 +7,8 @@
 //   1. PC-Programm ab 0.6.0 (Brücke mit getData/putData, Token liegt im PC-Programm)
 //   2. Eigener GitHub-Schlüssel in diesem Browser (z. B. iPhone), direkt über api.github.com
 //   3. Alte Chrome-Erweiterung / altes PC-Programm (ganze Datei speichern, vorher frisch zusammengeführt)
+// Version der App (?v= aus index.html): hängt auch an den Spieldaten, damit neuer Code nie alte Daten aus dem Speicher bekommt
+window.WFH_V = (document.currentScript && new URL(document.currentScript.src, location.href).searchParams.get("v")) || "0";
 (() => {
   "use strict";
   const REPO = "MrOctoGram/WarframeHelper";
