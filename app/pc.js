@@ -187,7 +187,7 @@
 
   function sideCards() {
     const o = st.options, inv = st.inventur;
-    const update = st.update ? `<div class="pcupdate"><div><b>Version ${esc(st.update)} ist da</b><div class="m">Du hast ${esc(st.version)}.</div></div>${btn("update", "Herunterladen", true)}</div>` : "";
+    const update = st.update ? `<div class="pcupdate"><div><b>Version ${esc(st.update)} ist da</b><div class="m">Du hast ${esc(st.version)}.${st.updateState ? ` Update ${esc(st.updateState)}` : st.updateSelf ? " Lädt die neue Version und startet das Programm neu (ca. 30 s)." : ""}</div></div>${st.updateState && !/fehl/.test(st.updateState) ? "" : btn("update", st.updateSelf ? "Installieren" : "Herunterladen", true)}</div>` : "";
     return `${update}
       <section class="pccard">
         <div class="pccard-h"><h2>Einblendungen im Spiel</h2></div>

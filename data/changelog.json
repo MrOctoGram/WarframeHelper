@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-pc-selbstupdate",
+      "date": "2026-12-17",
+      "title": "PC-Programm 0.6.1 aktualisiert sich selbst",
+      "items": [
+        "Gibt es eine neue Version, reicht in der PC-Zentrale ein Klick auf „Installieren“ (oder Rechtsklick auf das Symbol → „Update installieren und neu starten“).",
+        "Das Programm lädt die neue Version, beendet sich, tauscht die Datei aus und startet von selbst neu. Kein Herunterladen und Ersetzen von Hand mehr.",
+        "Einmalig musst du 0.6.1 noch selbst herunterladen, danach geht es automatisch."
+      ]
+    },
+    {
       "id": "2026-12-17-klicktest",
       "date": "2026-12-17",
       "title": "Automatischer Test bei jeder Änderung",

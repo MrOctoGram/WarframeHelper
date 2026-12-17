@@ -14,7 +14,7 @@ import traceback
 import webbrowser
 from urllib.parse import urlparse
 
-from . import __version__, config, status
+from . import __version__, config, status, updater
 from .bridge import Bridge, http
 
 TITLE = "WarframeHelper"
@@ -71,6 +71,22 @@ def already_running() -> bool:
         u32.ShowWindow(hwnd, 9)  # SW_RESTORE
         u32.SetForegroundWindow(hwnd)
     return True
+
+
+def wait_for_old_instance(seconds: float = 20):
+    """Nach dem Selbst-Update: warten, bis die alte Instanz ihre Sperre freigegeben hat."""
+    if os.name != "nt":
+        return
+    import ctypes
+    import time
+    k32 = ctypes.windll.kernel32
+    end = time.time() + seconds
+    while time.time() < end:
+        h = k32.OpenMutexW(0x00100000, False, "Local\\WarframeHelperPC")  # SYNCHRONIZE
+        if not h:
+            return
+        k32.CloseHandle(h)
+        time.sleep(0.5)
 
 
 def set_autostart(on: bool):
@@ -255,6 +271,8 @@ class App:
         self._minimized = minimized
         self._geom = None
         self._update = None
+        self._update_url = self._update_state = None
+        self._update_busy = False
         self._inventur = None
         self._game = None
         with open(resource("shim.js"), encoding="utf-8") as fh:
@@ -558,8 +576,8 @@ class App:
                                      lambda: os.startfile(os.path.join(config.HOME, "belohnungen")) if os.path.isdir(os.path.join(config.HOME, "belohnungen")) else None),
                 )),
                 pystray.MenuItem("Einstellungen", lambda: self._open_settings()),
-                pystray.MenuItem("Update herunterladen", lambda: webbrowser.open(RELEASE_PAGE.format(repo=self._cfg["repo"])),
-                                 visible=lambda item: bool(self._update)),
+                pystray.MenuItem(lambda item: "Update installieren und neu starten" if getattr(self, "_update_url", None) else "Update herunterladen",
+                                 lambda: self.install_update(), visible=lambda item: bool(self._update)),
                 pystray.Menu.SEPARATOR,
                 pystray.MenuItem(f"Version {__version__}", None, enabled=False),
                 pystray.MenuItem("Beenden", lambda: self._quit()),
@@ -568,6 +586,37 @@ class App:
             self._icon.run()
         except Exception:
             log("Infobereich: " + traceback.format_exc())
+
+    def install_update(self):
+        """Neue exe laden und nach dem Beenden austauschen (updater.py). Ohne Selbst-Update: Download-Seite öffnen."""
+        if not getattr(self, "_update_url", None):
+            webbrowser.open(RELEASE_PAGE.format(repo=self._cfg["repo"]))
+            return {"ok": True, "browser": True}
+        if getattr(self, "_update_busy", False):
+            return {"ok": True}
+        self._update_busy = True
+        threading.Thread(target=self._do_update, daemon=True).start()
+        return {"ok": True}
+
+    def _do_update(self):
+        exe = sys.executable
+        new = updater.new_path(exe)
+        try:
+            def prog(done, total):
+                self._update_state = f"lädt {done * 100 // total} %" if total else f"lädt {done // 1_000_000} MB"
+            self._update_state = "lädt …"
+            updater.download(self._update_url, new, prog)
+            self._update_state = "startet neu …"
+            log(f"Update {self._update}: geladen, starte neu")
+            updater.launch_swap(exe, new)
+            self._quit()
+        except Exception as e:
+            log(f"Update fehlgeschlagen: {e}")
+            self._update_state = "fehlgeschlagen, bitte von Hand laden"
+            self._update_url = None  # nächster Klick öffnet die Download-Seite
+            self._notify("Update fehlgeschlagen. Rechtsklick → „Update herunterladen“.")
+        finally:
+            self._update_busy = False
 
     def _check_update(self):
         try:
@@ -578,9 +627,11 @@ class App:
             latest = (rel.get("name") or "").rsplit(" ", 1)[-1]
             if version_tuple(latest) > version_tuple(__version__):
                 self._update = latest
+                self._update_url = updater.asset_url(rel) if updater.can_self_update() else None
                 if self._icon:
                     self._icon.update_menu()
-                self._notify(f"Version {latest} ist da. Rechtsklick auf das Symbol → „Update herunterladen“.")
+                how = "„Update installieren“" if self._update_url else "„Update herunterladen“"
+                self._notify(f"Version {latest} ist da. Rechtsklick auf das Symbol → {how}.")
         except Exception as e:
             log(f"Update-Prüfung: {e}")
 
@@ -618,8 +669,12 @@ def main():
         t = threading.Timer(90, lambda: (open(smoke, "a").write("\nTIMEOUT"), os._exit(3)))
         t.daemon = True  # soll das Beenden nicht aufhalten
         t.start()
-    elif already_running():
-        return
+    else:
+        if "--updated" in sys.argv:
+            wait_for_old_instance()
+            updater.cleanup()
+        if already_running():
+            return
     if os.name == "nt":
         try:
             import ctypes
