@@ -40,5 +40,8 @@ node tests/smoke.js               # jede Seite einmal öffnen (braucht npm-Paket
 ```
 - **Wiki:** Beim Aufklappen eines Items lädt die App den Abschnitt „Acquisition“ live aus dem offiziellen Wiki (wiki.warframe.com).
 
+## Aufbau des Codes
+`app/app.js` ist historisch gewachsen und wird schrittweise aufgeteilt: Ein Bereich zieht in eine eigene Datei, die app.js einmal mit den nötigen Hilfsfunktionen aufruft (Muster wie `app/daily.js`, `app/goals.js`, `app/focus.js`: `window.WFH_X = (api) => ({ … })`). Faustregel: Wer einen Bereich größer umbaut, lagert ihn dabei aus. Nach jedem Schritt `node tests/smoke.js`.
+
 ## Neuigkeiten (Changelog)
 Jede Änderung an der App bekommt einen Eintrag oben in `data/changelog.json` (neue, eindeutige `id`, Datum, Titel, kurze Punkte für Laien). Die App (`app/changelog.js`) öffnet das Fenster einmal automatisch, wenn es Einträge gibt, die neuer sind als der zuletzt gesehene (`localStorage` `wfh.changelog.seen`). Erneut aufrufbar über ✦ in der Kopfzeile oder „Neuigkeiten“ im Fuß.

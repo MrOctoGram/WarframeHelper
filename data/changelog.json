@@ -2,6 +2,14 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-aufraeumen-fokus",
+      "date": "2026-12-17",
+      "title": "Aufgeräumt unter der Haube",
+      "items": [
+        "Der Bereich Fokus & Intrinsics liegt jetzt in einer eigenen Datei. Für dich sieht alles gleich aus. Künftige Änderungen gehen damit schneller und machen seltener etwas anderes kaputt."
+      ]
+    },
+    {
       "id": "2026-12-17-mehr-tab",
       "date": "2026-12-17",
       "title": "Neuer Tab „Mehr“",
