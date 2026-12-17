@@ -1424,8 +1424,8 @@
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
-    $("#back").hidden = kind === "today";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : "";
+    $("#back").hidden = kind === "today" || kind === "more";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1654,6 +1654,25 @@
       <div class="invlist">${rows.map((r) => `<div class="invrow${statusMap[r.i.id].status !== "missing" ? " spare" : ""}"><a href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>${stepperHtml(partKey(r.i.id, r.p.part), r.c)}</div>`).join("")}</div>
       <button class="btn wide" data-inv="done">Inventur abschließen</button>`;
   }
+  // ---------- Mehr (#/mehr): alle Bereiche ohne eigenen Tab ----------
+  function morePage() {
+    const goals = (state.parts.goals || []).filter((g) => !g.doneAt && !g.paused).length;
+    const relicN = Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0);
+    const invAge = state.parts.inventurAt ? Math.floor((Date.now() - Date.parse(state.parts.inventurAt)) / 864e5) : null;
+    const tiles = [
+      ["#/ziele", "Ziele", goals ? `${goals} aktiv` : "Locker, ohne Fristen"],
+      ["#/riven", "Riven-Hilfe", "Perfekter Roll je Waffe"],
+      ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
+      ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
+      ["#/missionen", "Missionen", "Belohnungen je Rotation"],
+      ["#/inventur", "Inventur", invAge == null ? "Noch nie" : invAge === 0 ? "Heute gemacht" : `Vor ${invAge} ${invAge === 1 ? "Tag" : "Tagen"}`],
+      ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
+      ...(window.WFHPcView?.isPc ? [["#/pc", "PC-Zentrale", "Mission, Bilanz, Schalter"]] : []),
+      ["#news", "Neuigkeiten", "Was ist neu in der App"],
+    ];
+    return `<h1>Mehr</h1><div class="moregrid">${tiles.map(([h, t, s]) => `<a class="moretile" href="${h}"${h === "#news" ? " data-news" : ""}><b>${t}</b><small>${escapeHtml(s)}</small></a>`).join("")}</div>`;
+  }
+
   // ---------- Speichern & Geräte (#/speichern) ----------
   let syncInfo = { via: null, msg: "" };
   async function refreshSyncInfo() {
@@ -2453,6 +2472,8 @@
   }
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
+  // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
+  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -2468,6 +2489,7 @@
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
+    else if (path === "mehr") { state.page = { kind: "more" }; }
     else if (path === "speichern") { state.page = { kind: "sync" }; refreshSyncInfo(); }
     else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
@@ -2481,7 +2503,9 @@
     }
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === (state.page ? state.page.kind : state.view)));
+    const cur = state.page ? state.page.kind : state.view;
+    const tab = MORE_KINDS.includes(cur) ? "more" : cur;
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === tab));
     if (!state.page) document.title = "WarframeHelper";
     render();
     window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
@@ -2540,7 +2564,7 @@
   function bind() {
     $("#refresh").addEventListener("click", loadProfile);
     window.addEventListener("hashchange", route);
-    $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-sync]"); if (b) { e.preventDefault(); syncAction(b.dataset.sync); } });
+    $("#page").addEventListener("click", (e) => { if (e.target.closest("[data-news]")) { e.preventDefault(); window.WFHChangelog?.open(); return; } const b = e.target.closest("[data-sync]"); if (b) { e.preventDefault(); syncAction(b.dataset.sync); } });
     // Zurück in die App (z. B. iPhone): Änderungen der anderen Geräte holen, ungespeicherte eigene nachtragen
     let lastPull = Date.now();
     document.addEventListener("visibilitychange", () => {
