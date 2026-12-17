@@ -74,7 +74,7 @@ class Overlay(threading.Thread):
         try:
             root.attributes("-transparentcolor", KEY)
         except tk.TclError:
-            root.attributes("-alpha", 0.85)
+            root.attributes("-alpha", 0.78)
         self.canvas = tk.Canvas(root, bg=KEY, highlightthickness=0, bd=0)
         self.canvas.pack(fill="both", expand=True)
         root.update_idletasks()
