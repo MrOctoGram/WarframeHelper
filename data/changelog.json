@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-klicktest",
+      "date": "2026-12-17",
+      "title": "Automatischer Test bei jeder Änderung",
+      "items": [
+        "Bei jeder Änderung öffnet GitHub jetzt automatisch alle Seiten der App, am Handy- und am PC-Format, und schlägt Alarm, wenn eine abstürzt oder leer bleibt.",
+        "Für dich ändert sich nichts Sichtbares. Es soll verhindern, dass eine neue Funktion versehentlich eine alte kaputt macht."
+      ]
+    },
+    {
       "id": "2026-12-17-offline",
       "date": "2026-12-17",
       "title": "Startet schneller und geht auch offline",
