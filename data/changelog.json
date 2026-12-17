@@ -14,6 +14,22 @@
       ]
     },
     {
+      "id": "2026-12-17-design-politur",
+      "date": "2026-12-17",
+      "title": "Frischer Anstrich für Handy und PC",
+      "items": [
+        "Handy: Unten stehen nur noch Plan, Heute, Mastery, Relikte und Mehr, mit größerer Schrift. Teile, Mods und Builds findest du ganz oben unter „Mehr“.",
+        "Handy: Bei Relikten, Mastery und Mods sind die Zusatz-Filter hinter dem Knopf „Filter“. Die Zahl im Knopf zeigt, wie viele gerade aktiv sind.",
+        "Plan: Die Inventur ist ein kleines Schild neben der Überschrift, wenn alles aktuell ist. So siehst du am Handy schneller deinen Plan.",
+        "Neu „Welt jetzt“: Tag/Nacht von Cetus, Orb-Vallis, Cambion-Drift und Duviri als farbige Leisten mit Restzeit. Am PC rechts im Plan und dauerhaft in der Seitenleiste, am Handy unter „Heute“.",
+        "Item-Bilder in den Plan-Pillen und in der Suche. Prime-Items haben in Listen eine Goldkante.",
+        "Kleine Bewegungen: Der Mastery-Ring füllt sich beim Start, Abhaken leuchtet kurz grün, Seitenwechsel blenden sanft ein. Mit „Bewegung reduzieren“ am Gerät bleibt alles still.",
+        "„Mehr“-Kacheln mit Symbolen und Hinweisen (neue Neuigkeiten, Inventur fällig).",
+        "PC: Tasten 1 bis 8 wechseln den Bereich, / springt in die Suche, Esc schließt. Schlanke Bildlaufleisten und der Fenstertitel zeigt den Bereich.",
+        "Behoben: Das Schild „bald Vault“ hat am PC Text in den Relikt-Karten verdeckt."
+      ]
+    },
+    {
       "id": "2026-12-17-aufraeumen-fokus",
       "date": "2026-12-17",
       "title": "Aufgeräumt unter der Haube",

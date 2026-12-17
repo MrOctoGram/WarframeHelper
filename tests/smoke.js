@@ -95,7 +95,7 @@ function serve() {
     errors = [];
     await page.evaluate(() => { location.hash = "#/relics"; });
     await page.waitForTimeout(400);
-    const plus = page.locator("#owned-view button", { hasText: "+" }).first();
+    const plus = page.locator('#owned-list [data-step="1"]').first();
     if (await plus.count()) { await plus.click(); await page.waitForTimeout(2800); }
     if (errors.length) failures.push(`${vp.name} Relikt +1: ${errors.join(" | ")}`);
     await ctx.close();

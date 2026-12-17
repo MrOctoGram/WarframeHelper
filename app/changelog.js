@@ -86,7 +86,7 @@
     if (ev.key === "Escape" && document.body.classList.contains("cl-open")) close();
   });
 
-  window.WFHChangelog = { open, close };
+  window.WFHChangelog = { open, close, unseenCount: () => unseen().length };
 
   addButtons();
   fetch(`${URL}?t=${Date.now()}`, { cache: "no-store" })

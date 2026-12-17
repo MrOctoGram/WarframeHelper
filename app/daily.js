@@ -73,9 +73,10 @@ window.WFH_DAILY = (api) => {
   // ---------- Gespeicherte Häkchen ----------
   const data = () => (state.parts.daily ||= { checks: {}, hidden: [], custom: [] });
   const isDone = (key) => !!data().checks[key];
+  let justDone = null, popT = 0; // gerade abgehakt: kurz aufleuchten lassen
   function toggle(key) {
     const d = data();
-    if (d.checks[key]) delete d.checks[key]; else d.checks[key] = Date.now();
+    if (d.checks[key]) { delete d.checks[key]; justDone = null; } else { d.checks[key] = Date.now(); justDone = key; clearTimeout(popT); popT = setTimeout(() => { justDone = null; }, 900); }
     const cut = Date.now() - 9 * DAY; // alte Häkchen aufräumen
     for (const [k, t] of Object.entries(d.checks)) if (t < cut) delete d.checks[k];
     api.touchParts();
@@ -157,7 +158,7 @@ window.WFH_DAILY = (api) => {
   function row(x, reset) {
     const done = isDone(x.key);
     const ends = x.ends && Math.abs(new Date(x.ends) - reset) > 3600000 ? x.ends : null; // gleich wie Reset: nicht doppelt zeigen
-    return `<div class="dtask${done ? " done" : ""}${x.hot && !done ? " hot" : ""}${x.compact ? " compact" : ""}">
+    return `<div class="dtask${done ? " done" : ""}${done && x.key === justDone ? " pop" : ""}${x.hot && !done ? " hot" : ""}${x.compact ? " compact" : ""}">
       <button class="dchk" data-dchk="${esc(x.key)}" aria-pressed="${done}" aria-label="${done ? "Nicht erledigt" : "Erledigt"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/><path class="ck" d="M7.5 12.2l3 3 6-6.4"/></svg></button>
       <div class="dbody"><div class="dt">${x.href ? `<a href="${x.href}">${x.t}</a>` : x.t}</div><div class="m">${x.sub || ""}${x.why ? ` · <span class="why">${esc(x.why)}</span>` : ""}</div>
         ${x.more ? `<details class="dmore"><summary>Details</summary><div class="m">${x.more}</div></details>` : ""}</div>
@@ -187,8 +188,8 @@ window.WFH_DAILY = (api) => {
     const vs = vaultStep();
     return `<div class="today${editing ? " editing" : ""}"><div class="hero"><div class="kicker">Täglich und wöchentlich</div><h1 class="ptitle">Heute im Spiel</h1>
       <div class="m sub">Abhaken, was erledigt ist. Die Liste setzt sich zum Reset von selbst zurück. Zeiten in deiner Ortszeit.</div></div>
-      ${state.world ? "" : `<div class="note">Weltzustand wird geladen … (api.warframestat.us)</div>`}
       <div class="dgrid">${card("Täglich", t.daily, cd, nextDay(), "heute")}${card("Wöchentlich", t.weekly, cw, nextWeek(), "Woche")}</div>
+      ${window.WFHCycles?.card(state.world, { cls: "cyc-today" }) || ""}
       ${darvo ? `<section class="side-card">${darvo}</section>` : ""}
       ${vs ? `<section class="side-card vcard"><h2>${vs.t}</h2><div class="m sub">${vs.sub}</div>${vs.body}</section>` : ""}
       <section class="dedit${editing ? " on" : ""}">
