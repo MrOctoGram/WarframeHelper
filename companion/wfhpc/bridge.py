@@ -28,6 +28,7 @@ SAVE_FILES = {
     "market-prices.json": {"max": 300_000, "message": "Platin-Preise aktualisiert"},
     "watch.json": {"max": 400_000, "message": "Benachrichtigungs-Liste aktualisiert"},
     "push-subs.json": {"max": 50_000, "message": "Gerät für Benachrichtigungen"},
+    "history.json": {"max": 400_000, "message": "Verlauf (Tages-Schnappschuss)"},
 }
 SLUG_RE = re.compile(r"^[a-z0-9_]+$")
 

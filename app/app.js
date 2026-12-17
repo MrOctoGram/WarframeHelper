@@ -1184,6 +1184,7 @@
     return `<header class="phead">${imgHtml(i, "big")}<div><div class="m"><a href="${itemHref(id)}">${escapeHtml(i.name)}</a></div><h1>${escapeHtml(partDe(p))}</h1>
         <div class="tags"><span class="tag">${escapeHtml(i.group)}</span>${d ? `<span class="tag prime">${d} Dukaten</span>` : ""}</div></div></header>
       <div class="pstat${need && c < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
+      ${need && c < need ? H().triesHtml(i, p) : ""}
       ${rel.length ? `<h2>Farm-Kette</h2><div class="m sub">Teil → Relikt → Mission und Rotation → im passenden Void-Riss öffnen.</div>${chainHtml(i, p, { relics: 6, missions: 3 })}`
         : p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
         : `<h2>So bekommst du es</h2><ul class="opts">${(p.options || []).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`}
@@ -1428,7 +1429,7 @@
     const { kind, arg } = state.page;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     $("#back").hidden = kind === "today" || kind === "more";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1610,7 +1611,7 @@
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
         <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      </div><aside class="plan-side">${L().sideCard()}${window.WFHCycles?.card(state.world) || ""}${worldHtml()}${progressCardHtml()}
+      </div><aside class="plan-side">${L().sideCard()}${H().sideCard()}${window.WFHCycles?.card(state.world) || ""}${worldHtml()}${progressCardHtml()}
       <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
   }
 
@@ -1674,6 +1675,8 @@
     speichern: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/>',
     pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
     live: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+    verlauf: '<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>',
+    wiedereinstieg: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
     benachrichtigungen: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     news: '<path d="M12 3l2.2 5.6L20 9.2l-4.5 3.9 1.4 5.9L12 16l-4.9 3 1.4-5.9L4 9.2l5.8-.6z"/>',
   };
@@ -1686,6 +1689,8 @@
     const tiles = [
       ["#/live", "Live für dich", (() => { const n = L().liveEvents().length; return n ? `${n} Sache${n > 1 ? "n" : ""} für dich` : "Invasionen, Alarme, Jetzt bauen"; })()],
       ["#/benachrichtigungen", "Benachrich&shy;tigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
+      ["#/verlauf", "Verlauf & Rückblick", (() => { const w = H().waves().pop(); return w ? `Diese Welle: +${w.sum.done} gemeistert` : "Fortschritt über die Zeit"; })()],
+      ["#/wiedereinstieg", "Seit du weg warst", "Neue Items und große Updates"],
       ["#/parts", "Teile", partsOpen ? `${fmt(partsOpen)} Teile im Bestand` : "Was dir fehlt", "parts", 1],
       ["#/mods", "Mods", "Sammlung und Kern-Mods", "mods", 1],
       ["#/builds", "Builds", "Deine und Top-Builds", "builds", 1],
@@ -2391,6 +2396,9 @@
   const cycleFocus = (...a) => F().cycleFocus(...a);
 
   // ---------- Live für dich + Benachrichtigungen: app/live.js (Logik in app/worldwatch.js) ----------
+  // Verlauf, Wellen-Rückblick, Wiedereinstieg, Pech-Zähler: app/history.js
+  let historyApi = null;
+  const H = () => historyApi ||= window.WFH_HISTORY({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partsOf, partRelics, missionIdx, linkify, itemHref, imgHtml, byId });
   let liveApi = null;
   const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partCount, partProgress, partDe,
     planData, buildCheck, craftNeeds, resCount, foundryList, foundryHtml, byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
@@ -2398,8 +2406,8 @@
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
-  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen" };
-  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push"];
+  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst" };
+  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -2418,6 +2426,8 @@
     else if (path === "mehr") { state.page = { kind: "more" }; }
     else if (path === "live") { state.page = { kind: "live" }; loadWorld(); }
     else if (path === "benachrichtigungen") { state.page = { kind: "push" }; }
+    else if (path === "verlauf") { state.page = { kind: "history" }; }
+    else if (path === "wiedereinstieg") { state.page = { kind: "return" }; }
     else if (path === "speichern") { state.page = { kind: "sync" }; refreshSyncInfo(); }
     else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
@@ -2734,6 +2744,8 @@
     setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
     await loadProfile();
     L(); // hält die Liste für Benachrichtigungen (watch.json) aktuell
+    H(); // Tages-Schnappschuss für den Verlauf
+    setTimeout(() => H().snapshot(), 8000);
   }
 
   // ---------- Schnittstelle für das PC-Programm (Overlays im Spiel) ----------

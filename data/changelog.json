@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-verlauf",
+      "date": "2026-12-18",
+      "title": "Neu: Verlauf, Wellen-Rückblick, Seit du weg warst, Pech-Zähler",
+      "items": [
+        "„Verlauf & Rückblick“ (unter „Mehr“): ein Diagramm, wie viele Items du gemeistert hast und wie viel Mastery jeder Tag gebracht hat. Dazu ein Rückblick auf deine aktuelle Spielwelle: gemeistert, Mastery-Punkte, MR und welche Items neu dazukamen. Der Verlauf beginnt rückwirkend am 10.12.",
+        "„Seit du weg warst“: die großen Updates seit deiner Pause (zum Beispiel die Banshee-Überarbeitung im September) und alle neuen Items mit deinem Stand und wo es sie gibt. Das Datum deiner Pause kannst du oben einstellen.",
+        "Pech-Zähler auf jeder Seite eines fehlenden Teils: Versuche mit + zählen, die App sagt dir, ob du nur normal oder wirklich Pech hast.",
+        "Am PC zeigt die Startseite rechts eine kleine Karte „Diese Welle“.",
+        "PC-Programm 0.6.3 speichert den Verlauf mit (aktualisiert sich selbst)."
+      ]
+    },
+    {
       "id": "2026-12-18-live",
       "date": "2026-12-18",
       "title": "Neu: Live für dich und Benachrichtigungen aufs Handy",

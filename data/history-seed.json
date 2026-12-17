@@ -1,0 +1,97 @@
+{
+ "source": "Git-Geschichte des Branches data (Profil, Relikte, Teile)",
+ "days": {
+  "2026-12-10": {
+   "mr": 24,
+   "done": 401,
+   "progress": 8,
+   "missing": 404,
+   "earned": 1469200,
+   "relics": 1003,
+   "parts": 542
+  },
+  "2026-12-11": {
+   "mr": 25,
+   "done": 402,
+   "progress": 8,
+   "missing": 403,
+   "earned": 1475200,
+   "relics": 1002,
+   "parts": 543,
+   "gained": [
+    "/Lotus/Powersuits/Sentient/CalibanPrime"
+   ]
+  },
+  "2026-12-12": {
+   "mr": 25,
+   "done": 402,
+   "progress": 8,
+   "missing": 403,
+   "earned": 1475200,
+   "relics": 994,
+   "parts": 395,
+   "gained": []
+  },
+  "2026-12-13": {
+   "mr": 25,
+   "done": 403,
+   "progress": 10,
+   "missing": 400,
+   "earned": 1482600,
+   "relics": 976,
+   "parts": 386,
+   "gained": [
+    "/Lotus/Weapons/Tenno/Melee/Swords/TnDagathBladeWhip/TnDagathBladeWhip"
+   ]
+  },
+  "2026-12-14": {
+   "mr": 25,
+   "done": 404,
+   "progress": 9,
+   "missing": 400,
+   "earned": 1484500,
+   "relics": 975,
+   "parts": 386,
+   "gained": [
+    "/Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponIP"
+   ]
+  },
+  "2026-12-15": {
+   "mr": 25,
+   "done": 404,
+   "progress": 10,
+   "missing": 399,
+   "earned": 1488700,
+   "relics": 969,
+   "parts": 387,
+   "gained": []
+  },
+  "2026-12-16": {
+   "mr": 25,
+   "done": 408,
+   "progress": 9,
+   "missing": 396,
+   "earned": 1505500,
+   "relics": 962,
+   "parts": 387,
+   "gained": [
+    "/Lotus/Powersuits/Bard/OctaviaPrime",
+    "/Lotus/Powersuits/Dagath/Dagath",
+    "/Lotus/Powersuits/Koumei/Koumei",
+    "/Lotus/Weapons/Tenno/Pistols/PrimeKompressa/PrimeKompressa"
+   ]
+  },
+  "2026-12-17": {
+   "mr": 25,
+   "done": 409,
+   "progress": 9,
+   "missing": 395,
+   "earned": 1508500,
+   "relics": 1093,
+   "parts": 479,
+   "gained": [
+    "/Lotus/Weapons/Grineer/LongGuns/GrnFourBarrelRifle/GrnFourBarrelRifleWeapon"
+   ]
+  }
+ }
+}
