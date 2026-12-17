@@ -794,3 +794,36 @@ body.sheet-open { overflow: hidden; }
 .fdetail { border-top: 1px solid var(--line); padding-top: 10px; }
 .fdetail > .m { font-size: 12px; color: var(--muted); margin-top: 8px; }
 .focus-card .note { font-size: 13px; }
+
+/* ---------- Missions- und Mod-Seiten (v41) ---------- */
+.phead.solo { grid-template-columns: 1fr; }
+.phead.modp { grid-template-columns: minmax(150px, 190px) 1fr; align-items: start; }
+.phead.modp .mcard { margin: 0; }
+.phead.modp .mcard.big .mc-in { min-height: 250px; }
+@media (max-width: 520px) { .phead.modp { grid-template-columns: 120px 1fr; } .phead.modp .mcard.big .mc-in { min-height: 170px; } .phead.modp .mcard.big .mname { font-size: 14px; } }
+.relicbadge.mission { color: var(--teal); font-size: 20px; }
+.lk.mis { color: var(--teal); }
+.tag.mini { font-size: 10px; padding: 0 5px; vertical-align: 1px; }
+.lootrots { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.lootrot { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.lootrot h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+ul.loot { list-style: none; margin: 0; padding: 0; }
+ul.loot li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0 4px 8px; border-left: 2px solid transparent; border-top: 1px solid rgba(255,255,255,.04); font-size: 13px; }
+ul.loot li:first-child { border-top: 0; }
+ul.loot li .pct { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+ul.loot li .m { font-size: 12px; }
+ul.loot li.hot { border-left-color: var(--teal); background: var(--teal-dim); }
+ul.loot li.want { border-left-color: var(--gold); }
+#mission-search { width: 100%; margin: 4px 0 6px; }
+.btn.ghost.block { display: block; margin-top: 10px; text-align: center; background: transparent; color: var(--gold); box-shadow: none; font-size: 13px; }
+
+/* Mod-Text beim Hovern */
+.modtip { position: fixed; z-index: 60; max-width: 300px; pointer-events: none; padding: 9px 11px; border-radius: 4px 12px 4px 12px;
+  background: rgba(10, 15, 24, 0.94); border: 1px solid rgba(217, 180, 106, 0.55); box-shadow: 0 8px 28px rgba(0,0,0,.5); font-size: 13px; line-height: 1.4; backdrop-filter: blur(6px); }
+.modtip .mt-h { display: flex; flex-direction: column; margin-bottom: 4px; }
+.modtip .mt-h b { color: var(--gold); }
+.modtip .mt-h span, .modtip small { color: var(--muted); font-size: 11px; }
+.modtip small { display: block; text-transform: uppercase; letter-spacing: .05em; }
+.modtip .mt-r { margin-top: 4px; }
+.modtip .mt-f { margin-top: 6px; color: var(--muted); font-size: 12px; }
+details.more summary { cursor: pointer; color: var(--gold); font-size: 13px; margin: 4px 0; }

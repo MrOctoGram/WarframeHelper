@@ -921,6 +921,7 @@
         <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
         <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
         <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
+        <a href="#/missionen"><span>Missionen</span><b>${state.missions ? fmt(Object.values(state.missions.nodes).filter((n) => n.d.length).length) : "…"}</b></a>
         <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).filter((id) => modCount(id) > 0).length)} Sorten</b></a>
         ${D().hud()}
         ${G().hud()}
@@ -987,8 +988,8 @@
   const partHref = (id, part) => `#/p/${encodeURIComponent(id + "|" + part)}`;
   const relicHref = (name) => `#/r/${encodeURIComponent(name)}`;
   const byId = () => { if (!idx.byId) { idx.byId = {}; for (const i of state.items) idx.byId[i.id] = i; } return idx.byId; };
-  const idx = { byId: null, link: null, linkRx: null, partRelics: null };
-  function resetIndexes() { idx.byId = null; idx.link = null; idx.linkRx = null; idx.partRelics = null; }
+  const idx = { byId: null, link: null, linkRx: null, partRelics: null, missions: null };
+  function resetIndexes() { idx.byId = null; idx.link = null; idx.linkRx = null; idx.partRelics = null; idx.missions = null; }
 
   // Item-Namen (englisch und deutsch) und Relikt-Namen im Fließtext anklickbar machen.
   // Arbeitet auf reinem Text, gibt sicheres HTML zurück.
@@ -1000,8 +1001,13 @@
     for (const i of state.items) for (const n of [i.name, i.de]) {
       if (n && n.length >= 3 && !LINK_SKIP.has(n) && !idx.link[n]) idx.link[n] = i.id;
     }
-    const names = Object.keys(idx.link).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    idx.linkRx = new RegExp(`(${RELIC_RX})|(?<![\\wÄÖÜäöüß-])(${names.join("|")})(?![\\wÄÖÜäöüß])`, "g");
+    const esc = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const names = Object.keys(idx.link).sort((a, b) => b.length - a.length).map(esc);
+    // Missionen ("Mot (Void)") zuerst, damit "Mot" nicht als Item-Name greift
+    idx.mission = {};
+    for (const [k, n] of Object.entries(state.missions?.nodes || {})) if (n.n && n.d.length && !idx.mission[n.n]) idx.mission[n.n] = k;
+    const mnames = Object.keys(idx.mission).sort((a, b) => b.length - a.length).map(esc);
+    idx.linkRx = new RegExp(`(${RELIC_RX})|${mnames.length ? `(?<![\\wÄÖÜäöüß-])(${mnames.join("|")})|` : "()"}(?<![\\wÄÖÜäöüß-])(${names.join("|")})(?![\\wÄÖÜäöüß])`, "g");
     return idx.linkRx;
   }
   function linkify(text, selfId) {
@@ -1013,7 +1019,8 @@
     for (let m; (m = rx.exec(t)); ) {
       out += escapeHtml(t.slice(last, m.index));
       if (m[1]) out += state.relics?.[m[1]] ? `<a class="lk relic" href="${relicHref(m[1])}">${escapeHtml(m[1])}</a>` : escapeHtml(m[1]);
-      else { const id = idx.link[m[2]]; out += id === selfId ? escapeHtml(m[2]) : `<a class="lk" href="${itemHref(id)}">${escapeHtml(m[2])}</a>`; }
+      else if (m[2]) out += `<a class="lk mis" href="${missionHref(idx.mission[m[2]])}">${escapeHtml(m[2])}</a>`;
+      else { const id = idx.link[m[3]]; out += id === selfId ? escapeHtml(m[3]) : `<a class="lk" href="${itemHref(id)}">${escapeHtml(m[3])}</a>`; }
       last = m.index + m[0].length;
     }
     return out + escapeHtml(t.slice(last));
@@ -1217,14 +1224,220 @@
       <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
 
+  // ---------- Missionen (#/m/<Knoten>) und Mods (#/mod/<id>): eigene Seiten mit Querverweisen ----------
+  // Daten: data/missions.json (Belohnungen je Rotation, aus warframe-public-export-plus), data/mods.json
+  const missionHref = (node) => `#/m/${encodeURIComponent(node)}`;
+  const modHref = (id) => `#/mod/${encodeURIComponent(id)}`;
+  const ROT_INFO = {
+    MT_DEFENSE: "Belohnung alle 5 Wellen: A, A, B, C, dann wieder A, A, B, C …",
+    MT_SURVIVAL: "Belohnung alle 5 Minuten: A (5:00), A (10:00), B (15:00), C (20:00), dann wieder A, A, B, C …",
+    MT_EXCAVATE: "Je Bohrer-Runde (100 Kryotik): A, A, B, C …",
+    MT_TERRITORY: "Je Runde: A, A, B, C …", MT_ARTIFACT: "Je Runde: A, A, B, C …", MT_ALCHEMY: "Je Runde: A, A, B, C …",
+    MT_MOBILE_DEFENSE: "Eine Belohnung am Ende", MT_INTEL: "Je geknacktem Tresor eine Stufe mehr: 1 = A, 2 = B, 3 = C",
+  };
+  // Name ("Apollodorus (Merkur)") -> Knoten-Schlüssel, und Mod-ID -> Missionen mit dieser Mod
+  function missionIdx() {
+    const ms = state.missions;
+    if (!ms) return null;
+    if (idx.missions) return idx.missions;
+    const byName = {}, modWhere = {}, partWhere = {};
+    for (const [k, n] of Object.entries(ms.nodes)) {
+      if (n.n && !byName[n.n]) byName[n.n] = k;
+      const many = n.d.length > 1;
+      n.d.forEach((di, dn) => ms.decks[di].forEach((rot, ri) => rot.forEach((e) => {
+        const ref = e[4];
+        if (!ref) return;
+        const where = { node: k, rot: ms.decks[di].length === 1 ? "" : `Rotation ${"ABCDEFGH"[ri]}`, c: e[1], stage: many ? dn + 1 : 0 };
+        (ref.startsWith("~/") ? modWhere : partWhere)[ref] ||= [];
+        (ref.startsWith("~/") ? modWhere : partWhere)[ref].push(where);
+      })));
+    }
+    for (const l of [...Object.values(modWhere), ...Object.values(partWhere)]) l.sort((a, b) => b.c - a.c);
+    return (idx.missions = { byName, modWhere, partWhere });
+  }
+  const nodeTypeDe = (n) => (n.tn && !/^MT_/i.test(n.tn) ? n.tn : (n.t || "").replace(/^MT_/, ""));
+  const pctTxt = (c) => `${String(c).replace(".", ",")} %`;
+
+  // Eine Belohnung der Missions-Tabelle: Link auf Relikt, Teil, Item oder Mod, mit "Für dich"-Hinweis
+  function lootCell(e, statusMap) {
+    const [name, c, n, isRelic, ref] = e;
+    let label = escapeHtml(name), note = "", cls = "";
+    if (isRelic) {
+      const r = state.relics?.[name];
+      if (r) {
+        const w = relicWorth(r, statusMap);
+        const own = state.owned.counts[name] || 0;
+        label = `<a class="lk relic" href="${relicHref(name)}">${escapeHtml(name)}</a>`;
+        note = w.needed.length ? `fehlt dir: ${escapeHtml(w.items.slice(0, 3).join(", "))}${w.items.length > 3 ? " …" : ""}` : "nichts mehr für Mastery";
+        if (own) note += ` · hast ${own}`;
+        if (w.needed.length) cls = "hot";
+      }
+    } else if (ref?.startsWith("~/")) {
+      const m = modById(ref) || (state.mods || []).find((x) => x.de === name);
+      if (m) {
+        const have = modCount(m.id);
+        label = `<a class="lk" href="${modHref(m.id)}" data-modtip="${escapeHtml(m.id)}">${escapeHtml(m.de)}</a> <span class="tag mini">Mod</span>`;
+        note = have ? (modMaxed(m.id) ? "hast du (max.)" : `hast du (${copiesText(m)})`) : "hast du noch nicht";
+        if (!have) cls = "want";
+      }
+    } else if (ref) {
+      const cut = ref.indexOf("|");
+      const id = cut < 0 ? ref : ref.slice(0, cut), part = cut < 0 ? "Blueprint" : ref.slice(cut + 1);
+      const i = byId()[id];
+      if (i) {
+        const st = statusMap[id];
+        const p = partsOf(i).find((x) => x.part === part);
+        const done = st?.status !== "missing";
+        if (p) {
+          const have = partCount(id, p), need = done ? 0 : p.count || 1;
+          label = `<a class="lk" href="${partHref(id, p.part)}">${escapeHtml(i.name)} ${escapeHtml(partDe(p))}</a>`;
+          note = done ? (st.status === "done" ? "Item gemeistert" : "Item gebaut") : have >= need ? `hast du (${have}×)` : "fehlt dir";
+          if (need && have < need) cls = "hot";
+        } else {
+          label = `<a class="lk" href="${itemHref(id)}">${escapeHtml(name)}</a>`;
+          note = done ? "Item gemeistert" : "Item fehlt dir";
+          if (!done) cls = "hot";
+        }
+      }
+    } else {
+      const s = state.mods && (state.mods || []).find((x) => x.de === name); // Haltungen u. ä. ohne Verweis
+      if (s) { label = `<a class="lk" href="${modHref(s.id)}" data-modtip="${escapeHtml(s.id)}">${escapeHtml(s.de)}</a> <span class="tag mini">Mod</span>`; if (!modCount(s.id)) cls = "want"; note = modCount(s.id) ? "hast du" : "hast du noch nicht"; }
+    }
+    return `<li class="${cls}"><div><b>${label}</b>${n > 1 ? ` <span class="muted">×${fmt(n)}</span>` : ""}${note ? `<div class="m">${note}</div>` : ""}</div><span class="pct">${pctTxt(c)}</span></li>`;
+  }
+
+  function missionPage(key) {
+    if (!state.missions) return `<div class="empty">Lade Missions-Daten …</div>`;
+    const mi = missionIdx();
+    const k = state.missions.nodes[key] ? key : mi.byName[key];
+    const n = k && state.missions.nodes[k];
+    if (!n) return `<div class="empty">Mission nicht gefunden.</div>`;
+    loadMods();
+    const statusMap = itemStatusMap();
+    const decks = n.d.map((i) => state.missions.decks[i]);
+    const f = FACTIONS[n.f];
+    const planet = (n.n.match(/\(([^)]+)\)$/) || [])[1] || "";
+    const all = decks.flat(2);
+    const uniq = (cls) => new Set(all.filter((e) => lootCell(e, statusMap).includes(`class="${cls}"`)).map((e) => e[0])).size;
+    const hot = uniq("hot"), want = uniq("want");
+    const tags = [`<span class="tag">${escapeHtml(nodeTypeDe(n))}</span>`, f ? `<span class="tag">${escapeHtml(f.n)}</span>` : "",
+      n.lv ? `<span class="tag">Stufe ${n.lv[0]}–${n.lv[1]}</span>` : "", n.mr ? `<span class="tag${n.mr > state.profile.mr ? " lock" : ""}">ab MR ${n.mr}</span>` : "",
+      PREFERRED.test(n.t || "") ? `<span class="tag ok">dein Missionstyp</span>` : ""].join("");
+    const fis = (state.world?.fissures || []).filter((x) => new Date(x.expiry) > Date.now() && glossCell(x.node) === n.n);
+    const rotName = (i, len) => (len === 1 ? "Belohnung" : `Rotation ${"ABCDEFGH"[i] || i + 1}`);
+    const tables = decks.map((rots, di) => `${decks.length > 1 ? `<h3 class="h3">Tabelle ${di + 1}</h3>` : ""}<div class="lootrots">${rots.map((r, i) => `<div class="lootrot"><h4>${rotName(i, rots.length)}</h4><ul class="loot">${r.map((e) => lootCell(e, statusMap)).join("")}</ul></div>`).join("")}</div>`).join("");
+    const same = Object.entries(state.missions.nodes).filter(([kk, x]) => kk !== k && x.n.endsWith(`(${planet})`) && x.d.length).sort((a, b) => a[1].n.localeCompare(b[1].n, "de"));
+    return `<header class="phead"><div class="relicbadge mission">${escapeHtml((planet || "?").slice(0, 2))}</div>
+        <div><div class="m"><a href="#/missionen">Alle Missionen</a>${planet ? ` · ${escapeHtml(planet)}` : ""}</div><h1>${escapeHtml(n.n.replace(/ \([^)]+\)$/, ""))}</h1><div class="tags">${tags}</div></div></header>
+      <div class="pstat${hot ? " ready" : ""}"><div><b>${hot ? `${hot} Belohnung${hot > 1 ? "en" : ""} mit Teilen für dich` : want ? `${want} Mod${want > 1 ? "s" : ""}, die dir fehlen` : "Nichts, was dir fehlt"}</b>
+        <div class="m">${escapeHtml(ROT_INFO[n.t] || (decks[0]?.length > 1 ? "Rotation je nach Fortschritt in der Mission" : "Belohnung am Ende der Mission"))}</div></div></div>
+      ${f ? elemHtml(n.n) || `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}<span class="muted"> · ${elemText(f.tip)}</span></div>` : ""}
+      ${fis.length ? `<div class="note">Gerade Void-Riss hier: ${fis.map(fisLine).join(" · ")}</div>` : ""}
+      <h2>Belohnungen</h2>${decks.length ? `<div class="m sub">Türkis = Teile, die dir fehlen (direkt oder im Relikt), Gold = Mods, die du noch nicht hast.</div>${tables}` : `<div class="m">Diese Mission hat keine eigene Belohnungstabelle (Gegner-Drops siehe Wiki).</div>`}
+      ${same.length ? `<h2>Weitere Missionen auf ${escapeHtml(planet)}</h2><div class="linkrow small">${same.map(([kk, x]) => `<a class="pill" href="${missionHref(kk)}">${escapeHtml(x.n.replace(/ \([^)]+\)$/, ""))}<small>${escapeHtml(nodeTypeDe(x))}</small></a>`).join("")}</div>` : ""}`;
+  }
+
+  // Verzeichnis aller Missionen mit Belohnungen, nach Planet
+  function missionsIndexPage() {
+    if (!state.missions) return `<div class="empty">Lade Missions-Daten …</div>`;
+    return `<header class="phead solo"><div><h1>Missionen</h1><div class="m">Alle Missionen mit Belohnungstabelle. Hervorgehoben: Überleben und Verteidigung.</div></div></header>
+      <input id="mission-search" type="search" placeholder="Mission oder Typ suchen, z. B. Mot oder Überleben" autocomplete="off" value="${escapeHtml(state.missionQuery || "")}">
+      <div id="mission-groups">${missionGroupsHtml()}</div>`;
+  }
+  function missionGroupsHtml() {
+    const by = {};
+    for (const [k, n] of Object.entries(state.missions.nodes)) {
+      if (!n.d.length) continue;
+      const planet = (n.n.match(/\(([^)]+)\)$/) || [])[1] || "Sonstiges";
+      (by[planet] ||= []).push([k, n]);
+    }
+    const q = (state.missionQuery || "").toLowerCase();
+    const groups = Object.entries(by).sort((a, b) => a[0].localeCompare(b[0], "de")).map(([p, l]) => {
+      const vis = l.filter(([, n]) => !q || n.n.toLowerCase().includes(q) || nodeTypeDe(n).toLowerCase().includes(q)).sort((a, b) => a[1].n.localeCompare(b[1].n, "de"));
+      return vis.length ? `<h2>${escapeHtml(p)}</h2><div class="linkrow small">${vis.map(([k, n]) => `<a class="pill${PREFERRED.test(n.t || "") ? " ready" : ""}" href="${missionHref(k)}">${escapeHtml(n.n.replace(/ \([^)]+\)$/, ""))}<small>${escapeHtml(nodeTypeDe(n))}</small></a>`).join("")}</div>` : "";
+    }).join("");
+    return groups || `<div class="empty">Keine Mission passt.</div>`;
+  }
+
+  function modPage(id) {
+    if (!state.mods) { loadMods(); return `<div class="empty">Lade Mods …</div>`; }
+    const m = modById(id);
+    if (!m) return `<div class="empty">Mod nicht gefunden.</div>`;
+    const c = modCount(m.id);
+    const mi = missionIdx();
+    const where = mi?.modWhere[m.id] || [];
+    const nodes = state.missions?.nodes || {};
+    const otherSrc = (m.src || []).filter((o) => !/ \([^)]+\) – /.test(o.text) || !where.length); // Gegner, Kopfgelder, Händler
+    const builds = window.WFHBuilds?.usingMod ? WFHBuilds.usingMod(m.n) : [];
+    const pref = where.filter((w) => PREFERRED.test(nodes[w.node]?.t || ""));
+    // Überleben/Verteidigung zuerst (Toms Lieblings-Missionstypen), sonst nach Chance
+    const sorted = [...pref, ...where.filter((w) => !pref.includes(w))];
+    const row = (w) => { const n = nodes[w.node]; return `<li class="${PREFERRED.test(n.t || "") ? "best" : "alt"}"><a class="lk" href="${missionHref(w.node)}">${escapeHtml(n.n)}</a> – ${escapeHtml(nodeTypeDe(n))}${w.rot ? `, ${w.rot}` : ""}${w.stage ? ` (Tabelle ${w.stage})` : ""} · ${pctTxt(w.c)}</li>`; };
+    const missionRows = sorted.slice(0, 12).map(row).join("");
+    const moreRows = sorted.slice(12).map(row).join("");
+    return `<header class="phead modp"><div class="modhead">${modCardHtml(m, true)}</div>
+        <div><div class="m"><a href="#/mods">Alle Mods</a> · ${escapeHtml(m.k)}</div><h1>${escapeHtml(m.de)}</h1>${m.n !== m.de ? `<div class="m">Englisch: ${escapeHtml(m.n)}</div>` : ""}
+        <div class="tags"><span class="tag">${MOD_RARITY[m.r] || m.r}</span>${KERN_MODS.has(m.n) ? `<span class="tag ok">Kern-Mod</span>` : ""}${m.aug ? `<span class="tag">Augment</span>` : ""}${m.ex ? `<span class="tag">Exilus</span>` : ""}<span class="tag">${m.nt ? "nicht handelbar" : "handelbar"}</span></div></div></header>
+      <div class="pstat${c ? " ok" : ""}"><div><b>${c ? `Hast du: ${escapeHtml(copiesText(m))}` : "Hast du noch nicht"}</b><div class="m">${c && !modMaxed(m.id) ? "Noch keine Kopie auf max. Rang" : c ? "Mindestens eine Kopie maximiert" : "Trag sie ein, sobald du sie hast"}</div></div>
+        <button class="btn" data-modsheet="${escapeHtml(m.id)}">Bestand ändern</button></div>
+      <h2>Wirkung</h2>
+      ${m.st0 ? `<div class="m">Rang 0: ${elemText(m.st0.join(" · "))}</div>` : ""}
+      <div class="m"><b>Rang ${m.max}:</b> ${elemText(m.st.join(" · ") || (m.stance ? "Haltung" : "–"))}</div>
+      <div class="m">Polarität ${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")} · Kapazität ${m.dr ?? "?"} auf Rang 0${m.dr != null && m.max ? `, ${m.dr >= 0 ? m.dr + m.max : m.dr - m.max} auf Rang ${m.max}` : ""}${m.c ? ` · passt auf ${escapeHtml(m.c)}` : ""}</div>
+      <div class="pgrid"><div class="pcol">
+        <h2>Wo bekommen</h2>
+        ${where.length ? `<div class="m sub">${where.length} Mission${where.length > 1 ? "en" : ""} mit dieser Mod${pref.length ? ", Überleben und Verteidigung zuerst" : ", beste Chance zuerst"}.</div><ul class="opts">${missionRows}</ul>${moreRows ? `<details class="more"><summary>Alle ${where.length} Missionen zeigen</summary><ul class="opts">${moreRows}</ul></details>` : ""}` : ""}
+        ${otherSrc.length ? `${where.length ? `<h3 class="h3">Außerdem</h3>` : ""}<ul class="opts">${otherSrc.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        ${!where.length && !otherSrc.length ? `<div class="m">Kein Drop in den Tabellen: meist Quest-, Event- oder Händler-Belohnung, siehe Wiki.</div>` : ""}
+        ${m.ns > (m.src || []).length && !where.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
+      </div><div class="pcol">
+        ${builds.length ? `<h2>In Top-Builds</h2><div class="linkrow small">${builds.slice(0, 24).map((b) => `<a class="pill" href="${b.href}">${escapeHtml(b.item)}<small>${escapeHtml(b.name)}</small></a>`).join("")}</div>` : ""}
+        ${m.w ? `<h2>Mehr</h2><a class="ofbtn" href="${escapeHtml(m.w)}" target="_blank" rel="noopener"><span>Im Wiki ansehen</span><small>wiki.warframe.com ↗</small></a>` : ""}
+      </div></div>`;
+  }
+
+  // Schwebendes Info-Fenster mit dem Mod-Text beim Hovern (Maus) über [data-modtip] oder Mod-Karten
+  function modTipHtml(m) {
+    const top = modTop(m.id);
+    return `<div class="mt-h"><b>${escapeHtml(m.de)}</b><span>${MOD_RARITY[m.r] || m.r} · ${escapeHtml(m.c || m.k)}</span></div>
+      ${m.st0 && m.st0.join() !== m.st.join() ? `<div class="mt-r"><small>Rang 0</small>${elemText(m.st0.join(" · "))}</div>` : ""}
+      <div class="mt-r"><small>Rang ${m.max}</small>${elemText(m.st.join(" · ") || (m.stance ? "Haltung" : "–"))}</div>
+      <div class="mt-f">${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine Polarität")} · ${top >= 0 ? `hast du (Rang ${top})` : "hast du nicht"}</div>`;
+  }
+  function bindModTips() {
+    if (!window.matchMedia("(hover: hover)").matches) return;
+    let tip = null, cur = null;
+    const hide = () => { if (tip) tip.hidden = true; cur = null; };
+    document.addEventListener("mouseover", (e) => {
+      const el = e.target.closest("[data-modtip], .mcell[data-mod], [data-tipmod]");
+      if (!el) return hide();
+      const id = el.dataset.modtip || el.dataset.mod || el.dataset.tipmod;
+      const m = id && modById(id);
+      if (!m) return hide();
+      if (cur === el) return;
+      cur = el;
+      if (!tip) { tip = document.createElement("div"); tip.className = "modtip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip); }
+      tip.innerHTML = modTipHtml(m);
+      tip.hidden = false;
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      let x = r.right + 10, y = r.top;
+      if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10);
+      if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
+      tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+    });
+    document.addEventListener("scroll", hide, { passive: true });
+    window.addEventListener("hashchange", hide);
+  }
+
   function renderPage() {
     const el = $("#page");
     if (!state.page) return;
     if (state.page.kind === "pc") { $("#back").hidden = true; el.innerHTML = window.WFHPcView.page(); document.title = "PC-Zentrale · WarframeHelper"; return; }
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
+    if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     $("#back").hidden = kind === "today";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1418,7 +1631,7 @@
     const relics = Object.keys(state.relics || {}).filter((n) => n.toLowerCase().includes(q)).slice(0, 8)
       .map((n) => `<a class="pill relic" href="${relicHref(n)}">${escapeHtml(n)}</a>`);
     const mods = (state.mods || []).filter((m) => m.de.toLowerCase().includes(q) || m.n.toLowerCase().includes(q)).slice(0, 6)
-      .map((m) => `<a class="pill mod" href="#/mods?q=${encodeURIComponent(m.de)}">${escapeHtml(m.de)} <small>Mod</small></a>`);
+      .map((m) => `<a class="pill mod" href="${modHref(m.id)}" data-modtip="${escapeHtml(m.id)}">${escapeHtml(m.de)} <small>Mod</small></a>`);
     box.innerHTML = [...items, ...relics, ...mods].join("") || `<span class="muted">Nichts gefunden.</span>`;
   }
 
@@ -1820,7 +2033,7 @@
         <div class="stat"><div class="k">Maximiert</div><div class="v">${fmt(maxed)}</div></div>
         <div class="stat"><div class="k">Kern-Mods</div><div class="v">${fmt(kern.length - kernMissing.length)}<span class="s"> / ${fmt(kern.length)}</span></div></div>
       </div>
-      ${have.length ? (kernMissing.length ? `<div class="pickbox">Kern-Mods, die dir noch fehlen: ${firstMissing.map((m) => `<a href="#/mods?q=${encodeURIComponent(m.de)}">${escapeHtml(m.de)}</a>`).join(", ")}${kernMissing.length > firstMissing.length ? ` und ${kernMissing.length - firstMissing.length} weitere` : ""}
+      ${have.length ? (kernMissing.length ? `<div class="pickbox">Kern-Mods, die dir noch fehlen: ${firstMissing.map((m) => `<a href="${modHref(m.id)}" data-modtip="${escapeHtml(m.id)}">${escapeHtml(m.de)}</a>`).join(", ")}${kernMissing.length > firstMissing.length ? ` und ${kernMissing.length - firstMissing.length} weitere` : ""}
           <div class="m">Kern-Mods = Mods, die in fast jeden Build gehören (Claudes Auswahl). Filter „Kern-Mods“ zeigt alle.</div></div>` : "")
         : `<div class="m sub">Das Warframe-Profil verrät leider nicht, welche Mods du hast. Trag deinen Bestand mit + ein (im Spiel: Arsenal → Mods). Mehrere Kopien mit verschiedenen Rängen trägst du ein, wenn du die Karte antippst.</div>`}`;
   }
@@ -1897,7 +2110,8 @@
         <button class="sheet-x" data-close="1" aria-label="Schließen">✕</button>
         <div class="sheet-grid">
           <div>${modCardHtml(m, true)}
-            <div class="m center">${escapeHtml(m.n)} · ${MOD_RARITY[m.r] || m.r} · ${escapeHtml(m.k)}${KERN_MODS.has(m.n) ? ` · <b class="kerntxt">Kern-Mod</b>` : ""}</div></div>
+            <div class="m center">${escapeHtml(m.n)} · ${MOD_RARITY[m.r] || m.r} · ${escapeHtml(m.k)}${KERN_MODS.has(m.n) ? ` · <b class="kerntxt">Kern-Mod</b>` : ""}</div>
+            <a class="btn ghost block" data-close="1" href="${modHref(m.id)}">Mod-Seite mit allen Fundorten →</a></div>
           <div>
             <div class="h3">Deine Kopien</div>
             ${ranks.length ? `<div class="copies">${ranks.map((r) => `<div class="copyrow">
@@ -1954,7 +2168,7 @@
     for (const m of state.mods || []) {
       const c = modCount(m.id);
       if (c < 2) continue;
-      rows.push({ kind: "mod", m, name: m.de, img: m, href: `#/mods?q=${encodeURIComponent(m.de)}`, spare: c - 1, d: null, slug: m.nt ? null : slugOf(m.n), trade: !m.nt,
+      rows.push({ kind: "mod", m, name: m.de, img: m, href: modHref(m.id), spare: c - 1, d: null, slug: m.nt ? null : slugOf(m.n), trade: !m.nt,
         why: `${c} da, 1 behalten${modMaxed(m.id) ? " (die maximierte)" : ""}${m.nt ? " · nicht handelbar, in Endo umwandeln" : ""}` });
     }
     return { rows, sets };
@@ -2200,13 +2414,14 @@
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
-    const m = path.match(/^(i|p|r|b|bi|riven)\/(.+)$/);
+    const m = path.match(/^(i|p|r|b|bi|riven|m|mod)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
     if (state.modSheet) { state.modSheet = null; renderModSheet(); }
     state.scroll[prev] = window.scrollY;
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
+    else if (path === "missionen") { state.page = { kind: "missions" }; }
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
@@ -2371,6 +2586,17 @@
       if (cm) { moveCopy(id, Number(cm.dataset.cmax), modById(id).max); return; }
       if (e.target.closest("button[data-cadd]")) { const r = Number($("#add-rank").value) || 0; state.modAddRank = r; addCopy(id, r, 1); }
     });
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-modsheet]");
+      if (b) { state.modSheet = b.dataset.modsheet; state.modAddRank = 0; renderModSheet(); }
+    });
+    document.addEventListener("input", (e) => {
+      if (e.target.id !== "mission-search") return;
+      state.missionQuery = e.target.value;
+      const g = $("#mission-groups");
+      if (g) g.innerHTML = missionGroupsHtml();
+    });
+    bindModTips();
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.modSheet) { state.modSheet = null; renderModSheet(); } });
     $("#parts-search").addEventListener("input", (e) => { state.partsSearch = e.target.value; state.partsShown = 40; renderParts(); });
     $("#parts-filter").addEventListener("click", (e) => {
@@ -2483,6 +2709,7 @@
       .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; state.nodeFaction = d.nodeFaction || null; resetIndexes(); render(); })
       .catch(() => {});
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
+    fetch("data/missions.json?v=41").then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
