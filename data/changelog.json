@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-missionen-mods",
+      "date": "2026-12-17",
+      "title": "Neu: Seiten für Missionen und Mods",
+      "items": [
+        "Jede Mission hat jetzt eine eigene Seite mit allen Belohnungen je Rotation. Türkis markiert ist, was dir fehlt (Teile direkt oder in Relikten), Gold die Mods, die du noch nicht hast. Alle Missionen findest du links unter „Missionen“.",
+        "Jede Mod hat jetzt eine eigene Seite: Wirkung, dein Bestand, alle Missionen mit Drop-Chance (Überleben und Verteidigung zuerst) und in welchen Top-Builds sie steckt.",
+        "Alles ist verlinkt: Missionsnamen in Farm-Tipps führen zur Mission, Belohnungen zur Relikt-, Teil- oder Mod-Seite.",
+        "Am PC zeigt ein kleines Fenster den Mod-Text, wenn du mit der Maus über eine Mod fährst, auch in den Builds."
+      ]
+    },
+    {
       "id": "2026-12-17-mod-raenge",
       "date": "2026-12-17",
       "title": "Mod-Ränge aus der Inventur stimmen jetzt",

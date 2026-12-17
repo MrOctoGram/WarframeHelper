@@ -92,7 +92,7 @@ window.WFHBuilds = (() => {
     if (noRender) setTimeout(syncLine, 2600);
   }
   function syncLine() { const el = document.getElementById("b-sync"); if (el) el.textContent = S().partsSync || ""; }
-  function rerender() { if (S().page?.kind?.startsWith("b") || S().view === "builds" || S().page?.kind === "i") A.render(); if (pick) renderPick(); }
+  function rerender() { if (S().page?.kind?.startsWith("b") || S().view === "builds" || S().page?.kind === "i" || S().page?.kind === "mod") A.render(); if (pick) renderPick(); }
   const newId = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
   function createBuild(itemId, data = {}) {
@@ -362,6 +362,18 @@ window.WFHBuilds = (() => {
       <div class="m">Guter Build auf Overframe gefunden? Leg einen Build an, füg den Link ein und trag die Mods ein, dann hast du ihn hier dauerhaft, auch am Handy.</div></div>`;
   }
 
+  // Welche Top-/Starter-Builds nutzen eine Mod (englischer Name)? Für die Mod-Seite.
+  function usingMod(name) {
+    loadTops();
+    const out = [];
+    for (const b of allStarters()) {
+      if (!Object.values(b.mods || {}).includes(name)) continue;
+      const it = A.state.items.find((i) => i.name === b.item) || A.state.items.find((i) => i.name === b.item + " Prime");
+      if (it) out.push({ item: it.name, name: b.name, href: A.itemHref(it.id), votes: b.votes || 0 });
+    }
+    return out.sort((a, b) => b.votes - a.votes);
+  }
+
   // Build-Seite (#/b/<id>)
   function page(id) {
     A.loadMods(); loadArcanes(); loadTops();
@@ -387,7 +399,7 @@ window.WFHBuilds = (() => {
         <div class="bslot-empty">${r.pol ? `<span class="bslot-pol">${polGlyph(r.pol)}</span>` : ""}<span class="bslot-add">${preview ? "leer" : "+ Mod"}</span></div></div>`;
       const drainCls = r.cost < 0 ? "plus" : r.pol && (r.pol === r.m.p || r.pol === "Universal") ? "match" : r.pol ? "mis" : "";
       const state = inv ? (owned ? (A.modMaxed(r.m.id) ? "" : `<span class="bstate">nicht max.</span>`) : `<span class="bstate miss">fehlt</span>`) : "";
-      return `<div class="${cls}" data-bslot="${k}" title="${slotLabel(k)}: ${esc(r.m.de)} · Rang ${r.s.r}/${r.m.max}">${lab}${polBtn}
+      return `<div class="${cls}" data-bslot="${k}" data-tipmod="${esc(r.m.id)}" aria-label="${slotLabel(k)}: ${esc(r.m.de)} · Rang ${r.s.r}/${r.m.max}">${lab}${polBtn}
         ${A.modSlotCardHtml(r.m, r.s.r, r.cost < 0 ? "+" + -r.cost : r.cost, drainCls)}${state}</div>`;
     };
     const keys = slotKeys(c.L);
@@ -636,7 +648,7 @@ window.WFHBuilds = (() => {
 
   function init(api) { A = api; bind(); }
   return {
-    init, renderList, itemSection, loadArcanes,
+    init, renderList, itemSection, loadArcanes, usingMod,
     page: (kind, arg) => (kind === "bi" ? previewPage(arg) : page(arg)),
     // Für Tests
     _encode: encode, _decode: decode, _calc: calc,
