@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-mod-raenge",
+      "date": "2026-12-17",
+      "title": "Mod-Ränge aus der Inventur stimmen jetzt",
+      "items": [
+        "Die Inventur hat die leuchtenden Rang-Punkte unter den Mods für graue gehalten, deshalb stand fast jede Mod auf Rang 0. Das ist behoben (PC-Programm 0.5.2).",
+        "Deine Inventur vom 13.12. ist neu ausgewertet: 175 Mod-Sorten haben jetzt mindestens eine Kopie auf Maximalrang."
+      ]
+    },
+    {
       "id": "2026-12-17-pc-app-051",
       "date": "2026-12-17",
       "title": "PC-Programm 0.5.1: Riss-Belohnungen schlanker und ehrlicher",
