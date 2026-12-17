@@ -19,7 +19,12 @@ CATS = {"relics": ("relic",), "have": ("part", "mainbp"), "bp": ("partbp",), "re
 def _section(parts, relics, sec):
     if sec == "relics":
         return dict((relics or {}).get("counts") or {})
-    return dict((parts or {}).get(sec) or {})
+    d = dict((parts or {}).get(sec) or {})
+    if sec == "mods":
+        # Die App speichert Mods als {Rang: Anzahl}; verglichen wird die Gesamtzahl,
+        # die Ränge kommen danach frisch aus modRanks.
+        d = {k: (sum(v.values()) if isinstance(v, dict) else v) for k, v in d.items()}
+    return d
 
 
 def _names(entries, lex):

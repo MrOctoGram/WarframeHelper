@@ -1943,9 +1943,18 @@
     const all = (state.parts.mods ||= {});
     let c = all[id];
     if (typeof c === "number") {
-      c = all[id] = c > 0 ? { 0: c } : {};
-      const mx = state.parts.modsMax?.[id] && modById(id)?.max;
-      if (mx) { if (c[0] > 1) c[0]--; else delete c[0]; c[mx] = (c[mx] || 0) + 1; }
+      // Inventur (PC) liefert die Ränge je Kopie in modRanks {Rang: Anzahl}, "?" = nicht lesbar -> Rang 0
+      const rk = state.parts.modRanks?.[id], top = modById(id)?.max;
+      const sum = rk ? Object.values(rk).reduce((a, b) => a + (Number(b) || 0), 0) : 0;
+      if (rk && sum === c && top != null) {
+        c = {};
+        for (const [r, n] of Object.entries(rk)) { const k = r === "?" ? 0 : Math.min(top, Number(r) || 0); if (n > 0) c[k] = (c[k] || 0) + n; }
+        all[id] = c;
+      } else {
+        c = all[id] = c > 0 ? { 0: c } : {};
+        const mx = state.parts.modsMax?.[id] && top;
+        if (mx) { if (c[0] > 1) c[0]--; else delete c[0]; c[mx] = (c[mx] || 0) + 1; }
+      }
       if (state.parts.modsMax) delete state.parts.modsMax[id];
     }
     return c || {};
@@ -2709,7 +2718,7 @@
       .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; state.nodeFaction = d.nodeFaction || null; resetIndexes(); render(); })
       .catch(() => {});
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
-    fetch("data/missions.json?v=42").then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
+    fetch("data/missions.json?v=43").then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
