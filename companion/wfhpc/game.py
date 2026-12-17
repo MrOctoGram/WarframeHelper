@@ -199,30 +199,13 @@ class Game:
         self.overlay.show("summary", lambda cv, w, h, r=list(rounds): draw_summary(cv, w, h, title, r), seconds=seconds)
 
     def track_reward(self, path, chosen):
-        """Bestand fortschreiben: dein Relikt -1, deine Belohnung +1 (speichert die Web-App wie gewohnt)."""
-        if not self.app._cfg.get("autoTrack", True):
-            return
+        """Nur mitzählen, welches Relikt geöffnet wurde. Nichts eintragen: Die Wahl auf dem
+        Belohnungsbildschirm steht nicht im Spielprotokoll (Tom 17.12.: lieber selbst nachtragen)."""
         relic = (chosen or {}).get("key")
-        res = self.ask_app(f"window.wfhPc.logReward({json.dumps(relic)}, {json.dumps(path)})") or {}
-        self.log(f"Belohnung {path} mit {relic}: {res}")
-        if not res.get("ok"):
-            return
-        if res.get("name") and res.get("plat") is None and res.get("slug"):
-            pr = (self.app._bridge.market_prices([res["slug"]]).get("prices") or {}).get(res["slug"])
-            if pr:
-                res["plat"] = pr.get("sell")
-                self.ask_app(f"window.wfhPc.putPrices({json.dumps({res['slug']: pr})})")
         m = (self.watcher.state.mission or {}) if self.watcher else {}
-        self.session.append({"relic": relic, "name": res.get("name") or "?", "plat": res.get("plat"),
-                             "ducats": res.get("ducats"), "need": res.get("need"), "mission": m.get("name")})
-        msg = []
-        if res.get("name"):
-            msg.append(f"Dein Relikt gab: {res['name']}")
-        if res.get("relic"):
-            msg.append(f"{res['relic']} noch {res.get('left', 0)}×")
-        msg.append("Gewähltes in der PC-Zentrale antippen")
-        if msg:
-            self.overlay.show("toast", lambda cv, w, h, m=" · ".join(msg): draw_toast(cv, w, h, m), seconds=8)
+        self.log(f"Relikt geöffnet: {relic} (eigenes Ergebnis {path.rsplit('/', 1)[-1]})")
+        self.session.append({"relic": relic, "name": f"{relic or 'Relikt'} geöffnet", "plat": None,
+                             "ducats": None, "need": False, "mission": m.get("name")})
 
     def _bar_loop(self):
         while True:
@@ -367,30 +350,31 @@ def reward_style(it):
         return "FEHLT DIR", ov.TEAL
     if it.get("cls") == "forma":
         return "FORMA", ov.CLS_COLORS["forma"]
+    if it.get("unk"):
+        return "NICHT ERKANNT", ov.DIM
     return "HAST DU", ov.DIM
 
 
 def draw_rewards(cv, w, h, items):
+    """Schmale, halbtransparente Hinweise ÜBER den Belohnungskarten: Namen der Karten und die
+    Wahl der Mitspieler darunter bleiben frei (Tom 17.12.)."""
     s = _s(h)
-    bw, bh = int(256 * s), int(100 * s)
+    bw, bh = int(210 * s), int(46 * s)
     for it in items:
-        x = int(it["x"] - bw / 2)
-        y = int((it.get("y") or h * 0.4) + (it.get("h") or 0) + 46 * s)
-        x = max(4, min(w - bw - 4, x))
+        x = max(4, min(w - bw - 4, int(it["x"] - bw / 2)))
+        y = max(4, int((it.get("y") or h * 0.4) - 250 * s))
         best = it.get("best")
         label, color = reward_style(it)
-        ov.box(cv, x, y, bw, bh, border=ov.GOLD if best else ov.BORDER, width=3 if best else 2)
+        ov.box(cv, x, y, bw, bh, border=ov.GOLD if best else ov.BORDER, width=2)
         ov.stripe(cv, x, y, bh, color, w=max(3, int(4 * s)))
-        px = x + int(14 * s)
-        if best or it.get("prio", 3) <= 1:
-            ov.pill(cv, px, y + int(9 * s), label, color=color, size=int(8 * s))
+        px = x + int(12 * s)
+        if best:
+            ov.pill(cv, px, y + int(7 * s), label, color=color, size=int(8 * s))
         else:
-            ov.text(cv, px, y + int(10 * s), label, size=int(8 * s), color=color, bold=True)
-        ov.text(cv, px, y + int(34 * s), it.get("name") or it.get("n"), size=int(10.5 * s), color=ov.TEXT, bold=True, width=int(bw - 28 * s))
-        plat = f"{it['plat']} Platin" if it.get("plat") is not None else "Platin: –"
-        ov.text(cv, px, y + bh - int(24 * s), plat, size=int(10 * s), color=ov.GOLD_2 if it.get("plat") else ov.DIM, bold=bool(it.get("plat")))
-        if it.get("ducats"):
-            ov.text(cv, x + bw - int(12 * s), y + bh - int(24 * s), f"{it['ducats']} Dukaten", size=int(10 * s), color=ov.DIM, anchor="ne")
+            ov.text(cv, px, y + int(8 * s), label, size=int(8 * s), color=color, bold=True, width=int(bw - 24 * s))
+        info = " · ".join(x for x in [f"{it['ducats']} Dukaten" if it.get("ducats") else "",
+                                       f"{it['plat']} Pl." if it.get("plat") else ""] if x)
+        ov.text(cv, px, y + bh - int(19 * s), info or (it.get("name") or "")[:30], size=int(8.5 * s), color=ov.DIM)
 
 
 def draw_advice(cv, w, h, res):
@@ -434,7 +418,8 @@ def summary_lines(rounds):
     for r in rounds:
         if r.get("relic"):
             relics[r["relic"]] = relics.get(r["relic"], 0) + 1
-    head = f"{len(rounds)} Relikte geöffnet · {need} davon hast du gebraucht · ~{plat} Platin · {duc} Dukaten"
+    head = " · ".join([f"{len(rounds)} Relikte geöffnet"] + ([f"{need} davon hast du gebraucht"] if need else [])
+                      + ([f"{duc} Dukaten"] if duc else []) + ([f"~{plat} Platin"] if plat else []))
     used = ", ".join(f"{k} ×{v}" for k, v in sorted(relics.items(), key=lambda kv: -kv[1]))
     items = {}
     for r in rounds:
