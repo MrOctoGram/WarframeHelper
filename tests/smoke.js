@@ -1,0 +1,97 @@
+// Klicktest der Web-App: öffnet jede Seite einmal mit Testdaten und prüft, dass nichts abstürzt.
+// Lokal:  node tests/smoke.js   (braucht das npm-Paket playwright mit Chromium)
+// Läuft auf GitHub bei jeder Änderung an der App (.github/workflows/web-test.yml).
+// Externe Dienste (GitHub-Daten, warframestat, Wiki, Bilder) werden durch Testdaten ersetzt, nichts geht ins Netz.
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+
+// ---------- Testdaten (ausgedacht, nicht Toms Account) ----------
+const items = read("data/items.json").items;
+const relics = read("data/relics.json").relics;
+const missions = read("data/missions.json");
+const mods = read("data/mods.json").mods;
+const xpInfo = items.slice(0, 400).map((it, n) => ({ ItemType: it.id, XP: n % 3 === 0 ? 10_000_000 : n % 3 === 1 ? 20_000 : 0 }));
+const profile = { fetchedAt: new Date().toISOString(), profile: { Results: [{ DisplayName: "Testspieler", PlayerLevel: 20, LoadOutInventory: { XPInfo: xpInfo }, PlayerSkills: { LPS_TACTICAL: 3, LPS_DRIFT_RIDING: 2, LPP_SPACE: 3000 }, LoadOutPreset: { FocusSchool: "AP_POWER" } }] } };
+const relicNames = Object.keys(relics).slice(0, 12);
+const parts = { updatedAt: new Date().toISOString(), inventurAt: new Date(Date.now() - 3 * 864e5).toISOString(), have: {}, bp: {}, res: { Forma: 5 }, mods: {}, goals: [] };
+for (const n of relicNames) for (const rw of relics[n].rw.slice(0, 2)) if (rw.i) parts.have[`${rw.i}|${rw.n.replace(/^.* Prime /, "").replace(/ Blueprint$/, "")}`] = 1;
+for (const m of mods.slice(0, 30)) parts.mods[m.id] = { 0: 2 };
+const owned = { updatedAt: new Date().toISOString(), counts: Object.fromEntries(relicNames.map((n, i) => [n, i + 1])) };
+const fake = { "profile.json": profile, "owned-parts.json": parts, "owned-relics.json": owned, "market-prices.json": { at: new Date().toISOString(), prices: {} } };
+
+// ---------- Seiten ----------
+const firstMission = Object.keys(missions.nodes)[0];
+const part = Object.keys(parts.have)[0];
+const ROUTES = [
+  "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
+  "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
+  `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
+  `#/m/${firstMission}`, `#/mod/${encodeURIComponent(mods[0].id)}`,
+];
+
+function serve() {
+  return new Promise((resolve) => {
+    const srv = http.createServer((req, res) => {
+      const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      const file = path.join(ROOT, p.endsWith("/") ? p + "index.html" : p);
+      if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+      fs.createReadStream(file).pipe(res);
+    });
+    srv.listen(0, "127.0.0.1", () => resolve(srv));
+  });
+}
+
+(async () => {
+  const srv = await serve();
+  const base = `http://127.0.0.1:${srv.address().port}/`;
+  const changelogTop = read("data/changelog.json").entries[0].id;
+  const browser = await chromium.launch();
+  const failures = [];
+  for (const vp of [{ name: "Handy", width: 390, height: 844 }, { name: "PC", width: 1400, height: 900 }]) {
+    const ctx = await browser.newContext({ viewport: vp, serviceWorkers: "block" });
+    await ctx.addInitScript((id) => localStorage.setItem("wfh.changelog.seen", id), changelogTop);
+    await ctx.route(/raw\.githubusercontent\.com/, (r) => {
+      const name = new URL(r.request().url()).pathname.split("/").pop();
+      return fake[name] ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fake[name]) }) : r.fulfill({ status: 404, body: "" });
+    });
+    await ctx.route((url) => !url.href.startsWith(base) && !/raw\.githubusercontent\.com/.test(url.href), (r) => r.fulfill({ status: 404, body: "" }));
+    const page = await ctx.newPage();
+    let errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    await page.goto(base + "#/plan");
+    await page.waitForFunction(() => document.querySelector("#player")?.textContent.includes("Testspieler"), null, { timeout: 20000 });
+    await page.waitForTimeout(1500); // Spieldaten nachladen lassen
+    for (const r of ROUTES) {
+      errors = [];
+      await page.evaluate((h) => { location.hash = h; }, r);
+      await page.waitForTimeout(400);
+      const text = await page.evaluate(() => {
+        const v = [...document.querySelectorAll("main > .view, #page-view")].find((el) => !el.hidden);
+        return v ? v.innerText.trim() : "";
+      });
+      const problem = errors.length ? `JS-Fehler: ${errors.join(" | ")}` : text.length < 20 ? "Seite leer" : /undefined|NaN|\[object Object\]/.test(text) ? `komischer Text: ${(text.match(/.{0,40}(undefined|NaN|\[object Object\]).{0,40}/) || [""])[0]}` : "";
+      console.log(`${problem ? "FEHLER" : "ok    "} ${vp.name} ${r}${problem ? ` → ${problem}` : ""}`);
+      if (problem) failures.push(`${vp.name} ${r}: ${problem}`);
+    }
+    // Ein Klick, der speichert: Relikt +1 (geht ohne Schlüssel nur lokal, darf aber nicht abstürzen)
+    errors = [];
+    await page.evaluate(() => { location.hash = "#/relics"; });
+    await page.waitForTimeout(400);
+    const plus = page.locator("#owned-view button", { hasText: "+" }).first();
+    if (await plus.count()) { await plus.click(); await page.waitForTimeout(2800); }
+    if (errors.length) failures.push(`${vp.name} Relikt +1: ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  await browser.close();
+  srv.close();
+  if (failures.length) { console.error(`\n${failures.length} Problem(e):\n- ${failures.join("\n- ")}`); process.exit(1); }
+  console.log("\nAlle Seiten ok.");
+})().catch((e) => { console.error(e); process.exit(1); });

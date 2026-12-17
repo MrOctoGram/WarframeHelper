@@ -32,6 +32,12 @@ Seite in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
 python3 -m http.server 8000
 ```
 Dann http://localhost:8000 öffnen.
+
+Tests der Web-App (laufen auch automatisch auf GitHub, `.github/workflows/web-test.yml`):
+```
+node --test tests/store.test.js   # Zusammenführen beim Speichern
+node tests/smoke.js               # jede Seite einmal öffnen (braucht npm-Paket playwright)
+```
 - **Wiki:** Beim Aufklappen eines Items lädt die App den Abschnitt „Acquisition“ live aus dem offiziellen Wiki (wiki.warframe.com).
 
 ## Neuigkeiten (Changelog)
