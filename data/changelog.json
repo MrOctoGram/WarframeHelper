@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-17-speichern-zusammenfuehren",
+      "date": "2026-12-17",
+      "title": "Speichern ohne Datenverlust, jetzt auch am iPhone",
+      "items": [
+        "Speichern zwei Geräte (oder PC und Inventur) kurz nacheinander, führt die App beide Änderungen zusammen. Früher konnte die eine die andere still überschreiben.",
+        "Neu: Seite „Speichern & Geräte“ (unten im Fuß). Dort richtest du einmalig einen GitHub-Schlüssel fürs iPhone ein, dann kommen Häkchen und Zahlen vom Handy auch am PC an.",
+        "Hast du am Handy offline etwas geändert, trägt die App es beim nächsten Öffnen nach, statt es zu verwerfen.",
+        "PC-Programm 0.6.0 speichert ebenfalls über das neue Zusammenführen. Bitte bei Gelegenheit aktualisieren."
+      ]
+    },
+    {
       "id": "2026-12-17-missionen-mods",
       "date": "2026-12-17",
       "title": "Neu: Seiten für Missionen und Mods",

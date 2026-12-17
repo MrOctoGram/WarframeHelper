@@ -16,6 +16,7 @@
 
   const announce = () => {
     document.documentElement.dataset.wfhBridge = VERSION;
+    document.documentElement.dataset.wfhCaps = "data"; // ab 0.6.0: getData/putData mit SHA (app/store.js)
     reply({ type: "ready", version: VERSION });
   };
 
@@ -27,6 +28,14 @@
     if (msg.type === "saveRelics" || msg.type === "saveData") {
       const r = await call("save_data", msg.file || "owned-relics.json", msg.content);
       return reply({ type: "saved", requestId: msg.requestId, ...r });
+    }
+    if (msg.type === "getData") {
+      const r = await call("data_get", msg.file);
+      return reply({ type: "data", requestId: msg.requestId, ...r });
+    }
+    if (msg.type === "putData") {
+      const r = await call("data_put", msg.file, msg.text, msg.sha || null);
+      return reply({ type: "put", requestId: msg.requestId, ...r });
     }
     if (msg.type === "marketPrices") {
       const r = await call("market_prices", msg.slugs || []);

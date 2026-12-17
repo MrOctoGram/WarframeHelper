@@ -137,3 +137,23 @@ def test_helpers():
     # gespeicherter Platz auf einem Bildschirm, den es nicht mehr gibt -> neu wählen
     g = pick_geometry({"window": {"x": 5000, "y": 100, "width": 900, "height": 700}}, screens[:1])
     assert g["x"] == 40
+
+
+def test_data_get_and_put_with_sha():
+    content = base64.b64encode(json.dumps({"have": {"a": 1}}).encode()).decode()
+    h = FakeHttp({("GET", "/contents/owned-parts.json"): (200, json.dumps({"sha": "s1", "content": content})), **gh_routes()})
+    b = Bridge(cfg(), http_fn=h)
+    r = b.data_get("owned-parts.json")
+    assert r == {"ok": True, "text": json.dumps({"have": {"a": 1}}), "sha": "s1"}
+    assert b.data_put("owned-parts.json", '{"have":{"a":2}}', "s1") == {"ok": True}
+    put = [c for c in h.calls if c[0] == "PUT"][0]
+    assert put[2]["sha"] == "s1" and json.loads(base64.b64decode(put[2]["content"])) == {"have": {"a": 2}}
+    assert not b.data_get("profile.json")["ok"]  # nur erlaubte Dateien
+    assert not b.data_put("owned-parts.json", "kein json", None)["ok"]
+
+
+def test_data_put_reports_conflict_instead_of_overwriting():
+    h = FakeHttp(gh_routes({("PUT", "/contents/"): (409, "sha mismatch")}))
+    b = Bridge(cfg(), http_fn=h)
+    assert b.data_put("owned-parts.json", "{}", "alt") == {"ok": False, "conflict": True}
+    assert len([c for c in h.calls if c[0] == "PUT"]) == 1  # kein blindes Überschreiben

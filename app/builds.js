@@ -91,7 +91,7 @@ window.WFHBuilds = (() => {
     A.touchParts(noRender);
     if (noRender) setTimeout(syncLine, 2600);
   }
-  function syncLine() { const el = document.getElementById("b-sync"); if (el) el.textContent = S().partsSync || ""; }
+  function syncLine() { const el = document.getElementById("b-sync"); if (el) el.innerHTML = S().partsSync || ""; }
   function rerender() { if (S().page?.kind?.startsWith("b") || S().view === "builds" || S().page?.kind === "i" || S().page?.kind === "mod") A.render(); if (pick) renderPick(); }
   const newId = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
@@ -331,7 +331,7 @@ window.WFHBuilds = (() => {
       (all.length > 4 ? `<input id="b-search" type="search" class="bsearch" placeholder="Builds durchsuchen" value="${esc(listQuery)}" autocomplete="off">` : "") +
       (list.length ? `<div class="list blist">${list.map(([id, b]) => cardHtml(id, b)).join("")}</div>`
         : `<div class="empty">${all.length ? "Kein Build passt zur Suche." : "Noch keine eigenen Builds. Übernimm einen Vorschlag oder leg oben einen an. Auf jeder Item-Seite gibt es außerdem den Link zu den Top-Builds auf Overframe."}</div>`) +
-      `<div class="m" id="b-sync">${esc(S().partsSync || "")}</div>`;
+      `<div class="m" id="b-sync">${(S().partsSync || "")}</div>`;
   }
 
   // Fähigkeiten eines Frames mit offiziellen deutschen Namen
@@ -439,7 +439,7 @@ window.WFHBuilds = (() => {
           ${c.L.arcs ? `<div class="barcs">${arcSlots}</div>` : ""}
         </div>
         ${preview ? "" : `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den kleinen Kreis oben links: Slot-Polarität setzen (gedrückt halten: rückwärts). Grüne Kapazität = Polarität passt, rot = passt nicht.</div>`}
-      </div><div class="pcol">${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : esc(S().partsSync || "")}</div></div></div>`;
+      </div><div class="pcol">${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : (S().partsSync || "")}</div></div></div>`;
   }
   // Ersatz für fehlende Primed-Mods: die normale Version, wenn vorhanden
   function subst(m) {

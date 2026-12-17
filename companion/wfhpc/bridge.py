@@ -151,6 +151,49 @@ class Bridge:
             return {"ok": False, "error": str(e)}
         return {"ok": True}
 
+    # Ab 0.6.0: Die Web-App führt Änderungen selbst zusammen und braucht dafür Inhalt + SHA (app/store.js).
+    def data_get(self, file: str) -> dict:
+        if file not in SAVE_FILES:
+            return {"ok": False, "error": "Datei nicht erlaubt"}
+        if not self.cfg.get("githubToken"):
+            return {"ok": False, "error": "Kein GitHub-Token hinterlegt"}
+        try:
+            gh = self._github()
+            status, meta = gh._req(f"/contents/{file}?ref={urllib.parse.quote(gh.branch)}")
+            if status == 404:
+                return {"ok": True, "text": "", "sha": None}
+            text = base64.b64decode(meta.get("content") or "").decode("utf-8")
+            return {"ok": True, "text": text, "sha": meta.get("sha")}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def data_put(self, file: str, text: str, sha) -> dict:
+        rule = SAVE_FILES.get(file)
+        if not rule:
+            return {"ok": False, "error": "Datei nicht erlaubt"}
+        if not self.cfg.get("githubToken"):
+            return {"ok": False, "error": "Kein GitHub-Token hinterlegt"}
+        if not isinstance(text, str) or len(text) > rule["max"]:
+            return {"ok": False, "error": "Daten zu groß"}
+        try:
+            json.loads(text)
+        except ValueError:
+            return {"ok": False, "error": "Keine gültigen Daten"}
+        gh = self._github()
+        payload = {"message": rule["message"], "content": base64.b64encode(text.encode("utf-8")).decode("ascii"), "branch": gh.branch}
+        if sha:
+            payload["sha"] = sha
+        try:
+            gh.ensure_branch()
+            gh._req(f"/contents/{file}", "PUT", payload)
+        except HttpError as e:
+            if e.status in (409, 422):  # jemand war schneller: App liest neu und führt erneut zusammen
+                return {"ok": False, "conflict": True}
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True}
+
     # --- Marktpreise ------------------------------------------------------------------
     def market_prices(self, slugs) -> dict:
         out = {}
