@@ -827,3 +827,11 @@ ul.loot li.want { border-left-color: var(--gold); }
 .modtip .mt-r { margin-top: 4px; }
 .modtip .mt-f { margin-top: 6px; color: var(--muted); font-size: 12px; }
 details.more summary { cursor: pointer; color: var(--gold); font-size: 13px; margin: 4px 0; }
+
+/* Speichern & Geräte (#/speichern) */
+.syncbox { margin: 12px 0; }
+.syncbox h2 { margin: 0 0 8px; font-size: 16px; }
+.syncbox .row { justify-content: flex-start; flex-wrap: wrap; }
+.syncbox input { flex: 1 1 220px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-2, #334); background: rgba(0,0,0,.25); color: inherit; font-size: 15px; }
+.syncwarn { color: var(--warn, #e8a33d); }
+#sync-msg { margin-left: 8px; color: var(--muted, #9aa); }

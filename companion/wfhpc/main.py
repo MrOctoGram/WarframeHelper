@@ -128,6 +128,16 @@ class AppApi:
             return {"ok": False, "error": "Nicht erlaubt"}
         return self._app._bridge.save_data(str(file), content)
 
+    def data_get(self, file):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        return self._app._bridge.data_get(str(file))
+
+    def data_put(self, file, text, sha=None):
+        if not self._ok():
+            return {"ok": False, "error": "Nicht erlaubt"}
+        return self._app._bridge.data_put(str(file), text, sha)
+
     def market_prices(self, slugs):
         if not self._ok():
             return {"ok": False, "error": "Nicht erlaubt"}

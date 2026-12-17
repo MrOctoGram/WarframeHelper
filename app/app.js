@@ -87,6 +87,7 @@
     return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses };
   }
 
+  WFHStore.init({ available: () => bridgeAvailable(), save: (file, content) => saveViaBridge(file, content) });
   function bridgeAvailable() {
     return new Promise((resolve) => {
       if (document.documentElement.dataset.wfhBridge) return resolve(true);
@@ -624,37 +625,33 @@
     return ducatMap[base] || ducatMap[`${base} Blueprint`] || (p.part === "Blueprint" ? ducatMap[`${item.name} Blueprint`] : null) || null;
   }
 
+  // Eigene Daten: Zusammenführen statt Überschreiben (app/store.js)
+  const partsDoc = WFHStore.createDoc({ file: "owned-parts.json", key: PARTS_KEY, valid: (x) => !!x && typeof x.have === "object", message: "Teile/Mods aktualisiert" });
+  const ownedDoc = WFHStore.createDoc({ file: "owned-relics.json", key: OWNED_KEY, valid: (x) => !!x && typeof x.counts === "object", message: "Relikt-Bestand aktualisiert" });
+  const replaceIn = (target, data) => { for (const k of Object.keys(target)) delete target[k]; Object.assign(target, data); };
   async function loadParts() {
-    let local = null;
-    try { local = JSON.parse(localStorage.getItem(PARTS_KEY) || "null"); } catch {}
-    let remote = null;
-    try {
-      const res = await fetch(`${PARTS_URL}?t=${Date.now()}`, { cache: "no-store" });
-      if (res.ok) remote = await res.json();
-    } catch {}
-    const pick = [local, remote].filter((x) => x && x.have && typeof x.have === "object").sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
-    if (pick) state.parts = pick;
+    const { data, pending } = await partsDoc.load();
+    if (data) replaceIn(state.parts, data);
     render();
+    if (pending) { state.partsSync = "Änderungen von diesem Gerät werden nachgetragen …"; syncParts(); }
   }
   let partsTimer = null;
   function setPart(key, count) {
     const c = Math.max(0, Math.min(99, count | 0));
     if (c) state.parts.have[key] = c; else delete state.parts.have[key];
     if (state.parts.bp?.[key] > c) { if (c) state.parts.bp[key] = c; else delete state.parts.bp[key]; }
-    state.parts.updatedAt = new Date().toISOString();
-    localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
-    state.partsSync = "Lokal gespeichert …";
-    clearTimeout(partsTimer);
-    partsTimer = setTimeout(syncParts, 2000);
-    render();
+    touchParts();
+  }
+  function syncText(r, doc) {
+    if (r.ok) return `Gespeichert, auf allen Geräten (${fmtTime(new Date().toISOString())})`;
+    if (r.local) return `Nur auf diesem Gerät gespeichert. <a href="#/speichern">Speichern ${PC_APP ? "einrichten" : "auf dem Handy einrichten"} ›</a>`;
+    return `Nur lokal gespeichert: ${escapeHtml(r.error || doc.error || "")} · <a href="#/speichern">Hilfe ›</a>`;
   }
   async function syncParts() {
-    if (!(await bridgeAvailable())) state.partsSync = `Auf diesem Gerät gespeichert. Fürs iPhone ${VIA} speichern.`;
-    else {
-      const r = await saveViaBridge("owned-parts.json", state.parts);
-      state.partsSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
-    }
-    for (const id of ["#parts-sync", "#mods-sync", "#b-sync"]) { const el = $(id); if (el) el.textContent = state.partsSync; }
+    const r = await partsDoc.sync(() => state.parts, (live) => { replaceIn(state.parts, live); render(); });
+    if (r.queued) return;
+    state.partsSync = syncText(r, partsDoc);
+    for (const id of ["#parts-sync", "#mods-sync", "#b-sync"]) { const el = $(id); if (el) el.innerHTML = state.partsSync; }
   }
 
   function partRow(i, p, opts = {}) {
@@ -706,7 +703,7 @@
           <div class="pts">${x.price != null ? `<b>${x.price} Pl.</b>` : "<b>–</b>"}<small>${txt}</small></div></a>`; }).join("")
         + (all.length > (state.partsShown || 40) ? `<button class="more" id="parts-more">${all.length - (state.partsShown || 40)} weitere anzeigen</button>` : "") || `<div class="empty">Keine fehlenden Prime-Teile.</div>`;
       const el = $("#parts-sync");
-      if (el) el.textContent = state.partsSync;
+      if (el) el.innerHTML = state.partsSync;
       return;
     }
     // Farm-Kette: Teil -> Relikt -> Mission/Rotation -> Riss
@@ -726,7 +723,7 @@
           <div class="chainbox">${chainHtml(r.i, r.p, { relics: 1, missions: 1 })}</div></div>`;
       }).join("") + (rows.length > shown.length ? `<button class="more" id="parts-more">${rows.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
-      if (el) el.textContent = state.partsSync;
+      if (el) el.innerHTML = state.partsSync;
       return;
     }
     // Ressourcen: Bestand für alles, was dir fehlt
@@ -743,7 +740,7 @@
       box.innerHTML = `<div class="reslist">${rows.map((x) => { const have = resCount(x.n);
         return `<div class="resrow${have >= x.total ? " ok" : ""}"><div><b>${escapeHtml(x.de)}</b> <span class="muted">${fmt(x.total)} für ${x.items.length} Item${x.items.length > 1 ? "s" : ""}</span><div class="m">${x.items.slice(0, 5).map(linkItem).join(", ")}${x.items.length > 5 ? " …" : ""}</div></div>${resStepper(x.n, have)}</div>`; }).join("")}</div>` || `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
-      if (el) el.textContent = state.partsSync;
+      if (el) el.innerHTML = state.partsSync;
       return;
     }
     // Aufräumen: Teile, die du nicht (mehr) brauchst
@@ -803,21 +800,15 @@
         <a class="more-btn" href="${itemHref(i.id)}">Alle Fundorte, Relikte und Wiki-Text ›</a></div>`;
     }).join("") + (list.length > shown.length ? `<button class="more" id="parts-more">${list.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Items für diesen Filter.</div>`;
     const el = $("#parts-sync");
-    if (el) el.textContent = state.partsSync;
+    if (el) el.innerHTML = state.partsSync;
   }
 
   // ---------- Meine Relikte (Bestand von Hand) ----------
   async function loadOwned() {
-    let local = null;
-    try { local = JSON.parse(localStorage.getItem(OWNED_KEY) || "null"); } catch {}
-    let remote = null;
-    try {
-      const res = await fetch(`${OWNED_URL}?t=${Date.now()}`, { cache: "no-store" });
-      if (res.ok) remote = await res.json();
-    } catch {}
-    const pick = [local, remote].filter((x) => x && x.counts).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
-    if (pick) state.owned = pick;
+    const { data, pending } = await ownedDoc.load();
+    if (data) replaceIn(state.owned, data);
     render();
+    if (pending) { state.ownedSync = "Änderungen von diesem Gerät werden nachgetragen …"; syncOwned(); }
   }
 
   let saveTimer = null;
@@ -825,7 +816,7 @@
     const c = Math.max(0, Math.min(999, count | 0));
     if (c) state.owned.counts[name] = c; else delete state.owned.counts[name];
     state.owned.updatedAt = new Date().toISOString();
-    localStorage.setItem(OWNED_KEY, JSON.stringify(state.owned));
+    ownedDoc.remember(state.owned);
     state.ownedSync = "Lokal gespeichert …";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(syncOwned, 2000);
@@ -872,18 +863,15 @@
   }
 
   async function syncOwned() {
-    if (!(await bridgeAvailable())) {
-      state.ownedSync = `Auf diesem Gerät gespeichert. Fürs iPhone ${VIA} speichern.`;
-      return renderOwnedStatus();
-    }
-    const r = await saveViaBridge("owned-relics.json", state.owned);
-    state.ownedSync = r.ok ? `Gespeichert, auch fürs iPhone (${fmtTime(new Date().toISOString())})` : `Nur lokal gespeichert: ${r.error}`;
+    const r = await ownedDoc.sync(() => state.owned, (live) => { replaceIn(state.owned, live); render(); });
+    if (r.queued) return;
+    state.ownedSync = syncText(r, ownedDoc);
     renderOwnedStatus();
   }
 
   function renderOwnedStatus() {
     const el = $("#owned-sync");
-    if (el) el.textContent = state.ownedSync;
+    if (el) el.innerHTML = state.ownedSync;
   }
 
   function relicWorth(r, statusMap) {
@@ -1437,7 +1425,7 @@
     const { kind, arg } = state.page;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     $("#back").hidden = kind === "today";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1666,11 +1654,57 @@
       <div class="invlist">${rows.map((r) => `<div class="invrow${statusMap[r.i.id].status !== "missing" ? " spare" : ""}"><a href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>${stepperHtml(partKey(r.i.id, r.p.part), r.c)}</div>`).join("")}</div>
       <button class="btn wide" data-inv="done">Inventur abschließen</button>`;
   }
+  // ---------- Speichern & Geräte (#/speichern) ----------
+  let syncInfo = { via: null, msg: "" };
+  async function refreshSyncInfo() {
+    const t = await WFHStore.transport();
+    syncInfo.via = t ? t.label : null;
+    if (state.page?.kind === "sync") renderPage();
+  }
+  function syncPage() {
+    const pend = [partsDoc.pending(state.parts) && "Teile/Mods/Ziele", ownedDoc.pending(state.owned) && "Relikte"].filter(Boolean);
+    const docLine = (d, label) => `<li><b>${label}</b>: ${d.lastOk ? `zuletzt gespeichert ${fmtTime(d.lastOk)}` : d.status === "error" ? `Fehler: ${escapeHtml(d.error || "")}` : "in dieser Sitzung noch nichts gespeichert"}</li>`;
+    const oldPc = PC_APP && !WFHStore.pcReady();
+    const tokenBox = PC_APP ? "" : `<section class="note syncbox"><h2>${WFHStore.hasToken() ? "GitHub-Schlüssel ist eingerichtet" : "Am Handy speichern einrichten"}</h2>
+      ${WFHStore.hasToken() ? `<p>Dieses Gerät speichert direkt auf GitHub. Der Schlüssel liegt nur in diesem Browser.</p><button class="btn" data-sync="forget">Schlüssel von diesem Gerät entfernen</button>` : `
+      <p>Damit Häkchen und Zahlen vom Handy auch am PC ankommen, braucht dieses Gerät einen eigenen GitHub-Schlüssel (einmalig, ca. 2 Minuten):</p>
+      <ol><li>Auf GitHub <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">neuen Schlüssel anlegen ›</a> (Fine-grained token).</li>
+      <li>Name z. B. „WarframeHelper iPhone“, Ablauf 1 Jahr.</li>
+      <li>Repository access: <b>Only select repositories</b> → <b>WarframeHelper</b>.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Sonst nichts.</li>
+      <li>„Generate token“, Schlüssel kopieren und hier einfügen:</li></ol>
+      <div class="row"><input id="sync-token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub-Schlüssel"><button class="btn" data-sync="save">Prüfen und speichern</button></div>
+      <p class="m">Der Schlüssel bleibt nur in diesem Browser und darf nur dieses eine Repo ändern. Gib ihn nicht weiter.</p>`}</section>`;
+    return `<h1>Speichern &amp; Geräte</h1>
+      <section class="note syncbox"><h2>So speichert dieses Gerät</h2>
+        <p>${syncInfo.via ? `Deine Änderungen gehen ${escapeHtml(syncInfo.via)} auf GitHub und sind dann auf allen Geräten.` : "Nur auf diesem Gerät. Andere Geräte sehen deine Änderungen nicht."}</p>
+        ${oldPc ? `<p class="syncwarn">Dein PC-Programm ist älter als 0.6.0 und speichert noch die ganze Datei. Bitte aktualisieren (Rechtsklick auf das Symbol → Update herunterladen).</p>` : ""}
+        <ul>${docLine(partsDoc, "Teile, Mods, Ziele, Builds")}${docLine(ownedDoc, "Relikte")}</ul>
+        <p>${pend.length ? `Noch nicht gespeichert: ${pend.join(", ")}.` : "Alles gespeichert."}</p>
+        <p class="m">Speichern zwei Geräte kurz nacheinander, führt die App beide Änderungen zusammen, statt eine zu überschreiben. Nur wenn beide denselben Eintrag ändern, gilt der spätere.</p>
+        <button class="btn" data-sync="now">Jetzt speichern und neu laden</button> <span id="sync-msg">${escapeHtml(syncInfo.msg)}</span></section>
+      ${tokenBox}`;
+  }
+  async function syncAction(kind) {
+    const msg = (t) => { syncInfo.msg = t; const el = $("#sync-msg"); if (el) el.textContent = t; };
+    if (kind === "now") { msg("Speichere …"); await syncParts(); await syncOwned(); await loadParts(); await loadOwned(); msg("Fertig."); return refreshSyncInfo(); }
+    if (kind === "forget") { WFHStore.setToken(""); syncInfo.msg = "Schlüssel entfernt."; return refreshSyncInfo(); }
+    if (kind === "save") {
+      const tok = ($("#sync-token")?.value || "").trim();
+      if (!tok) return msg("Bitte erst den Schlüssel einfügen.");
+      msg("Prüfe …");
+      const r = await WFHStore.testToken(tok).catch(() => ({ ok: false, error: "GitHub nicht erreichbar." }));
+      if (!r.ok) return msg(r.error);
+      WFHStore.setToken(tok);
+      syncInfo.msg = "Eingerichtet. Ab jetzt speichert dieses Gerät für alle Geräte.";
+      await refreshSyncInfo();
+      syncParts(); syncOwned();
+    }
+  }
+
   function markInventur() {
     state.parts.inventurAt = new Date().toISOString();
-    state.parts.updatedAt = state.parts.inventurAt;
-    localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
-    syncParts();
+    touchParts(true);
   }
   function downloadIcs() {
     // Wöchentlicher Termin (Sonntag 18 Uhr) mit Erinnerung, funktioniert mit iPhone- und Outlook-Kalender.
@@ -1714,7 +1748,7 @@
   }
   function touchParts(noRender) {
     state.parts.updatedAt = new Date().toISOString();
-    localStorage.setItem(PARTS_KEY, JSON.stringify(state.parts));
+    partsDoc.remember(state.parts);
     state.partsSync = "Lokal gespeichert …";
     clearTimeout(partsTimer);
     partsTimer = setTimeout(syncParts, 2000);
@@ -2026,7 +2060,7 @@
     const vis = list.slice(0, state.modShown);
     box.innerHTML = vis.map(modHtml).join("") + (list.length > vis.length ? `<button class="more" id="mods-more">${list.length - vis.length} weitere anzeigen</button>` : "");
     const el = $("#mods-sync");
-    if (el) el.textContent = state.partsSync;
+    if (el) el.innerHTML = state.partsSync;
     renderModSheet();
   }
   function renderModSummary() {
@@ -2434,6 +2468,7 @@
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
+    else if (path === "speichern") { state.page = { kind: "sync" }; refreshSyncInfo(); }
     else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
       state.page = null;
@@ -2505,6 +2540,14 @@
   function bind() {
     $("#refresh").addEventListener("click", loadProfile);
     window.addEventListener("hashchange", route);
+    $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-sync]"); if (b) { e.preventDefault(); syncAction(b.dataset.sync); } });
+    // Zurück in die App (z. B. iPhone): Änderungen der anderen Geräte holen, ungespeicherte eigene nachtragen
+    let lastPull = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastPull < 60000) return;
+      lastPull = Date.now(); loadParts(); loadOwned();
+    });
+    window.addEventListener("online", () => { syncParts(); syncOwned(); });
     $("#back").addEventListener("click", () => (history.length > 1 ? history.back() : (location.hash = "#/plan")));
     $("#search").addEventListener("input", (e) => { state.search = e.target.value; state.shown = PAGE_SIZE; render(); });
     $("#only-unlocked").addEventListener("change", (e) => { state.onlyUnlocked = e.target.checked; state.shown = PAGE_SIZE; render(); });
