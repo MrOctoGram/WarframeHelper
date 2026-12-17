@@ -102,6 +102,8 @@ def build_status(app) -> dict:
         "ok": True,
         "version": __version__,
         "update": getattr(app, "_update", None),
+        "updateSelf": bool(getattr(app, "_update_url", None)),
+        "updateState": getattr(app, "_update_state", None),
         "windows": os.name == "nt",
         "game": {
             "available": bool(game),
@@ -173,9 +175,7 @@ def run_action(app, name: str) -> dict:
     elif name == "folder":
         return open_folder(config.HOME)
     elif name == "update":
-        import webbrowser
-        from .main import RELEASE_PAGE
-        webbrowser.open(RELEASE_PAGE.format(repo=app._cfg["repo"]))
+        return app.install_update()
     else:
         return {"ok": False, "error": "Unbekannte Aktion"}
     return {"ok": True}
