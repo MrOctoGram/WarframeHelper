@@ -795,7 +795,7 @@ body.sheet-open { overflow: hidden; }
 .fdetail > .m { font-size: 12px; color: var(--muted); margin-top: 8px; }
 .focus-card .note { font-size: 13px; }
 
-/* ---------- Missions- und Mod-Seiten (v41) ---------- */
+/* ---------- Missions- und Mod-Seiten (v42) ---------- */
 .phead.solo { grid-template-columns: 1fr; }
 .phead.modp { grid-template-columns: minmax(150px, 190px) 1fr; align-items: start; }
 .phead.modp .mcard { margin: 0; }

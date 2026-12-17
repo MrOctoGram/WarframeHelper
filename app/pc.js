@@ -225,7 +225,7 @@
     const rv = st.inventur && st.inventur.review;
     const banner = rv ? `<a class="pcupdate pcreviewbar" href="#/pc/pruefen"><div><b>Inventur wartet auf deine Prüfung</b><div class="m">${fmt(rv.changes)} Änderungen. Gespeichert wird erst, was du bestätigst.</div></div><span class="btn">Jetzt prüfen</span></a>` : "";
     return `${statusChips()}${flash ? `<div class="pcflash">${esc(flash)}</div>` : ""}${banner}
-      <div class="pcgrid"><div class="pccol">${missionCard()}${pickCard()}${sessionCard()}</div><div class="pccol">${sideCards()}</div></div>`;
+      <div class="pcgrid"><div class="pccol">${missionCard()}${sessionCard()}</div><div class="pccol">${sideCards()}</div></div>`;
   }
 
   function page() {

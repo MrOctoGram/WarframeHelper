@@ -437,7 +437,7 @@
       const extra = pr && pr.have ? `, ${pr.have}/${pr.need} Teile da` : "";
       return { prio: pr && pr.missing.length === 1 ? 0 : 1, label: `Brauchst du: ${st.item.name}${part ? ` ${partDe(part)}` : ""} (+${fmt(st.open)} Mastery${extra})`, cls: "need" };
     }
-    if (/Forma/.test(rw.n)) return { prio: 2, label: "Forma, immer nützlich", cls: "forma" };
+    if (/Forma/.test(rw.n)) return { prio: 2, label: "Forma (nur 2× lohnt gegen 15 Dukaten)", cls: "forma" };
     if (st) return { prio: 3, label: st.status === "done" ? `${st.item.name} schon gemeistert` : `${st.item.name} besitzt du schon`, cls: "have" };
     return { prio: 3, label: "kein Mastery-Item", cls: "have" };
   }
@@ -2709,7 +2709,7 @@
       .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; state.nodeFaction = d.nodeFaction || null; resetIndexes(); render(); })
       .catch(() => {});
     fetch("data/glossary-de.json").then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
-    fetch("data/missions.json?v=41").then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
+    fetch("data/missions.json?v=42").then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
     fetch("data/wiki-de.json").then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
     loadParts();
     loadWorld();
@@ -2782,11 +2782,13 @@
       if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
       const statusMap = itemStatusMap();
       const out = [];
-      for (const b of texts || []) {
+      // Längere (zusammengefügte) Namen zuerst: "Caliban Prime Chassis Blaupause" schlägt "Caliban Prime" + "Chassis"
+      const sorted = [...(texts || [])].sort((a, b) => b.t.length - a.t.length);
+      for (const b of sorted) {
         const m = pcMatch(b.t, statusMap);
         if (!m) continue;
-        const prev = out.find((o) => Math.abs(o.x - b.x) < 60);
-        if (prev && prev.d <= m.d) continue;
+        const prev = out.find((o) => Math.abs(o.x - b.x) < 110);
+        if (prev && (prev.d <= m.d + 0.08 || prev.t.length > b.t.length)) continue;
         if (prev) out.splice(out.indexOf(prev), 1);
         out.push({ ...pcRewardInfo(m.e.rw, statusMap), x: b.x, y: b.y, h: b.h, t: b.t, d: Math.round(m.d * 100) / 100 });
       }
@@ -2803,7 +2805,10 @@
       }
       out.sort((a, b) => a.x - b.x);
       // Bestes: erst was dir fehlt (letztes Teil zuerst), sonst Dukaten (Tom verkauft kaum), Platin nur bei Gleichstand
-      const score = (o) => (o.prio <= 1 ? 100000 - o.prio * 10000 : o.prio === 2 ? 5000 : 0) + (o.ducats || 0) * 10 + (o.plat || 0) / 10;
+      // Tom 17.12.: Platin nur ganz zuletzt; Forma nur, wenn sonst bloß 15-Dukaten-Teile da sind (2x Forma schlägt die auch)
+      const score = (o) => o.prio <= 1 ? 100000 - o.prio * 10000 + (o.ducats || 0)
+        : o.prio === 2 ? (/2x|2 x/i.test(o.n) ? 155 : 145)
+        : (o.ducats || 0) * 10 + Math.min(9, (o.plat || 0) / 100);
       let best = null;
       for (const o of out) if (!o.unk && (!best || score(o) > score(best))) best = o;
       if (best) best.best = true;

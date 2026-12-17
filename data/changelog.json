@@ -13,6 +13,17 @@
       ]
     },
     {
+      "id": "2026-12-17-pc-app-051",
+      "date": "2026-12-17",
+      "title": "PC-Programm 0.5.1: Riss-Belohnungen schlanker und ehrlicher",
+      "items": [
+        "Das Programm trägt nach einem Riss nichts mehr von selbst ein, auch keine Auswahlkarte mehr. Was du genommen hast, trägst du wie gewohnt im Relikte-Tab nach.",
+        "Die Hinweise auf dem Belohnungsbildschirm sind kleiner, durchsichtiger und sitzen über den Karten. So siehst du darunter, was die anderen wählen.",
+        "Lange Namen wie „Caliban Prime Chassis“ werden nicht mehr in zwei Teile zerlegt.",
+        "Empfehlung: zuerst was dir fehlt, dann die meisten Dukaten. Forma nur noch als 2× gegen reine 15-Dukaten-Teile. Platin zählt nur ganz zuletzt."
+      ]
+    },
+    {
       "id": "2026-12-14-pc-app-050",
       "date": "2026-12-14",
       "title": "PC-Programm 0.5.0: kein dunkelblaues Fenster mehr",
