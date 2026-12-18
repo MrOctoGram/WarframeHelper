@@ -452,7 +452,12 @@
   function rwName(rw, statusMap) {
     const st = rw.i ? statusMap[rw.i] : null;
     const part = st ? rewardPart(rw, st.item) : null;
-    return part ? `${st.item.name} ${partDe(part)}` : rw.n;
+    return part ? `${st.item.name} ${partDe(part)}` : rwDe(rw.n);
+  }
+  // Sonstige Relikt-Belohnungen auf Deutsch ("Forma Blueprint" → "Forma Blaupause", "2X …" → "2× …")
+  function rwDe(n) {
+    const m = String(n || "").match(/^(\d+)X (.*)$/i);
+    return m ? `${m[1]}× ${glossCell(m[2])}` : glossCell(String(n || ""));
   }
 
   function relicNames(input) {
@@ -844,7 +849,7 @@
     if (!rw) return;
     const { st, part } = addRewardPart(rw);
     const left = Math.max(0, (state.owned.counts[relic] || 0) - 1);
-    state.lastGot = `Eingetragen: ${escapeHtml(part ? `${st.item.name} ${partDe(part)}` : rw.n)}${part ? "" : " (kein Bauteil, nur Relikt abgezogen)"} · ${escapeHtml(relic)} noch ${left}×`;
+    state.lastGot = `Eingetragen: ${escapeHtml(part ? `${st.item.name} ${partDe(part)}` : rwDe(rw.n))}${part ? "" : " (kein Bauteil, nur Relikt abgezogen)"} · ${escapeHtml(relic)} noch ${left}×`;
     if (part) touchParts();
     setCount(relic, left);
   }
@@ -1207,7 +1212,7 @@
       const v = rewardValue(rw, statusMap);
       const st = rw.i ? statusMap[rw.i] : null;
       const p = st ? rewardPart(rw, st.item) : null;
-      const label = p ? `<a href="${partHref(st.item.id, p.part)}">${escapeHtml(rwName(rw, statusMap))}</a>` : st ? `<a href="${itemHref(st.item.id)}">${escapeHtml(rw.n)}</a>` : escapeHtml(rw.n);
+      const label = p ? `<a href="${partHref(st.item.id, p.part)}">${escapeHtml(rwName(rw, statusMap))}</a>` : st ? `<a href="${itemHref(st.item.id)}">${escapeHtml(rw.n)}</a>` : escapeHtml(rwDe(rw.n));
       return `<div class="rw ${v.cls}"><div><b>${label}</b><div class="m">${escapeHtml(v.label)}</div></div><div class="pts">${RARITY_DE[rw.r] || ""}${rw.c != null ? `<br>${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div>
         ${count ? `<button class="mini got" data-got="${escapeHtml(name)}" data-rw="${escapeHtml(rw.n)}">Bekommen</button>` : ""}</div>`;
     }).join("");
@@ -1324,7 +1329,7 @@
       PREFERRED.test(n.t || "") ? `<span class="tag ok">dein Missionstyp</span>` : ""].join("");
     const fis = (state.world?.fissures || []).filter((x) => new Date(x.expiry) > Date.now() && glossCell(x.node) === n.n);
     const rotName = (i, len) => (len === 1 ? "Belohnung" : `Rotation ${"ABCDEFGH"[i] || i + 1}`);
-    const tables = decks.map((rots, di) => `${decks.length > 1 ? `<h3 class="h3">Tabelle ${di + 1}</h3>` : ""}<div class="lootrots">${rots.map((r, i) => `<div class="lootrot"><h4>${rotName(i, rots.length)}</h4><ul class="loot">${r.map((e) => lootCell(e, statusMap)).join("")}</ul></div>`).join("")}</div>`).join("");
+    const tables = decks.map((rots, di) => `${decks.length > 1 ? `<h3 class="h3">Tabelle ${di + 1}</h3>` : ""}<div class="lootrots">${rots.map((r, i) => `<div class="lootrot"><h4>${rotName(i, rots.length)}</h4>${r.length ? `<ul class="loot">${r.map((e) => lootCell(e, statusMap)).join("")}</ul>` : `<div class="m">Keine Belohnung in dieser Rotation.</div>`}</div>`).join("")}</div>`).join("");
     const same = Object.entries(state.missions.nodes).filter(([kk, x]) => kk !== k && x.n.endsWith(`(${planet})`) && x.d.length).sort((a, b) => a[1].n.localeCompare(b[1].n, "de"));
     return `<header class="phead"><div class="relicbadge mission">${escapeHtml((planet || "?").slice(0, 2))}</div>
         <div><div class="m"><a href="#/missionen">Alle Missionen</a>${planet ? ` · ${escapeHtml(planet)}` : ""}</div><h1>${escapeHtml(n.n.replace(/ \([^)]+\)$/, ""))}</h1><div class="tags">${tags}</div></div></header>
@@ -1432,7 +1437,7 @@
   function renderPage() {
     const el = $("#page");
     if (!state.page) return;
-    if (state.page.kind === "pc") { $("#back").hidden = true; el.innerHTML = window.WFHPcView.page(); document.title = "PC-Zentrale · WarframeHelper"; return; }
+    if (state.page.kind === "pc") { $("#back").hidden = true; el.innerHTML = window.WFHPcView.page(); document.title = "PC-Programm · WarframeHelper"; return; }
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
     if (kind === "find" && document.activeElement?.id === "ex-q") return;
@@ -1585,7 +1590,7 @@
         grp("Kann sofort gebaut werden", ok) + grp("Es fehlen noch Ressourcen oder Items", lack, lackWhy) + grp(resKnown() ? "Ohne Ressourcen-Angabe" : "Ressourcen noch nicht eingetragen", unk, resKnown() ? "" : ` <span class="muted">(<a href="#/parts?res">eintragen</a>)</span>`) + `<div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
     }
     if (d.crack.length) steps.push({ t: "Diese Relikte öffnen", sub: "Aus deinem Bestand, mit Teilen, die dir fehlen", body:
-      d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") });
+      d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") + fissurePills(d.crack.map((x) => x.name.split(" ")[0]), "Passende Void-Risse gerade") });
     if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
       d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partDe(x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
     const vs = D().vaultStep();
@@ -1620,7 +1625,7 @@
       ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
         <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      </div><aside class="plan-side">${L().sideCard()}${H().sideCard()}${window.WFHCycles?.card(state.world) || ""}${worldHtml()}${progressCardHtml()}
+      </div><aside class="plan-side">${L().sideCard()}${H().sideCard()}${progressCardHtml()}
       <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
   }
 
@@ -1664,14 +1669,25 @@
         <li>Menü → Ausstattung → <b>Void-Relikte</b>: Anzahl je Relikt mit der Liste unten vergleichen. Verfeinerte Relikte zählen mit.</li>
         <li>Menü → Ausstattung → <b>Inventar</b> → Suche „Prime“, dann „Blaupause“: Teile mit der Liste unten vergleichen.</li>
         <li>Abweichungen hier mit +/− korrigieren, neue Teile über die Item-Seite eintragen.</li></ol></div>
+      <div class="invsearch"><input id="inv-search" type="search" placeholder="Suchen, z. B. Axi oder Gara" autocomplete="off"></div>
       <h2>Relikte (${relics.reduce((s, [, c]) => s + c, 0)} Stück, ${relics.length} Sorten)</h2>
-      <div class="invlist two">${relics.map(([n, c]) => `<div class="invrow"><a href="${relicHref(n)}">${escapeHtml(n)}</a>${stepperHtml(n, c, "r")}</div>`).join("")}</div>
+      ${["Lith", "Meso", "Neo", "Axi", "Requiem"].map((era) => {
+        const list = relics.filter(([n]) => n.startsWith(era + " "));
+        if (!list.length) return "";
+        return `<details class="invgrp"><summary><b>${era}</b> <span class="muted">${list.reduce((s, [, c]) => s + c, 0)} Stück · ${list.length} Sorten</span></summary>
+          <div class="invlist two">${list.map(([n, c]) => `<div class="invrow" data-q="${escapeHtml(n.toLowerCase())}"><a href="${relicHref(n)}">${escapeHtml(n)}</a>${stepperHtml(n, c, "r")}</div>`).join("")}</div></details>`;
+      }).join("")}
       <h2>Teile (${rows.reduce((s, r) => s + r.c, 0)} Stück)</h2>
-      <div class="invlist">${rows.map((r) => `<div class="invrow${statusMap[r.i.id].status !== "missing" ? " spare" : ""}"><a href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>${stepperHtml(partKey(r.i.id, r.p.part), r.c)}</div>`).join("")}</div>
+      ${[...new Set(rows.map((r) => r.i.group || "Sonstiges"))].map((g) => {
+        const list = rows.filter((r) => (r.i.group || "Sonstiges") === g);
+        return `<details class="invgrp"><summary><b>${escapeHtml(g)}</b> <span class="muted">${list.reduce((s, r) => s + r.c, 0)} Stück</span></summary>
+          <div class="invlist">${list.map((r) => `<div class="invrow${statusMap[r.i.id].status !== "missing" ? " spare" : ""}" data-q="${escapeHtml(`${r.i.name} ${partDe(r.p)}`.toLowerCase())}"><a href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>${stepperHtml(partKey(r.i.id, r.p.part), r.c)}</div>`).join("")}</div></details>`;
+      }).join("")}
       <button class="btn wide" data-inv="done">Inventur abschließen</button>`;
   }
   // ---------- Mehr (#/mehr): alle Bereiche ohne eigenen Tab ----------
   const MORE_ICONS = {
+    heute: '<path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z"/><path d="M8 12.2l2.8 2.8L16 9.6"/>',
     parts: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
     mods: '<path d="M6 3h12l2 3v12l-2 3H6l-2-3V6z"/><path d="M8 8h8M8 12h8M10 16h4"/>',
     builds: '<path d="M12 2.8l7.5 4.3v9.8L12 21.2l-7.5-4.3V7.1z"/><path d="M12 7.5l3.6 2.1v4.8L12 16.5l-3.6-2.1V9.6z"/>',
@@ -1700,33 +1716,41 @@
     const invAge = state.parts.inventurAt ? Math.floor((Date.now() - Date.parse(state.parts.inventurAt)) / 864e5) : null;
     const partsOpen = Object.values(state.parts.have || {}).reduce((a, b) => a + b, 0);
     const news = window.WFHChangelog?.unseenCount?.() || 0;
-    const tiles = [
-      ["#/live", "Live für dich", (() => { const n = L().liveEvents().length; return n ? `${n} Sache${n > 1 ? "n" : ""} für dich` : "Invasionen, Alarme, Jetzt bauen"; })()],
-      ["#/benachrichtigungen", "Benachrich&shy;tigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
-      ["#/verlauf", "Verlauf & Rückblick", (() => { const w = H().waves().pop(); return w ? `Diese Welle: +${w.sum.done} gemeistert` : "Fortschritt über die Zeit"; })()],
-      ["#/wiedereinstieg", "Seit du weg warst", "Neue Items und große Updates"],
-      ["#/mr", "Weg zum nächsten MR", (() => { const p = X().mrPlan(); return p ? `höchstens ${fmt(p.need)} Mastery bis MR ${p.mr + 1}` : "Schnellste Items für den Rang"; })()],
-      ["#/finden", "Finden", "Items mit Filtern und Markierungen"],
-      ["#/syndikate", "Syndikate", "Ränge und Tages-Ansehen"],
-      ["#/sternenkarte", "Sternenkarte", C().starSummary() || "Welche Knoten dir noch fehlen"],
-      ["#/kalender", "Kalender", C().nextEventLine() || "Resets, Baro, Schiedsgerichte"],
-      ["#/parts", "Teile", partsOpen ? `${fmt(partsOpen)} Teile im Bestand` : "Was dir fehlt", "parts", 1],
-      ["#/mods", "Mods", "Sammlung und Kern-Mods", "mods", 1],
-      ["#/builds", "Builds", "Deine und Top-Builds", "builds", 1],
-      ["#/ziele", "Ziele", goals ? `${goals} aktiv` : "Locker, ohne Fristen"],
-      ["#/riven", "Riven-Hilfe", "Perfekter Roll je Waffe"],
-      ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
-      ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
-      ["#/missionen", "Missionen", "Belohnungen je Rotation"],
-      ["#/inventur", "Inventur", invAge == null ? "Noch nie" : invAge === 0 ? "Heute gemacht" : `Vor ${invAge} ${invAge === 1 ? "Tag" : "Tagen"}`],
-      ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
-      ...(window.WFHPcView?.isPc ? [["#/pc", "PC-Zentrale", "Mission, Bilanz, Schalter"]] : []),
-      ["#news", "Neuigkeiten", "Was ist neu in der App"],
+    const T = {
+      live: ["#/live", "Live für dich", (() => { const n = L().liveEvents().length; return n ? `${n} Sache${n > 1 ? "n" : ""} für dich` : "Invasionen, Alarme, Jetzt bauen"; })()],
+      push: ["#/benachrichtigungen", "Benachrich&shy;tigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
+      hist: ["#/verlauf", "Verlauf & Rückblick", (() => { const w = H().waves().pop(); return w ? `Diese Welle: +${w.sum.done} gemeistert` : "Fortschritt über die Zeit"; })()],
+      ret: ["#/wiedereinstieg", "Seit du weg warst", "Neue Items und große Updates"],
+      mr: ["#/mr", "Weg zum nächsten MR", (() => { const p = X().mrPlan(); return p ? `höchstens ${fmt(p.need)} Mastery bis MR ${p.mr + 1}` : "Schnellste Items für den Rang"; })()],
+      find: ["#/finden", "Finden", "Items mit Filtern und Markierungen"],
+      syn: ["#/syndikate", "Syndikate", "Ränge und Tages-Ansehen"],
+      star: ["#/sternenkarte", "Sternenkarte", C().starSummary() || "Welche Knoten dir noch fehlen"],
+      cal: ["#/kalender", "Kalender", C().nextEventLine() || "Resets, Baro, Schiedsgerichte"],
+      today: ["#/heute", "Heute", "Tägliche und wöchentliche Aufgaben", "today", 1],
+      mods: ["#/mods", "Mods", "Sammlung und Kern-Mods", "mods", 1],
+      builds: ["#/builds", "Builds", "Deine und Top-Builds", "builds", 1],
+      goals: ["#/ziele", "Ziele", goals ? `${goals} aktiv` : "Locker, ohne Fristen"],
+      riven: ["#/riven", "Riven-Hilfe", "Perfekter Roll je Waffe"],
+      fokus: ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
+      sell: ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
+      missions: ["#/missionen", "Missionen", "Belohnungen je Rotation"],
+      inv: ["#/inventur", "Inventur", invAge == null ? "Noch nie" : invAge === 0 ? "Heute gemacht" : `Vor ${invAge} ${invAge === 1 ? "Tag" : "Tagen"}`],
+      sync: ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
+      pc: ["#/pc", "PC-Programm", "Einblendungen, Tasten, Protokoll"],
+      news: ["#news", "Neuigkeiten", "Was ist neu in der App"],
+    };
+    const groups = [
+      ["Fortschritt", ["today", "goals", "mr", "hist", "ret", "star"]],
+      ["Farmen & Welt", ["live", "cal", "missions", "syn", "find"]],
+      ["Ausrüstung", ["mods", "builds", "riven", "fokus"]],
+      ["Bestand", ["inv", "sell"]],
+      ["Einstellungen", ["push", "sync", ...(window.WFHPcView?.isPc ? ["pc"] : []), "news"]],
     ];
     const ic = MORE_ICONS;
     const key = (h) => h.replace(/^#\/?/, "");
     const badge = (h) => h === "#news" && news ? `<span class="mbadge">${news} neu</span>` : h === "#/inventur" && inventurDue().due ? `<span class="mbadge warn">fällig</span>` : "";
-    return `<h1>Mehr</h1><div class="moregrid">${tiles.map(([h, t, s, , phoneOnly]) => `<a class="moretile${phoneOnly ? " tx-only" : ""}" href="${h}"${h === "#news" ? " data-news" : ""}>${badge(h)}<svg viewBox="0 0 24 24" aria-hidden="true">${ic[key(h)] || ic.news}</svg><b>${t}</b><small>${escapeHtml(s)}</small></a>`).join("")}</div>`;
+    const tile = ([h, t, s, , phoneOnly]) => `<a class="moretile${phoneOnly ? " tx-only" : ""}" href="${h}"${h === "#news" ? " data-news" : ""}>${badge(h)}<svg viewBox="0 0 24 24" aria-hidden="true">${ic[key(h)] || ic.news}</svg><b>${t}</b><small>${escapeHtml(s)}</small></a>`;
+    return `<h1>Mehr</h1>${groups.map(([g, ks]) => `<section class="moregroup"><h2 class="moreh">${g}</h2><div class="moregrid">${ks.map((k) => tile(T[k])).join("")}</div></section>`).join("")}`;
   }
 
   // ---------- Speichern & Geräte (#/speichern) ----------
@@ -1904,7 +1928,12 @@
     try {
       const c = JSON.parse(localStorage.getItem(WS_KEY) || "null");
       if (c && Date.now() - c.at < 10 * 60000) { state.world = c.d; state.worldAt = c.at; return render(); }
-      const d = await (await fetch("https://api.warframestat.us/pc/?language=de", { cache: "no-store" })).json();
+      const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const to = setTimeout(() => ctl && ctl.abort(), 10000);
+      const res = await fetch("https://api.warframestat.us/pc/?language=de", { cache: "no-store", signal: ctl ? ctl.signal : undefined });
+      clearTimeout(to);
+      if (!res.ok) throw new Error(String(res.status));
+      const d = await res.json();
       const slim = { vaultTrader: d.vaultTrader, voidTrader: d.voidTrader, duviriCycle: d.duviriCycle, fissures: (d.fissures || []).filter((f) => !f.isStorm && !f.expired),
         sortie: d.sortie, archonHunt: d.archonHunt, steelPath: d.steelPath, dailyDeals: d.dailyDeals,
         nightwave: d.nightwave && { expiry: d.nightwave.expiry, activeChallenges: d.nightwave.activeChallenges },
@@ -1919,13 +1948,35 @@
       localStorage.setItem(WS_KEY, JSON.stringify({ at: Date.now(), d: slim }));
       state.world = slim;
       state.worldAt = Date.now();
-    } catch { state.world = state.world || null; }
+      state.worldErr = false;
+      window.WFH_WORLD_ERR = false;
+    } catch {
+      state.worldErr = true;
+      window.WFH_WORLD_ERR = true;
+      // Lieber einen älteren Stand zeigen als ewig Platzhalter
+      if (!state.world) { try { const c = JSON.parse(localStorage.getItem(WS_KEY) || "null"); if (c) { state.world = c.d; state.worldAt = c.at; } } catch {} }
+    }
     render();
   }
   const PREFERRED = /Survival|Defense|Überleben|Verteidigung/i;
+  // Void-Risse zu bestimmten Relikt-Stufen (Überleben/Verteidigung zuerst)
+  function fissurePills(eraList, title) {
+    const w = state.world;
+    if (!w) return "";
+    const eras = new Set(eraList);
+    const fis = (w.fissures || []).filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || f.tier === "Omnia"))
+      .sort((a, b) => PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)).slice(0, 4);
+    if (!fis.length) return "";
+    return `<div class="pline"><b>${title}</b><div class="linkrow small">${fis.map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${escapeHtml(f.tier === "Omnia" ? "Alle Stufen" : f.tier)}: ${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}<small>bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></span>`).join("")}</div></div>`;
+  }
+  function worldMissing(title = "Gerade im Spiel") {
+    return state.worldErr
+      ? `<section class="world"><h2>${title}</h2><div class="m">Weltdaten gerade nicht erreichbar (api.warframestat.us).${state.worldAt ? ` Letzter Stand ${fmtTime(new Date(state.worldAt).toISOString())}.` : ""} <button class="mini" data-worldretry>Nochmal versuchen</button></div></section>`
+      : `<section class="world skel" aria-busy="true"><h2>${title}</h2><i class="sk"></i><i class="sk"></i><i class="sk s"></i></section>`;
+  }
   function worldHtml() {
     const w = state.world;
-    if (!w) return `<section class="world skel" aria-busy="true"><h2>Gerade im Spiel</h2><i class="sk"></i><i class="sk"></i><i class="sk s"></i></section>`;
+    if (!w) return worldMissing();
     const statusMap = itemStatusMap();
     const items = byId();
     const relicByU = {};
@@ -1970,10 +2021,8 @@
     }
     // Void-Risse für deine Relikte
     const mine = Object.entries(state.owned.counts).filter(([n, c]) => c && state.relics?.[n] && relicWorth(state.relics[n], statusMap).needed.length);
-    const eras = new Set(mine.map(([n]) => n.split(" ")[0]));
-    const fis = (w.fissures || []).filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || f.tier === "Omnia"))
-      .sort((a, b) => PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)).slice(0, 4);
-    if (fis.length) out.push(`<div class="pline"><b>Void-Risse für deine Relikte</b><div class="linkrow small">${fis.map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${escapeHtml(f.tier === "Omnia" ? "Alle Stufen" : f.tier)}: ${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}<small>bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></span>`).join("")}</div></div>`);
+    const fp = fissurePills(mine.map(([n]) => n.split(" ")[0]), "Void-Risse für deine Relikte");
+    if (fp) out.push(fp);
     return out.length ? `<section class="world"><h2>Gerade im Spiel</h2>${out.join("")}</section>` : "";
   }
 
@@ -2434,7 +2483,7 @@
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
-  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", cockpit: "Cockpit" };
+  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Programm", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", cockpit: "Cockpit" };
   const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn", "star", "cal"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
@@ -2477,7 +2526,7 @@
     $("#page-view").hidden = !state.page;
     const cur = state.page ? state.page.kind : state.view;
     const tab = MORE_KINDS.includes(cur) ? "more" : cur;
-    document.querySelectorAll("#tabs a").forEach((a) => { a.classList.toggle("on", a.dataset.view === tab); a.classList.toggle("sub-on", a.dataset.view === "more" && ["parts", "mods", "builds"].includes(tab)); });
+    document.querySelectorAll("#tabs a").forEach((a) => { a.classList.toggle("on", a.dataset.view === tab); a.classList.toggle("sub-on", a.dataset.view === "more" && ["today", "mods", "builds"].includes(tab)); });
     window.WFHUi?.routed(tab);
     document.body.classList.toggle("is-cockpit", cur === "cockpit");
     if (!state.page) document.title = `${TAB_TITLES[state.view] || "Plan"} · WarframeHelper`;
@@ -2537,6 +2586,17 @@
   // ---------- Bedienung ----------
   function bind() {
     $("#refresh").addEventListener("click", loadProfile);
+    document.addEventListener("input", (e) => {
+      if (e.target.id !== "inv-search") return;
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll(".invgrp").forEach((d) => {
+        let hit = 0;
+        d.querySelectorAll(".invrow").forEach((r) => { const ok = !q || r.dataset.q.includes(q); r.hidden = !ok; hit += ok; });
+        d.hidden = !!q && !hit;
+        if (q) d.open = hit > 0;
+      });
+    });
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-worldretry]")) { e.preventDefault(); state.worldErr = false; window.WFH_WORLD_ERR = false; render(); loadWorld(); } });
     window.addEventListener("hashchange", route);
     $("#page").addEventListener("click", (e) => { if (e.target.closest("[data-news]")) { e.preventDefault(); window.WFHChangelog?.open(); return; } const b = e.target.closest("[data-sync]"); if (b) { e.preventDefault(); syncAction(b.dataset.sync); } });
     // Zurück in die App (z. B. iPhone): Änderungen der anderen Geräte holen, ungespeicherte eigene nachtragen

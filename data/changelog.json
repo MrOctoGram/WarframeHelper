@@ -2,6 +2,22 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-ux-audit",
+      "date": "2026-12-18",
+      "title": "Aufgeräumt nach dem UX-Audit",
+      "items": [
+        "Jede Übersicht hat jetzt eine Aufgabe: Plan = was du diese Welle machst, Heute = nur die Abhak-Liste, Live für dich = was gerade im Spiel für dich läuft, Cockpit = alles fürs Spielen am PC. Doppelte Weltzyklen und Baro-Kästen sind weg.",
+        "Im Plan stehen passende Void-Risse direkt beim Schritt „Diese Relikte öffnen“.",
+        "Am PC nutzt die App jetzt die ganze Breite des Bildschirms. Build-Karten auf Item-Seiten sind nicht mehr zusammengequetscht.",
+        "Cockpit: In der Mission stehen die Belohnungen in der Mitte statt abgeschnitten links. Im Orbiter gibt es drei Missions-Vorschläge. Am Relikt-Bildschirm tippst du die genommene Belohnung direkt auf ihrer Karte an. Oben rechts führt das Zahnrad zu den Einstellungen des PC-Programms.",
+        "Die PC-Zentrale heißt jetzt „PC-Programm“ und enthält nur noch Einblendungen, Tastenkürzel und Einstellungen.",
+        "Deutsche Namen auch für Forma Blaupause, Riven-Scherbe, Exilus-Adapter und Co.",
+        "„Mehr“ ist in Gruppen sortiert. Am iPhone ist Teile jetzt unten in der Leiste, Heute findest du unter Mehr.",
+        "iPhone: größere +/−-Knöpfe und Filter, besser lesbare kleine Schrift. Die Inventur hat eine Suche und klappbare Gruppen je Relikt-Stufe und Item-Art.",
+        "Wenn die Weltdaten nicht laden, steht das jetzt da (mit „Nochmal versuchen“), statt dass graue Platzhalter ewig stehen bleiben."
+      ]
+    },
+    {
       "id": "2026-12-18-cockpit",
       "date": "2026-12-18",
       "title": "Neu am PC: das Cockpit für den zweiten Bildschirm",

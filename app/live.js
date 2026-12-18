@@ -281,7 +281,7 @@ window.WFH_LIVE = function (api) {
     return `<div class="hero"><div class="kicker">Gerade im Spiel</div><h1 class="ptitle">Live für dich</h1>
         <div class="m sub">Was im Spiel läuft, gefiltert auf das, was dir fehlt. Aktualisiert sich alle 5 Minuten.</div>
         <a class="lv-bell${pushOn ? " on" : ""}" href="#/benachrichtigungen">${pushOn ? "🔔 Benachrichtigungen an" : "🔔 Aufs Handy schicken lassen"}</a></div>
-      ${!state.world ? `<div class="empty">Lade Weltzustand … (api.warframestat.us)</div>` : ""}
+      ${!state.world ? (state.worldErr ? `<div class="empty">Weltdaten gerade nicht erreichbar (api.warframestat.us). <button class="mini" data-worldretry>Nochmal versuchen</button></div>` : `<div class="empty">Lade Weltzustand … (api.warframestat.us)</div>`) : ""}
       <section class="lv-sec"><h2>Für dich gerade</h2>${ev.length ? `<div class="lv-evs">${ev.map(eventCard).join("")}</div>` : `<div class="m">Gerade nichts Besonderes für dich. Wenn eine Invasion oder ein Alarm etwas bringt, das dir fehlt, steht es hier.</div>`}</section>
       ${buildHtml()}
       ${bestHtml(5)}
