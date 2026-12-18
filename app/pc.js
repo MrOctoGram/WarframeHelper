@@ -69,12 +69,12 @@
     const key = [m.name, m.factionId, m.tier].join("|");
     if (key === tipsKey) return tipsOut;
     let t = null;
-    try { t = window.wfhPc && window.wfhPc.missionTips ? window.wfhPc.missionTips(m.factionId, m.tier) : null; } catch (e) { t = null; }
-    if (!t || (!t.elem && !t.relics.length)) return "";
+    try { t = window.wfhPc && window.wfhPc.missionTips ? window.wfhPc.missionTips(m.factionId, m.tier, `${m.type || ""} ${m.typeId || ""}`) : null; } catch (e) { t = null; }
+    if (!t || (!t.elem && !t.relics.length && !t.gear)) return "";
     const rel = t.relics.map((r) => `<li><b>${esc(r.key)}</b> ×${r.count}<div class="m">${esc((r.needs || []).join(", ") || (r.top ? "bestes: " + r.top : ""))}</div></li>`).join("");
-    tipsKey = key;
+    tipsKey = t.gear && t.gear.includes("Lade") ? "" : key;
     tipsOut = `<div class="pctips"><h3>Für diese Mission</h3>${t.elem ? `<div class="elem">${t.elem}</div>` : ""}
-      ${rel ? `<div class="m">Deine besten ${esc(m.tier)}-Relikte:</div><ul class="pcrel">${rel}</ul>` : ""}</div>`;
+      ${rel ? `<div class="m">Deine besten ${esc(m.tier)}-Relikte:</div><ul class="pcrel">${rel}</ul>` : ""}${t.gear || ""}</div>`;
     return tipsOut;
   }
 

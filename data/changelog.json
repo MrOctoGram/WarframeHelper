@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-buildwerte",
+      "date": "2026-12-18",
+      "title": "Build-Werte und Ausrüstung zur Mission",
+      "items": [
+        "Jeder Build zeigt jetzt seine Werte: bei Warframes Stärke, Dauer, Reichweite und Effizienz als Balken (mit den Grenzen aus dem Spiel) plus Gesundheit, Schilde, Rüstung und Energie.",
+        "Bei Waffen siehst du Schaden je Element, Krit., Status, Feuerrate und einen groben Schaden pro Sekunde. Elemente werden wie im Spiel in Slot-Reihenfolge kombiniert, z. B. Amprex mit Gift-Mod ergibt Korrosion.",
+        "Unter den Werten steht, gegen welche Fraktionen der Build stark ist. Effekte mit Bedingung (z. B. bei Kill) stehen extra.",
+        "Auf jeder Missionsseite gibt es den Block „Deine Ausrüstung“: welcher deiner Builds die Schwäche der Gegner trifft, und als Tipp, welcher Element-Mod fehlt.",
+        "Am PC zeigt die PC-Zentrale denselben Ausrüstungs-Tipp bei „Für diese Mission“."
+      ]
+    },
+    {
       "id": "2026-12-18-extras",
       "date": "2026-12-18",
       "title": "Neu: Weg zum nächsten MR, Markierungen, Finden, Syndikate",

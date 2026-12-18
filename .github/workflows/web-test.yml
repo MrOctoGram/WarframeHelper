@@ -20,6 +20,8 @@ jobs:
         run: node --test tests/store.test.js
       - name: Was ist für dich (app/worldwatch.js)
         run: node --test tests/worldwatch.test.js
+      - name: Build-Werte (app/buildstats.js)
+        run: node --test tests/buildstats.test.js
       - name: Playwright installieren
         run: |
           npm install --no-save --no-package-lock playwright

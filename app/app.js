@@ -1331,6 +1331,7 @@
         <div class="m">${escapeHtml(ROT_INFO[n.t] || (decks[0]?.length > 1 ? "Rotation je nach Fortschritt in der Mission" : "Belohnung am Ende der Mission"))}</div></div></div>
       ${f ? elemHtml(n.n) || `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}<span class="muted"> · ${elemText(f.tip)}</span></div>` : ""}
       ${fis.length ? `<div class="note">Gerade Void-Riss hier: ${fis.map(fisLine).join(" · ")}</div>` : ""}
+      ${window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(f, n.t) : ""}
       <h2>Belohnungen</h2>${decks.length ? `<div class="m sub">Türkis = Teile, die dir fehlen (direkt oder im Relikt), Gold = Mods, die du noch nicht hast.</div>${tables}` : `<div class="m">Diese Mission hat keine eigene Belohnungstabelle (Gegner-Drops siehe Wiki).</div>`}
       ${same.length ? `<h2>Weitere Missionen auf ${escapeHtml(planet)}</h2><div class="linkrow small">${same.map(([kk, x]) => `<a class="pill" href="${missionHref(kk)}">${escapeHtml(x.n.replace(/ \([^)]+\)$/, ""))}<small>${escapeHtml(nodeTypeDe(x))}</small></a>`).join("")}</div>` : ""}`;
   }
@@ -2869,11 +2870,12 @@
       return out;
     },
     // Tipps zur gerade geladenen Mission: Gegner-Schwächen und deine besten Relikte für die Riss-Stufe
-    missionTips(factionId, tier) {
+    missionTips(factionId, tier, type) {
       const f = FACTIONS[factionId] || null;
+      const gear = window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(f, type || "") : "";
       const ra = tier ? this.relicAdvice(tier, null) : null;
       return { ok: true, faction: f, elem: f ? `<b>${escapeHtml(f.n)}</b>: schwach gegen ${f.weak.map(elChip).join(" ")}${f.res ? ` · resistent gegen ${f.res.map(elChip).join(" ")}` : ""}<div class="m">${elemText(f.tip)}</div>` : "",
-        relics: ra && ra.ok ? ra.best.slice(0, 3) : [] };
+        relics: ra && ra.ok ? ra.best.slice(0, 3) : [], gear };
     },
     relicAdvice(tier, chosen) {
       if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
@@ -2956,7 +2958,7 @@
 
   // Schnittstelle für app/builds.js (Build-Sammlung)
   window.WFHRiven?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId });
-  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText });
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText, factions: FACTIONS });
 
   init().catch((err) => renderSource(err.message));
 
