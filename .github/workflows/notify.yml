@@ -3,7 +3,8 @@ name: Benachrichtigungen
 # Braucht das Secret VAPID_PRIVATE_KEY (Settings → Secrets and variables → Actions).
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *"   # nicht zur vollen Stunde, da lässt GitHub am ehesten Läufe ausfallen
+    # Pünktlicher Anstoß kommt zusätzlich vom Cloudflare-Worker in cloudflare/notify-trigger/ (workflow_dispatch)
   workflow_dispatch:
 permissions:
   contents: write
