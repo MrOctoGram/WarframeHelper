@@ -1,0 +1,52 @@
+/* MR-Weg (#/mr), Markierungen, Finden (#/finden), Syndikate (#/syndikate) */
+.ex-mr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ex-mr > div { text-align: center; }
+.ex-mr b { display: block; font-family: var(--display); font-size: 22px; color: var(--gold-2); }
+.ex-mr > div:first-child b { color: var(--teal); font-size: 26px; }
+.ex-mr small { color: var(--muted); font-size: 11.5px; }
+.ex-bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; margin: 10px 0 6px; }
+.ex-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
+.ex-bar.sm { height: 5px; margin: 0 0 2px; }
+.ex-bar.sm span { background: var(--teal); }
+.ex-path { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; counter-reset: ex; }
+.ex-path a { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.ex-path a:hover { text-decoration: none; border-color: var(--gold); }
+.ex-path img { width: 44px; height: 44px; object-fit: contain; }
+.ex-path li.extra a { opacity: .6; }
+.ex-pts { text-align: right; }
+.ex-pts b { display: block; color: var(--ok); }
+.ex-pts small { color: var(--muted); font-size: 11px; }
+
+.ex-marks { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; margin: 4px 0 12px; }
+.ex-mark { display: inline-flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; cursor: pointer; }
+.ex-mark span { font-size: 12px; }
+.ex-mark.on { color: var(--text); border-color: var(--gold); background: var(--gold-dim); }
+.ex-mark.k-sell.on { border-color: var(--warn); background: rgba(224, 169, 72, .14); }
+.ex-mark.k-forma.on { border-color: var(--teal); background: var(--teal-dim); }
+.ex-note { flex: 1 1 100%; resize: vertical; min-height: 34px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 14px; }
+.ex-note:focus { border-color: var(--gold); outline: none; }
+.ex-badge { margin-left: 6px; font-size: 12px; color: var(--gold); }
+.ex-badge.k-sell { color: var(--warn); }
+.ex-badge.k-forma { color: var(--teal); }
+
+.ex-q { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font: inherit; font-size: 16px; margin-bottom: 8px; }
+.ex-q:focus { border-color: var(--gold); outline: none; }
+.ex-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ex-chip { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; cursor: pointer; }
+.ex-chip.on { color: #1a1408; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.ex-results { display: grid; gap: 6px; margin-top: 8px; }
+@media (min-width: 900px) { .ex-results { grid-template-columns: 1fr 1fr; } }
+.ex-res { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.ex-res:hover { text-decoration: none; border-color: var(--gold); }
+.ex-res img { width: 40px; height: 40px; object-fit: contain; }
+.ex-res .ex-pts { color: var(--ok); font-weight: 700; font-size: 13px; }
+.phead + .ex-marks { margin-top: -4px; }
+
+.ex-syns { display: grid; gap: 6px; }
+@media (min-width: 900px) { .ex-syns { grid-template-columns: 1fr 1fr; } }
+.ex-syn { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel-solid); border: 1px solid var(--line); }
+.ex-syn.max { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.ex-syn.max b { color: var(--gold-2); }
+.ex-syn.enemy { opacity: .65; }
+.ex-day { width: 120px; text-align: right; }
+.ex-day small { color: var(--muted); font-size: 11px; }

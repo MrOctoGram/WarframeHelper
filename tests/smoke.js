@@ -17,7 +17,7 @@ const relics = read("data/relics.json").relics;
 const missions = read("data/missions.json");
 const mods = read("data/mods.json").mods;
 const xpInfo = items.slice(0, 400).map((it, n) => ({ ItemType: it.id, XP: n % 3 === 0 ? 10_000_000 : n % 3 === 1 ? 20_000 : 0 }));
-const profile = { fetchedAt: new Date().toISOString(), profile: { Results: [{ DisplayName: "Testspieler", PlayerLevel: 20, LoadOutInventory: { XPInfo: xpInfo }, PlayerSkills: { LPS_TACTICAL: 3, LPS_DRIFT_RIDING: 2, LPP_SPACE: 3000 }, LoadOutPreset: { FocusSchool: "AP_POWER" } }] } };
+const profile = { fetchedAt: new Date().toISOString(), profile: { Results: [{ DisplayName: "Testspieler", PlayerLevel: 20, LoadOutInventory: { XPInfo: xpInfo }, PlayerSkills: { LPS_TACTICAL: 3, LPS_DRIFT_RIDING: 2, LPP_SPACE: 3000 }, Affiliations: [{ Tag: "SteelMeridianSyndicate", Standing: 120000, Title: 5 }, { Tag: "CetusSyndicate", Standing: 40000, Title: 2 }, { Tag: "PerrinSyndicate", Standing: -30000, Title: -1 }], DailyAffiliation: 12000, DailyAffiliationCetus: 26000, Missions: [{ Tag: "SolNode94", Completes: 12 }, { Tag: "SolNode94", Completes: 3, Tier: 1 }], LoadOutPreset: { FocusSchool: "AP_POWER" } }] } };
 const relicNames = Object.keys(relics).slice(0, 12);
 const parts = { updatedAt: new Date().toISOString(), inventurAt: new Date(Date.now() - 3 * 864e5).toISOString(), have: {}, bp: {}, res: { Forma: 5 }, mods: {}, goals: [] };
 for (const n of relicNames) for (const rw of relics[n].rw.slice(0, 2)) if (rw.i) parts.have[`${rw.i}|${rw.n.replace(/^.* Prime /, "").replace(/ Blueprint$/, "")}`] = 1;
@@ -39,7 +39,7 @@ const firstMission = Object.keys(missions.nodes)[0];
 const part = Object.keys(parts.have)[0];
 const ROUTES = [
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
-  "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
+  "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, `#/mod/${encodeURIComponent(mods[0].id)}`,
 ];

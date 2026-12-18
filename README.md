@@ -25,6 +25,8 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 
 - **Verlauf** (`#/verlauf`, `app/history.js`): täglicher Schnappschuss in `history.json` auf `data`, ältere Tage aus `data/history-seed.json` (einmalig per `scripts/make_history_seed.py` aus der Git-Geschichte). Wellen = aktive Tage, mehr als 10 Tage Pause trennen. **Seit du weg warst** (`#/wiedereinstieg`): Updates von Hand in `UPDATES`, neue Items nach `released`. **Pech-Zähler** auf Teil-Seiten (`owned-parts.json` → `tries`).
 
+- **Extras** (`app/extras.js`): `#/mr` (kürzester Weg zum nächsten MR, nutzt den Verlauf), Markierungen und Notizen je Item (`owned-parts.json` → `marks`), `#/finden` (Filter-Suche), `#/syndikate` (aus `Affiliations`/`DailyAffiliation*` im Profil).
+
 ## Speichern und Offline
 - **Speichern & Geräte** (`#/speichern`): Eigene Daten werden zusammengeführt statt überschrieben (`app/store.js`). Am iPhone einmalig einen eigenen GitHub-Schlüssel (nur dieses Repo, Contents read/write) eintragen.
 - **Offline:** `sw.js` hält App, Spieldaten und Item-Bilder vor. Spieldaten hängen an der App-Version (`?v=` in `index.html`, in JS `window.WFH_V`), damit neuer Code nie alte Daten bekommt.

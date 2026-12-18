@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-extras",
+      "date": "2026-12-18",
+      "title": "Neu: Weg zum nächsten MR, Markierungen, Finden, Syndikate",
+      "items": [
+        "„Weg zum nächsten MR“ (unter „Mehr“): Welche Items dich am schnellsten zum nächsten Rang bringen. Erst leveln, was du schon hast, dann bauen, dann ein letztes Teil farmen, mit laufender Summe.",
+        "Markierungen auf jeder Item-Seite: Favorit, Behalten, Forma-Projekt oder Kann weg, dazu eine eigene Notiz. In der Mastery-Liste siehst du die Zeichen.",
+        "„Finden“: Items mit Filtern zum Antippen suchen, zum Beispiel „Prime, fehlt, bald im Vault“ oder „Nahkampf, MR bis 10“. Auch deine Markierungen und Notizen lassen sich filtern.",
+        "„Syndikate“: Rang und Ansehen bei jedem Syndikat aus deinem Profil und wie viel Tages-Ansehen heute noch geht.",
+        "Der Pech-Zähler zeigt jetzt auch, wie oft du die Mission laut Profil schon abgeschlossen hast."
+      ]
+    },
+    {
       "id": "2026-12-18-verlauf",
       "date": "2026-12-18",
       "title": "Neu: Verlauf, Wellen-Rückblick, Seit du weg warst, Pech-Zähler",
