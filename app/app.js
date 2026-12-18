@@ -588,7 +588,7 @@
     const cn = craftNeeds(i, p);
     if (!cn) return "";
     return `<div class="craft"><div class="m">${cn.missing.length ? "Zum Bauen fehlt noch:" : "Kannst du sofort bauen:"} ${fmt(cn.bc)} Credits · ${fmtDur(cn.bt)}${cn.n > 1 ? ` · für ${cn.n} Stück` : ""}</div>
-      <ul class="cres">${cn.res.map((r) => `<li class="${r.ok ? "ok" : "miss"}"><b>${r.ok ? "✓ " : ""}${escapeHtml(r.de)}</b> <span class="muted">${fmt(r.c)} nötig, hast ${fmt(r.have)}</span>${r.ok ? "" : `<div class="m">${resWhereHtml(r.n, 1)}</div>`}</li>`).join("")}</ul>
+      <ul class="cres">${cn.res.map((r) => `<li class="${r.ok ? "ok" : "miss"}"><b>${r.ok ? "✓ " : ""}${resLink(r.n, r.de)}</b> <span class="muted">${fmt(r.c)} nötig, hast ${fmt(r.have)}</span>${r.ok ? "" : `<div class="m">${resWhereHtml(r.n, 1)}</div>`}</li>`).join("")}</ul>
       <div class="m"><a href="#/parts?res">Bestand ändern</a></div></div>`;
   }
   const bpCount = (id, p) => Math.min(state.parts.bp?.[partKey(id, p.part)] || 0, partCount(id, p));
@@ -753,7 +753,7 @@
       const rows = Object.values(need).filter((x) => !q || x.de.toLowerCase().includes(q) || x.n.toLowerCase().includes(q)).sort((a, b) => b.items.length - a.items.length);
       $("#parts-summary").innerHTML = `<div class="m">Ressourcen, die deine fehlenden Items zum Bauen brauchen (Haupt-Blaupause und deine noch nicht gebauten Bauteil-Blaupausen). Trag ein, was du hast, dann prüft der Plan, was du sofort bauen kannst.</div>`;
       box.innerHTML = `<div class="reslist">${rows.map((x) => { const have = resCount(x.n);
-        return `<div class="resrow${have >= x.total ? " ok" : ""}"><div><b>${escapeHtml(x.de)}</b> <span class="muted">${fmt(x.total)} für ${x.items.length} Item${x.items.length > 1 ? "s" : ""}</span><div class="m">${x.items.slice(0, 5).map(linkItem).join(", ")}${x.items.length > 5 ? " …" : ""}</div></div>${resStepper(x.n, have)}</div>`; }).join("")}</div>` || `<div class="empty">Keine Treffer.</div>`;
+        return `<div class="resrow${have >= x.total ? " ok" : ""}"><div><b>${resLink(x.n, x.de)}</b> <span class="muted">${fmt(x.total)} für ${x.items.length} Item${x.items.length > 1 ? "s" : ""}</span><div class="m">${x.items.slice(0, 5).map(linkItem).join(", ")}${x.items.length > 5 ? " …" : ""}</div></div>${resStepper(x.n, have)}</div>`; }).join("")}</div>` || `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
       if (el) el.innerHTML = state.partsSync;
       return;
@@ -1310,6 +1310,8 @@
       }
     } else {
       const s = state.mods && (state.mods || []).find((x) => x.de === name); // Haltungen u. ä. ohne Verweis
+      const en = !s && window.WFH_RES ? R().enOf(name) : null;
+      if (en) { label = resLink(en, name); const have = resCount(en); if (have) note = `hast du: ${fmt(have)}`; }
       if (s) { label = `<a class="lk" href="${modHref(s.id)}" data-modtip="${escapeHtml(s.id)}">${escapeHtml(s.de)}</a> <span class="tag mini">Mod</span>`; if (!modCount(s.id)) cls = "want"; note = modCount(s.id) ? "hast du" : "hast du noch nicht"; }
     }
     return `<li class="${cls}"><div><b>${label}</b>${n > 1 ? ` <span class="muted">×${fmt(n)}</span>` : ""}${note ? `<div class="m">${note}</div>` : ""}</div><span class="pct">${pctTxt(c)}</span></li>`;
@@ -1322,6 +1324,7 @@
     const n = k && state.missions.nodes[k];
     if (!n) return `<div class="empty">Mission nicht gefunden.</div>`;
     loadMods();
+    if (window.WFH_RES) R().load();
     const statusMap = itemStatusMap();
     const decks = n.d.map((i) => state.missions.decks[i]);
     const f = FACTIONS[n.f];
@@ -1447,8 +1450,9 @@
     const { kind, arg } = state.page;
     if (kind === "find" && document.activeElement?.id === "ex-q") return;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
+    if (kind === "resall" && document.activeElement?.id === "res-search") { R().search(document.activeElement.value); return; }
     $("#back").hidden = kind === "today" || kind === "more" || kind === "cockpit";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "cockpit" ? K().page() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "cockpit" ? K().page() : "";
     const t = el.querySelector("h1");
     document.title = kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1594,7 +1598,7 @@
       for (const f of farm) (zones[zoneOf(f.n)] ||= []).push(f);
       const zoneList = Object.entries(zones).sort((a, b) => (a[0] === "Sonstiges") - (b[0] === "Sonstiges") || b[1].length - a[1].length);
       const farmHtml = farm.length ? `<div class="pline"><b>Dafür farmen</b> <span class="muted">nach Gebiet</span>${zoneList.map(([z, list]) => `<div class="zone"><div class="zh"><b>${escapeHtml(z)}</b> <span class="muted">${list.length} Ressource${list.length > 1 ? "n" : ""}</span></div>${elemHtml(z)}
-        <div class="reslist">${list.map((f) => `<div class="resrow small miss"><div><b>${escapeHtml(f.de)}</b> <span class="muted">${fmt(f.c)} nötig, hast ${fmt(resCount(f.n))} · ${[...f.items].slice(0, 3).map(escapeHtml).join(", ")}</span><div class="m">${resWhereHtml(f.n, 1)}</div></div></div>`).join("")}</div></div>`).join("")}</div>` : "";
+        <div class="reslist">${list.map((f) => `<div class="resrow small miss"><div><b>${resLink(f.n, f.de)}</b> <span class="muted">${fmt(f.c)} nötig, hast ${fmt(resCount(f.n))} · ${[...f.items].slice(0, 3).map(escapeHtml).join(", ")}</span><div class="m">${resWhereHtml(f.n, 1)}</div></div></div>`).join("")}</div></div>`).join("")}</div>` : "";
       steps.push({ t: "Erst die Bauteile bauen", sub: `Alle Blaupausen sind da · ${canNow ? `${canNow} Bauteil${canNow > 1 ? "e" : ""} sofort baubar (✓)` : "noch keins sofort baubar"} · danach +${fmt(comps.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
         rows.slice(0, 8).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + farmHtml + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
     }
@@ -1716,6 +1720,7 @@
     riven: '<path d="M12 2.5l3.5 7-3.5 12-3.5-12z"/><path d="M6.5 9.5h11"/>',
     fokus: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3.5 3"/><path d="M17 3.5l1.5 2.5L21 7"/>',
     sell: '<path d="M4 8h16l-1.6 12H5.6z"/><path d="M9 8a3 3 0 0 1 6 0"/><path d="M10 13.5h4"/>',
+    ressourcen: '<path d="M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9z"/><path d="M12 3v18M4.5 7.5L12 12l7.5-4.5"/>',
     missionen: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.4 3.2 14.6 0 18M12 3c-3.2 3.4-3.2 14.6 0 18"/>',
     inventur: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11l2 2 4-4M8.5 16.5h7"/>',
     speichern: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/>',
@@ -1755,6 +1760,7 @@
       fokus: ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
       sell: ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
       missions: ["#/missionen", "Missionen", "Belohnungen je Rotation"],
+      res: ["#/ressourcen", "Ressourcen", "Wofür, woher, wo am besten farmen"],
       inv: ["#/inventur", "Inventur", invAge == null ? "Noch nie" : invAge === 0 ? "Heute gemacht" : `Vor ${invAge} ${invAge === 1 ? "Tag" : "Tagen"}`],
       sync: ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
       pc: ["#/pc", "PC-Programm", "Einblendungen, Tasten, Protokoll"],
@@ -1762,7 +1768,7 @@
     };
     const groups = [
       ["Fortschritt", ["today", "goals", "mr", "hist", "ret", "star"]],
-      ["Farmen & Welt", ["live", "cal", "missions", "syn", "find"]],
+      ["Farmen & Welt", ["live", "cal", "missions", "res", "syn", "find"]],
       ["Ausrüstung", ["mods", "builds", "riven", "fokus"]],
       ["Bestand", ["inv", "sell"]],
       ["Einstellungen", ["push", "sync", ...(window.WFHPcView?.isPc ? ["pc"] : []), "news"]],
@@ -1883,7 +1889,7 @@
     const items = byId();
     const statusMap = itemStatusMap();
     const rows = b.res.map((r) => { const have = resCount(r.n); const ok = have >= r.c;
-      return `<div class="resrow${ok ? " ok" : resKnown() ? " miss" : ""}"><div><b>${escapeHtml(r.de)}</b> <span class="muted">${fmt(r.c)} nötig</span>${!ok && resKnown() ? `<div class="m">${resWhereHtml(r.n)}</div>` : ""}</div>${resStepper(r.n, have)}</div>`; }).join("");
+      return `<div class="resrow${ok ? " ok" : resKnown() ? " miss" : ""}"><div><b>${resLink(r.n, r.de)}</b> <span class="muted">${fmt(r.c)} nötig</span>${!ok && resKnown() ? `<div class="m">${resWhereHtml(r.n)}</div>` : ""}</div>${resStepper(r.n, have)}</div>`; }).join("");
     const needs = b.needs.map((n) => { const it = items[n.id]; const st = statusMap[n.id]; return it ? `<div class="resrow${st.status !== "missing" ? " ok" : " miss"}"><div><b>${n.c}× <a href="${itemHref(n.id)}">${escapeHtml(it.name)}</a></b> <span class="muted">${st.status !== "missing" ? "hast du" : "fehlt noch"}</span></div></div>` : ""; }).join("");
     return `<h2>Bauen in der Schmiede</h2><div class="note">${b.bc ? `${fmt(b.bc)} Credits` : ""}${b.bt ? ` · Bauzeit ${fmtDur(b.bt)}` : ""}${b.res.length && !resKnown() ? `<div class="m">Deinen Ressourcen-Bestand hast du noch nicht eingetragen. Trag die Zahlen hier ein oder lass sie bei der nächsten Inventur ablesen.</div>` : ""}</div>
       <div class="reslist">${rows}${needs}</div>`;
@@ -2495,6 +2501,11 @@
   // Sternenkarte, Kalender, Relikt-Runde: app/chart.js
   let chartApi = null;
   const C = () => chartApi ||= window.WFH_CHART({ state, esc: escapeHtml, fmt, render, missionHref, arbys: () => L().arbys(), loadArbys: () => L().loadArbys() });
+  // Ressourcen-Seiten (#/res/<Name>, #/ressourcen): app/resources.js
+  let resApi = null;
+  const R = () => resApi ||= window.WFH_RES({ state, esc: escapeHtml, fmt, render, linkify, itemStatusMap, builtCount, partDe, partProgress, missionHref, nodeTypeDe, itemHref,
+    loadMods, resCount, resKnown, resStepper, imgHtml, elemHtml, factions: FACTIONS });
+  const resLink = (n, de) => (window.WFH_RES ? R().link(n, de) : escapeHtml(de));
   let liveApi = null, cockpitApi = null;
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, itemHref, partHref, relicHref, missionHref, nodeTypeDe,
     planData, partDe, partLeftDe, imgHtml, itemStatusMap, relicWorth, modHref, L, D, G });
@@ -2504,13 +2515,13 @@
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
-  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Programm", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", cockpit: "Cockpit" };
-  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn", "star", "cal"];
+  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", resall: "Ressourcen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Programm", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", cockpit: "Cockpit" };
+  const MORE_KINDS = ["more", "goals", "riven", "missions", "res", "resall", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn", "star", "cal"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, query] = h.split("?");
-    const m = path.match(/^(i|p|r|b|bi|riven|m|mod)\/(.+)$/);
+    const m = path.match(/^(i|p|r|b|bi|riven|m|mod|res)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
     state.lastGot = null;
     if (state.modSheet) { state.modSheet = null; renderModSheet(); }
@@ -2518,6 +2529,7 @@
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
     else if (path === "missionen") { state.page = { kind: "missions" }; }
+    else if (path === "ressourcen") { state.page = { kind: "resall" }; }
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
@@ -2721,6 +2733,7 @@
       const b = e.target.closest("[data-modsheet]");
       if (b) { state.modSheet = b.dataset.modsheet; state.modAddRank = 0; renderModSheet(); }
     });
+    document.addEventListener("input", (e) => { if (e.target.id === "res-search") R().search(e.target.value); });
     document.addEventListener("input", (e) => {
       if (e.target.id !== "mission-search") return;
       state.missionQuery = e.target.value;

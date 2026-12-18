@@ -55,6 +55,7 @@ const ROUTES = [
   "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
+  "#/ressourcen", "#/res/Orokin%20Cell", "#/res/Neurodes", "#/res/Tellurium", "#/res/Titanium", "#/res/Fish%20Scales", "#/res/Gibtsnicht",
 ];
 
 function serve() {

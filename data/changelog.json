@@ -14,6 +14,16 @@
       ]
     },
     {
+      "id": "2026-12-18-ressourcen-seiten",
+      "date": "2026-12-18",
+      "title": "Neu: eine Seite für jede Ressource",
+      "items": [
+        "Unter Mehr → Ressourcen findest du alle Ressourcen, oben die, die du am meisten brauchst. Ressourcen-Namen in Bau-Listen, im Plan und in Missions-Belohnungen sind jetzt anklickbar.",
+        "Jede Seite zeigt, wofür du die Ressource brauchst (deine fehlenden Items zuerst, mit Menge), woher sie laut Spiel kommt und wo du sie am besten farmst: Überleben und Verteidigung auf den passenden Planeten, Missions-Belohnungen und Drop-Tabellen.",
+        "Dazu eine erste Empfehlung: Nekros mit Entweihen (bei Verteidigung Ember oder Banshee dazu), Alternativen, Begleiter und Booster, plus deine eigenen Builds gegen die Gegner dort. Deinen Bestand änderst du direkt auf der Seite."
+      ]
+    },
+    {
       "id": "2026-12-18-zurueck-nach-mission",
       "date": "2026-12-18",
       "title": "Nach der Mission zurück zur vorherigen Ansicht",
