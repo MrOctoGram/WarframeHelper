@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-zurueck-nach-mission",
+      "date": "2026-12-18",
+      "title": "Nach der Mission zurück zur vorherigen Ansicht",
+      "items": [
+        "Beim Missionsstart zeigt das PC-Programm wie bisher die Missions-Seite. Ist die Mission vorbei, springt die App jetzt von selbst zurück, z. B. ins Cockpit.",
+        "Hast du während der Mission selbst eine andere Seite geöffnet, bleibt die App dort."
+      ]
+    },
+    {
       "id": "2026-12-18-ux-audit",
       "date": "2026-12-18",
       "title": "Aufgeräumt nach dem UX-Audit",
