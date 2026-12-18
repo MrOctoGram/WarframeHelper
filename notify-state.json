@@ -1,5 +1,8 @@
 {
- "sent": {},
+ "sent": {
+  "inv:6b23eae3ebf7d3a00f911563:attacker": 1797583460676,
+  "inv:6b23eae3ebf7d3a00f911563:defender": 1797583460676
+ },
  "welcomed": [
   "1ef20e625010f46e"
  ]
