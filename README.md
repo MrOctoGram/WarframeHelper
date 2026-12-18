@@ -27,6 +27,7 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 
 - **Extras** (`app/extras.js`): `#/mr` (kürzester Weg zum nächsten MR, nutzt den Verlauf), Markierungen und Notizen je Item (`owned-parts.json` → `marks`), `#/finden` (Filter-Suche), `#/syndikate` (aus `Affiliations`/`DailyAffiliation*` im Profil).
 - **Build-Werte** (`app/buildstats.js`, Grundwerte `data/stats.json` aus `scripts/build_stats.py`): Endwerte je Build (Fähigkeitswerte, Elemente in Slot-Reihenfolge kombiniert, Krit./Status, grober Schaden pro Sekunde) und „Deine Ausrüstung“ auf Missionsseiten und in der PC-Zentrale.
+- **Ressourcen** (`#/ressourcen`, `#/res/<englischer Name>`, `app/resources.js`, Daten `data/resources.json` aus `scripts/build_resources.py`): je Ressource wofür du sie brauchst (fehlende Items zuerst), offizielle Quelle, beste Farm-Orte (Überleben/Verteidigung auf den Planeten, Missions-Belohnungen, Drop-Tabellen) und eine erste Empfehlung für Frame, Begleiter, Booster und deine Builds.
 - **Sternenkarte & Kalender** (`app/chart.js`): `#/sternenkarte` aus `Missions` im Profil (Stahlpfad = `Tier`), `#/kalender` (Resets, Händler, Schiedsgerichte von browse.wf), Rekrutierungs-Text auf Relikt-Seiten.
 
 ## Speichern und Offline

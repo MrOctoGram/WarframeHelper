@@ -363,7 +363,7 @@ def build_relic_index(relics, xp=None):
     return index
 
 
-def farm_for_part(comp, relic_index):
+def farm_for_part(comp, relic_index, limit=3):
     drops = comp.get("drops") or []
     relic_drops, other = [], []
     for d in drops:
@@ -401,7 +401,7 @@ def farm_for_part(comp, relic_index):
             g["chance"] = max(g["chance"], ch or 0)
             g["score"] = max(g["score"], score(loc, ch))
         out = []
-        for g in sorted(grouped.values(), key=lambda g: -g["score"])[:3]:
+        for g in sorted(grouped.values(), key=lambda g: -g["score"])[:limit]:
             loc = g["loc"]
             loc["rot"] = "/".join(sorted(g["rots"])) or None
             text, tip = describe(loc, g["chance"]), tip_for(loc)
