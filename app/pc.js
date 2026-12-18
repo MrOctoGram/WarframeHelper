@@ -410,9 +410,37 @@
       const b = e.target.closest("[data-rvact]");
       if (b) { e.preventDefault(); reviewAct(b.dataset.rvact); }
     });
-    window.addEventListener("hashchange", () => { rvMsg = ""; if (onPage()) poll(); });
+    window.addEventListener("hashchange", (e) => { rvMsg = ""; noteHash(e); if (onPage()) poll(); });
+    window.addEventListener("wfh-pc-status", backAfterMission);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
     poll();
+  }
+
+  // Beim Missionsstart schlägt das PC-Programm diese Seite (#/pc) auf. Tom 18.12.: nach der Mission
+  // wieder zurück zur Ansicht davor (z. B. Cockpit). Klappt mit jeder Programm-Version, weil die Seite
+  // selbst erkennt: Sprung auf #/pc kurz vor/nach Missionsbeginn = automatisch, nicht von Hand.
+  const SWITCH_WINDOW = 15000;
+  let pcJump = null;        // { from, at } letzter Wechsel auf #/pc
+  let missionSeen = null;   // Zeitpunkt, ab dem eine Mission läuft
+  let returnTo = null;      // dorthin nach der Mission zurück
+  function noteHash(e) {
+    const to = location.hash, from = e && e.oldURL ? "#" + (e.oldURL.split("#")[1] || "/plan") : "";
+    if (/^#\/pc$/.test(to) && from && !/^#\/pc\b/.test(from)) {
+      pcJump = { from, at: Date.now() };
+      if (missionSeen && Date.now() - missionSeen < SWITCH_WINDOW) returnTo = from;
+    } else if (!/^#\/pc\b/.test(to)) { returnTo = null; } // selbst woanders hin: nicht mehr zurückspringen
+  }
+  function backAfterMission() {
+    const inMission = !!(st && st.mission);
+    if (inMission && !missionSeen) {
+      missionSeen = Date.now();
+      if (pcJump && Date.now() - pcJump.at < SWITCH_WINDOW && /^#\/pc$/.test(location.hash)) returnTo = pcJump.from;
+    } else if (!inMission && missionSeen) {
+      missionSeen = null;
+      const to = returnTo;
+      returnTo = null;
+      if (to && /^#\/pc$/.test(location.hash)) location.hash = to;
+    }
   }
 
   // Fürs Cockpit: Zustand und die Missions-/Belohnungs-Karten
