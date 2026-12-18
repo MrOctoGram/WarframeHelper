@@ -144,7 +144,7 @@ window.WFH_LIVE = function (api) {
     return (reward?.countedItems || []).map((c) => {
       const h = hit.get(W.norm(c.key || c.type));
       const n = h?.de || api.gloss(c.key || c.type);
-      return `<span class="lv-rw${h ? " want" : ""}">${c.count > 1 ? `${c.count}× ` : ""}${esc(n)}${h ? ` <em>${LABEL[h.kind] || "für dich"}</em>` : ""}</span>`;
+      return `<span class="lv-rw${h ? " want" : ""}">${c.count > 1 ? `${c.count}× ` : ""}${api.linkify(n)}${h ? ` <em>${LABEL[h.kind] || "für dich"}</em>` : ""}</span>`;
     }).join("") || `<span class="muted">–</span>`;
   }
   function invasionsHtml(idx) {
@@ -167,7 +167,7 @@ window.WFH_LIVE = function (api) {
     if (!list.length) return "";
     return `<section class="lv-sec"><h2>Alarme <span class="muted">${list.length}</span></h2><div class="lv-list">${list.map((a) => {
       const m = a.mission || {};
-      return `<div class="lv-row${W.matchReward(m.reward, idx).length ? " want" : ""}"><div><b>${esc(api.gloss(m.node || ""))}</b> <span class="muted">${esc(api.gloss(m.type || ""))} · ${esc(api.gloss(m.faction || ""))} · Stufe ${m.minEnemyLevel}–${m.maxEnemyLevel}</span>
+      return `<div class="lv-row${W.matchReward(m.reward, idx).length ? " want" : ""}"><div><b>${api.linkify(api.gloss(m.node || ""))}</b> <span class="muted">${esc(api.gloss(m.type || ""))} · ${esc(api.gloss(m.faction || ""))} · Stufe ${m.minEnemyLevel}–${m.maxEnemyLevel}</span>
         <div class="lv-rws">${rewardChips(m.reward, idx)}</div></div><small>${esc(left(a.expiry))}</small></div>`;
     }).join("")}</div></section>`;
   }
@@ -177,7 +177,7 @@ window.WFH_LIVE = function (api) {
     if (!cur && !next.length) return "";
     const t = (ms) => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     const pref = cur && W.PREFERRED.test(cur.type);
-    return `<section class="lv-sec"><h2>Schiedsgericht</h2>${cur ? `<div class="lv-row${pref ? " want" : ""}"><div><b>${esc(cur.typeDe)} · ${esc(cur.name)}</b> <span class="muted">${esc(cur.factionDe)}${cur.lv ? `, Stufe ${cur.lv[0] + 60}+` : ""}</span>
+    return `<section class="lv-sec"><h2>Schiedsgericht</h2>${cur ? `<div class="lv-row${pref ? " want" : ""}"><div><b>${esc(cur.typeDe)} · ${api.linkify(cur.name)}</b> <span class="muted">${esc(cur.factionDe)}${cur.lv ? `, Stufe ${cur.lv[0] + 60}+` : ""}</span>
       <div class="m">${pref ? "Dein Missionstyp: gut für Vitus-Essenz." : "Nicht dein Lieblingstyp."} Bis ${t(cur.end)}.</div></div></div>` : ""}
       ${next.length ? `<div class="linkrow small">${next.map((x) => `<span class="pill${x.preferred ? " ready" : ""}">${t(x.start)} ${esc(x.typeDe)}<small>${esc(x.name)}</small></span>`).join("")}</div>` : ""}
       <div class="m">Zeitplan von browse.wf.</div></section>`;

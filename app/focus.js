@@ -128,8 +128,8 @@ window.WFH_FOCUS = (api) => {
           <div class="fnodes">${f.main.map((n) => node(n, f.wb.includes(n))).join("")}</div>
           <div class="h3">Tauron-Schlag</div>
           <div class="fnodes tau">${f.tauron.map((n) => node(n, false, true)).join("")}</div>
-          <div class="m">Antippen schaltet weiter: offen → frei → max${" "}(→ gelöst bei Way-Bound). Way-Bound-Knoten wirken nach dem Lösen in jeder Schule; das kostet je 750.000 Fokus und 1 Glänzende Eidolon Scherbe.</div></div>
-        <div class="note"><b>Tipp für deinen Stil:</b> Zu Ember, Banshee und Nekros passt Zenurik (Energy Pulse, Inner Might, Wellspring). Lohnende Way-Bounds für alle Schulen: Void Siphon und Void Flow (Zenurik), Mind Step (Naramon), Last Gasp (Unairu). Fokus farmst du nebenbei: eine Linse an das Item stecken, das du gerade levelst, und Gegner mit dieser Waffe töten; im Überleben mit Fokus-Booster geht das Tageslimit schnell voll.</div>
+          <div class="m">Antippen schaltet weiter: offen → frei → max${" "}(→ gelöst bei Way-Bound). Way-Bound-Knoten wirken nach dem Lösen in jeder Schule; das kostet je 750.000 Fokus und ${api.linkify("1 Glänzende Eidolon Scherbe")}.</div></div>
+        <div class="note"><b>Tipp für deinen Stil:</b> ${api.linkify("Zu Ember, Banshee und Nekros passt Zenurik (Energy Pulse, Inner Might, Wellspring). Lohnende Way-Bounds für alle Schulen: Void Siphon und Void Flow (Zenurik), Mind Step (Naramon), Last Gasp (Unairu). Fokus farmst du nebenbei: eine Linse an das Item stecken, das du gerade levelst, und Gegner mit dieser Waffe töten; im Überleben mit Fokus-Booster geht das Tageslimit schnell voll.")}</div>
         ${lenses.length ? `<div class="m">Linsen an deinen ausgerüsteten Items: ${lenses.map((l) => `${escapeHtml(lensName(l.lens))} <span class="muted">(${SLOT_DE[l.slot] || l.slot})</span>`).join(", ")}</div>` : ""}
       </section>`;
   }

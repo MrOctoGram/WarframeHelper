@@ -379,9 +379,10 @@ window.WFHBuilds = (() => {
       if (!it || (filterItem && baseName(filterItem.name) !== baseName(it.name))) return "";
       if (!filterItem && s.votes && !ownsBase(it)) return ""; // in der Sammlung nur Top-Builds für Sachen, die Tom hat
       const src = s.votes ? `<span class="tag ok">Overframe · ${s.votes} 👍</span>` : "";
-      return `<div class="item bcard starter">${A.imgHtml(it)}<div><div class="n">${esc(it.name)}: ${esc(s.name)}</div>
+      const modTag = (n) => { const m = modIdx()?.byName[n]; return m ? `<a class="tag" href="#/mod/${encodeURIComponent(m.id)}" data-modtip="${esc(m.id)}">${esc(m.de)}</a>` : `<span class="tag">${esc(n)}</span>`; };
+      return `<div class="item bcard starter">${A.imgHtml(it)}<div><div class="n"><a href="${A.itemHref(it.id)}">${esc(it.name)}</a>: ${esc(s.name)}</div>
         <div class="m">${esc(s.note.split(". ")[0])}.</div>${src ? `<div class="tags">${src}</div>` : ""}
-        <div class="tags">${Object.values(s.mods).slice(0, 4).map((n) => `<span class="tag">${esc(modIdx()?.byName[n]?.de || n)}</span>`).join("")}<span class="tag">…</span></div></div>
+        <div class="tags">${Object.values(s.mods).slice(0, 4).map(modTag).join("")}<span class="tag">…</span></div></div>
         <button class="btn small" data-bstart="${s.key}">Übernehmen</button></div>`;
     }).join("");
   }
