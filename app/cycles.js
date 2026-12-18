@@ -66,6 +66,7 @@
   function card(world, opts = {}) {
     const cyc = world && world.cycles;
     if (world && !cyc) return ""; // alter Zwischenspeicher ohne Zyklen
+    if (!cyc && window.WFH_WORLD_ERR) return `<section class="side-card cycles${opts.cls ? " " + opts.cls : ""}"><h2>Welt jetzt</h2><div class="m">Weltdaten gerade nicht erreichbar. <button class="mini" data-worldretry>Nochmal versuchen</button></div></section>`;
     const body = cyc ? rows(cyc) : `<i class="sk"></i><i class="sk"></i><i class="sk s"></i>`;
     return `<section class="side-card cycles${cyc ? "" : " skel"}${opts.cls ? " " + opts.cls : ""}"${cyc ? "" : ' aria-busy="true"'}><h2>Welt jetzt</h2><div class="cyc" data-cyc>${body}</div></section>`;
   }

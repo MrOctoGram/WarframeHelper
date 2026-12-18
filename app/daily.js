@@ -185,13 +185,10 @@ window.WFH_DAILY = (api) => {
       const miss = it && api.itemStatusMap()[it.id]?.status === "missing";
       return `<div class="pline"><b>Darvo-Angebot:</b> ${it ? api.linkItem(it) : esc(gloss(x.item))} für ${x.salePrice} Platin <span class="muted">(−${x.discount} %, ${x.sold >= x.total ? "ausverkauft" : `${x.total - x.sold} von ${x.total} übrig`}, ${until(x.expiry)})</span>${miss ? ` <span class="tag missing">fehlt dir</span>` : ""}</div>`;
     }).join("");
-    const vs = vaultStep();
     return `<div class="today${editing ? " editing" : ""}"><div class="hero"><div class="kicker">Täglich und wöchentlich</div><h1 class="ptitle">Heute im Spiel</h1>
       <div class="m sub">Abhaken, was erledigt ist. Die Liste setzt sich zum Reset von selbst zurück. Zeiten in deiner Ortszeit.</div></div>
       <div class="dgrid">${card("Täglich", t.daily, cd, nextDay(), "heute")}${card("Wöchentlich", t.weekly, cw, nextWeek(), "Woche")}</div>
-      ${window.WFHCycles?.card(state.world, { cls: "cyc-today" }) || ""}
       ${darvo ? `<section class="side-card">${darvo}</section>` : ""}
-      ${vs ? `<section class="side-card vcard"><h2>${vs.t}</h2><div class="m sub">${vs.sub}</div>${vs.body}</section>` : ""}
       <section class="dedit${editing ? " on" : ""}">
         <button class="mini" data-dedit>${editing ? "Fertig" : "Liste anpassen"}</button>
         ${editing ? `<form class="dadd" data-dadd><input name="t" placeholder="Eigene Aufgabe, z. B. Eidolon-Jagd" maxlength="80" required>

@@ -179,7 +179,7 @@ window.WFHBuilds = (() => {
   function loadStats() {
     if (baseStats || statsLoading) return;
     statsLoading = true;
-    fetch(`data/stats.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { baseStats = d.stats || {}; rerender(); }).catch(() => { baseStats = {}; });
+    fetch(`data/stats.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { baseStats = d.stats || {}; rerender(); }).catch(() => { baseStats = {}; rerender(); });
   }
   const STAT_ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "ex", "aura", "stance"];
   function modList(b) {

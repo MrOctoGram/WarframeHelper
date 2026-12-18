@@ -1,4 +1,5 @@
-// PC-Zentrale: nur im PC-Programm (WarframeHelperPC) sichtbar.
+// PC-Programm (#/pc): nur im PC-Programm (WarframeHelperPC) sichtbar. Seit Dez 2026 nur noch Einstellungen;
+// Mission, Relikt-Wahl und Sitzung stehen im Cockpit (#/cockpit).
 // Zeigt live, was das Programm über dein Spiel weiß (EE.log, Mission, Sitzungsbilanz),
 // und bündelt die Schalter und Knöpfe, die vorher nur im Infobereich steckten.
 // Daten kommen über window.pywebview.api.pc_status() (PC-Programm ab 0.3.0).
@@ -11,7 +12,9 @@
   let err = null;         // "old" = PC-Programm zu alt, sonst Fehlertext
   let timer = null;
   let busy = false;
-  let flash = "";         // kurze Rückmeldung nach einem Knopfdruck
+  let flash = "";
+  let noLootNow = false;
+  const FACTION_DE = { Infested: "Befallene", Sentients: "Sentients", Corrupted: "Korrumpierte" };   // Cockpit zeigt die Belohnungen in der Mitte         // kurze Rückmeldung nach einem Knopfdruck
 
   const api = () => (window.pywebview && window.pywebview.api) || null;
   const onPage = () => /^#\/pc\b/.test(location.hash);
@@ -108,7 +111,7 @@
       const sub = b ? (b.needs.length ? `<span class="need">fehlt dir: ${esc(b.needs.join(", "))}</span>` : b.top ? `bestes: ${esc(b.top)}` : "") : "";
       return `<li${b && b.needs.length ? ' class="hot"' : ""}><b>${esc(e[0])}</b>${e[2] > 1 ? ` ×${e[2]}` : ""} <span class="muted">${String(e[1]).replace(".", ",")} %${b ? ` · hast ${b.count}` : ""}</span>${sub ? `<div class="m">${sub}</div>` : ""}</li>`;
     };
-    const cols = decks.map((rots) => rots.map((r, i) => `<div class="pcrot"><h4>${rotName(i, rots.length)}</h4><ul>${r.map(cell).join("")}</ul></div>`).join("")).join("");
+    const cols = decks.map((rots) => rots.map((r, i) => `<div class="pcrot"><h4>${rotName(i, rots.length)}</h4>${r.length ? `<ul>${r.map(cell).join("")}</ul>` : `<div class="m">Keine Belohnung</div>`}</div>`).join("")).join("");
     lootKey = key;
     lootOut = `<section class="pccard"><div class="pccard-h"><h2>Belohnungen dieser Mission</h2></div>
       <div class="m">${esc(ROT_INFO[n.t] || "Rotation je nach Missionstyp")}. Türkis = Relikt mit Teilen, die dir fehlen.${m.tier ? " Im Riss gibt es zusätzlich nach jeder Runde die Relikt-Belohnung." : ""}</div>
@@ -124,11 +127,11 @@
       return `<section class="pccard live">
         <div class="pccard-h"><h2>Gerade im Spiel</h2>${m.tier ? `<span class="pctier e-${esc(m.tier.toLowerCase())}">${esc(m.tier)}-Riss</span>` : ""}</div>
         <div class="pcmission">${esc(m.name || "Mission")}</div>
-        <div class="m">${esc([m.type, [m.faction, m.levels].filter(Boolean).join(" ")].filter(Boolean).join(" · "))}</div>
+        <div class="m">${esc([m.type, [FACTION_DE[m.faction] || m.faction, m.levels ? `Stufe ${m.levels}` : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · "))}</div>
         <div class="pcbigrow"><div class="pcbig"><b>${m.elapsed != null ? fmtTime(m.elapsed) : "–"}</b><small>Zeit</small></div>${wave}${relics}</div>
         ${nextRot(m) ? `<div class="pcnext"><span>Nächste Belohnung</span> ${esc(nextRot(m))}</div>` : ""}
         ${tipsHtml(m)}
-      </section>${lootHtml(m)}`;
+      </section>${noLootNow ? "" : lootHtml(m)}`;
     }
     if (g.running) {
       const ch = g.chosenRelic && g.chosenRelic.key ? `<div class="m">Zuletzt gewähltes Relikt: <b>${esc(g.chosenRelic.key)}</b></div>` : "";
@@ -163,6 +166,7 @@
     taken[st.lastRewards.at] = (r && r.name) || it.name;
     localStorage.setItem(takenKey, JSON.stringify(taken));
     paint();
+    try { window.dispatchEvent(new Event("wfh-pc-status")); } catch (e2) { /* alt */ }
   }
   document.addEventListener("click", onPick);
 
@@ -226,13 +230,13 @@
     const rv = st.inventur && st.inventur.review;
     const banner = rv ? `<a class="pcupdate pcreviewbar" href="#/pc/pruefen"><div><b>Inventur wartet auf deine Prüfung</b><div class="m">${fmt(rv.changes)} Änderungen. Gespeichert wird erst, was du bestätigst.</div></div><span class="btn">Jetzt prüfen</span></a>` : "";
     return `${statusChips()}${flash ? `<div class="pcflash">${esc(flash)}</div>` : ""}${banner}
-      <div class="pcgrid"><div class="pccol">${missionCard()}${sessionCard()}</div><div class="pccol">${sideCards()}</div></div>`;
+      <div class="pcgrid"><div class="pccol">${sideCards()}</div><div class="pccol">${sessionCard()}<section class="pccard"><div class="pccard-h"><h2>Im Spiel</h2></div><div class="m">Mission, Relikt-Belohnung und Plan stehen im <a href="#/cockpit">Cockpit</a> (Taste C). Es öffnet sich von selbst, wenn du Warframe startest.</div></section></div></div>`;
   }
 
   function page() {
     if (onReview()) { loadReview(); return reviewPage(); }
-    return `<header class="hero"><div class="kicker">PC-Programm${st ? ` ${esc(st.version)}` : ""}</div><h1 class="ptitle">PC-Zentrale</h1>
-      <div class="m">Was das Programm gerade über dein Spiel weiß. Aktualisiert sich von selbst.</div></header>
+    return `<header class="hero"><div class="kicker">PC-Programm${st ? ` ${esc(st.version)}` : ""}</div><h1 class="ptitle">PC-Programm</h1>
+      <div class="m">Einblendungen, Tastenkürzel und Programm-Einstellungen.</div></header>
       <div id="pc-root">${inner()}</div>`;
   }
 
@@ -293,7 +297,7 @@
 
   function reviewInner() {
     if (rvErr) return `<div class="pccard"><div class="m warn">${esc(rvErr)}</div></div>`;
-    if (rvMsg && !rv) return `<div class="pccard"><h2>Gespeichert</h2><div class="m">${esc(rvMsg)}</div><div class="pcbtns"><a class="btn" href="#/pc">Zur PC-Zentrale</a></div></div>`;
+    if (rvMsg && !rv) return `<div class="pccard"><h2>Gespeichert</h2><div class="m">${esc(rvMsg)}</div><div class="pcbtns"><a class="btn" href="#/cockpit">Zum Cockpit</a></div></div>`;
     if (!rv) return `<div class="empty">${rvLoading ? "Lade Prüfliste …" : "Keine Inventur zum Prüfen offen. Drück im Orbiter F9, um eine zu starten."}</div>`;
     const total = rv.sections.reduce((a, s) => a + s.items.length, 0);
     const sum = rv.summary ? Object.entries(rv.summary).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ") : "";
@@ -384,9 +388,8 @@
   function setup() {
     document.documentElement.classList.add("pcapp");
     const tabs = document.getElementById("tabs");
-    if (tabs && !tabs.querySelector('[data-view="pc"]')) {
-      tabs.insertAdjacentHTML("beforeend", `<a href="#/pc" data-view="pc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /><path d="M7 11l2.5-2.5L12 11l2.5-3L17 10" /></svg><span>PC</span></a>`);
-      tabs.insertAdjacentHTML("afterend", `<a id="pclive" class="pclive" href="#/pc" hidden></a>`);
+    if (tabs && !document.getElementById("pclive")) {
+      tabs.insertAdjacentHTML("afterend", `<a id="pclive" class="pclive" href="#/cockpit" hidden></a>`);
     }
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-pcact]");
@@ -413,9 +416,10 @@
   }
 
   // Fürs Cockpit: Zustand und die Missions-/Belohnungs-Karten
-  const missionHtml = () => (st ? missionCard() : "");
+  const missionHtml = (noLoot) => { if (!st) return ""; noLootNow = !!noLoot; try { return missionCard(); } finally { noLootNow = false; } };
+  const lootOnly = () => (st && st.mission ? lootHtml(st.mission) : "");
   const pickHtml = () => (st ? pickCard() : "");
-  window.WFHPcView = { isPc: IS_PC, page, refresh: poll, status: () => st, missionHtml, pickHtml };
+  window.WFHPcView = { isPc: IS_PC, page, refresh: poll, status: () => st, missionHtml, lootHtml: lootOnly, pickHtml };
   if (IS_PC) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
     else setup();

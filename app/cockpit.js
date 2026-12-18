@@ -62,7 +62,7 @@ window.WFH_COCKPIT = function (api) {
   function stepsHtml() {
     const s = steps();
     if (!s.length) return `<div class="m">Gerade nichts Dringendes. Schau in „Plan“ für die ganze Liste.</div>`;
-    return `<ol class="ck-steps">${s.map((x, i) => `<li><span class="ck-dia">${i + 1}</span><a href="${x.h}">${x.img ? api.imgHtml(x.img, "ck-img") : ""}<span><b>${esc(x.t)}</b><span class="m">${esc(x.s)}</span></span></a></li>`).join("")}</ol>`;
+    return `<ol class="ck-steps">${s.map((x, i) => `<li><span class="ck-dia">${i + 1}</span><a href="${x.h}">${x.img ? api.imgHtml(x.img, "ck-img") : `<span class="ck-img ck-noimg" aria-hidden="true"></span>`}<span><b>${esc(x.t)}</b><span class="m">${esc(x.s)}</span></span></a></li>`).join("")}</ol>`;
   }
 
   // Void-Risse, in denen deine lohnenden Relikte passen
@@ -80,11 +80,16 @@ window.WFH_COCKPIT = function (api) {
 
   // ---------- Linke Spalte ----------
   function bestMissionCard() {
-    const b = L().bestMissions(1)[0];
+    const all = L().bestMissions(3);
+    const b = all[0];
     if (!b) return "";
+    const typ = api.nodeTypeDe(b.node) || "";
+    const sub = [typ && !b.node.n.includes(`(${typ})`) ? typ : "", b.pref ? "dein Lieblingstyp" : ""].filter(Boolean).join(" · ");
+    const more = all.slice(1).map((x) => `<a class="ck-row" href="${api.missionHref(x.k)}"><span><b>${esc(x.node.n)}</b></span><span class="m">${x.hits.length} Sache${x.hits.length > 1 ? "n" : ""} für dich${x.pref ? " · Lieblingstyp" : ""}</span></a>`).join("");
     return card("Gute Mission für dich jetzt", `<a class="ck-mid" href="${api.missionHref(b.k)}">${esc(b.node.n)}</a>
-      <div class="m">${esc(api.nodeTypeDe(b.node))}${b.pref ? " · dein Lieblingstyp" : ""}</div>
-      <div class="ck-drops">${b.hits.slice(0, 4).map((h) => `<div class="ck-drop"><span><b>${esc(h.t)}</b><span class="m">${h.rot ? `Rotation ${h.rot} · ` : ""}${String(h.c).replace(".", ",")} %${h.why ? ` · ${esc(h.why)}` : ""}</span></span><span class="tag ${h.v >= 3 ? "ready" : h.v === 1 ? "ck-t" : ""}">${h.v >= 3 ? "fehlt dir" : h.v === 1 ? "Relikt" : "Mod"}</span></div>`).join("")}</div>`, "", "t");
+      ${sub ? `<div class="m">${esc(sub)}</div>` : ""}
+      <div class="ck-drops">${b.hits.slice(0, 4).map((h) => `<div class="ck-drop"><span><b>${esc(h.t)}</b><span class="m">${h.rot ? `Rotation ${h.rot} · ` : ""}${String(h.c).replace(".", ",")} %${h.why ? ` · ${esc(h.why)}` : ""}</span></span><span class="tag ${h.v >= 3 ? "ready" : h.v === 1 ? "ck-t" : ""}">${h.v >= 3 ? "fehlt dir" : h.v === 1 ? "Relikt" : "Mod"}</span></div>`).join("")}</div>
+      ${more ? `<div class="ck-more"><div class="m">Auch gut gerade</div>${more}</div>` : ""}`, "", "t");
   }
   function nowCard() {
     const s = steps()[0];
@@ -95,20 +100,35 @@ window.WFH_COCKPIT = function (api) {
     const names = st.lastRewards.items.map((x) => x.n || x.name);
     let ranked = null;
     try { ranked = window.wfhPc?.rankRewards ? window.wfhPc.rankRewards(names) : null; } catch { ranked = null; }
-    const items = st.lastRewards.items.map((x, i) => ({ ...(ranked?.[i] || {}), ...x })); // Name aus dem Spiel behalten, Bewertung aus der App
+    // Bewertung und deutscher Name aus der App; "n" (Spieltext) und "unk" vom PC-Programm behalten
+    const items = st.lastRewards.items.map((x, i) => ({ ...x, ...(ranked?.[i] || {}), n: x.n, unk: x.unk, need: x.need || ranked?.[i]?.prio <= 1 }));
     const best = items.find((x) => x.best) || items.find((x) => x.need) || null;
     const top = best
       ? card("Nimm das", `<div class="ck-big">${esc(best.name)}</div><div class="m">${esc(best.label || (best.need ? "Fehlt dir für Mastery" : ""))}</div>`, "go", "ok")
       : card("Belohnung wählen", `<div class="ck-big">Nichts davon fehlt dir</div><div class="m">Nimm, was am meisten Dukaten bringt.</div>`, "hero");
-    const opts = items.map((x) => `<div class="ck-opt${x === best ? " best" : ""}${x.unk ? " dim" : ""}"><b>${esc(x.name)}</b><span class="m">${esc(x.unk ? "nicht sicher erkannt" : x.label || (x.need ? "fehlt dir" : ""))}</span></div>`).join("");
-    return top + card(`Alle ${items.length === 4 ? "vier " : ""}Optionen`, `<div class="ck-opts">${opts}</div>`, "", "t") + (pc().pickHtml ? pc().pickHtml() : "");
+    let taken = {};
+    try { taken = JSON.parse(localStorage.getItem(TAKEN_KEY) || "{}"); } catch {}
+    const done = taken[st.lastRewards.at];
+    const opts = items.map((x, i) => {
+      const cls = `ck-opt${x === best ? " best" : ""}${x.unk ? " dim" : ""}${done && done === x.name ? " took" : ""}`;
+      const inner = `<b>${esc(x.name)}</b><span class="m">${esc(x.unk ? "nicht sicher erkannt" : x.label || (x.need ? "fehlt dir" : ""))}</span>`;
+      return x.unk || done ? `<div class="${cls}">${inner}</div>` : `<button type="button" class="${cls}" data-pick="${i}">${inner}</button>`;
+    }).join("");
+    const hint = done ? `Eingetragen: <b>${esc(done)}</b>` : "Tipp an, was du genommen hast. Das Spiel schreibt deine Wahl nicht ins Protokoll, so landet das Teil in deinem Bestand.";
+    return top + card(`Alle ${items.length === 4 ? "vier " : ""}Optionen`, `<div class="ck-opts">${opts}</div><div class="m ck-hint">${hint}</div>`, "", "t");
   }
   function left() {
     const st = pcSt();
     const m = mode(st);
     if (m === "relic") return relicLeft(st);
-    if (m === "mission") return (pc().missionHtml ? pc().missionHtml() : "");
+    if (m === "mission") return (pc().missionHtml ? pc().missionHtml(true) : "");
     return nowCard() + bestMissionCard();
+  }
+
+  function middle() {
+    const st = pcSt();
+    const loot = mode(st) === "mission" && pc().lootHtml ? pc().lootHtml() : "";
+    return `${loot}${card("Dein Plan für diese Welle", stepsHtml())}${G().card()}${fissures()}`;
   }
 
   // ---------- Kopf und Fuß ----------
@@ -148,10 +168,11 @@ window.WFH_COCKPIT = function (api) {
       <header class="ck-top"><a class="ck-brand" href="#/plan" title="Zurück zum Plan (Esc)">Warframe<b>Helper</b></a>
         <span class="ck-who">${esc(state.profile.name)}<span class="mr">MR ${state.profile.mr}</span></span><span class="ck-sp"></span>
         <span class="ck-chips" id="ck-chips">${chips()}</span><span class="ck-clock" id="ck-clock">${clock()}</span>
+        ${pc()?.isPc ? `<a class="ck-x ck-gear" href="#/pc" title="PC-Programm: Einblendungen, Tasten" aria-label="PC-Programm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></a>` : ""}
         <a class="ck-x" href="#/plan" title="Cockpit schließen (Esc)" aria-label="Cockpit schließen">×</a></header>
       <div class="ck-cols">
         <div class="ck-col" id="ck-left">${left()}</div>
-        <div class="ck-col">${card("Dein Plan für diese Welle", stepsHtml())}${G().card()}${fissures()}</div>
+        <div class="ck-col" id="ck-mid">${middle()}</div>
         <div class="ck-col">${window.WFHCycles?.card(state.world) || ""}${card("Schmiede", foundry())}${card(esc(dm.head), dm.html, "ck-today")}</div>
       </div>
       <footer class="ck-foot" id="ck-foot">${foot()}</footer></div>`;
@@ -166,6 +187,9 @@ window.WFH_COCKPIT = function (api) {
     const sig = JSON.stringify([m, st?.mission?.name, st?.mission?.wave, st?.mission?.relicRuns, st?.lastRewards?.at, st?.session?.count, st?.game?.running]);
     const l = document.getElementById("ck-left");
     if (l && (sig !== lastSig || m === "mission")) { const y = l.scrollTop; l.innerHTML = left(); if (sig === lastSig) l.scrollTop = y; lastSig = sig; }
+    const mid = document.getElementById("ck-mid");
+    const midKey = m + (st?.mission?.name || "");
+    if (mid && (mid.dataset.m !== midKey || (m === "mission" && !mid.querySelector(".pcrots")))) { const y = mid.scrollTop; mid.innerHTML = middle(); mid.scrollTop = y; mid.dataset.m = midKey; }
     const c = document.getElementById("ck-chips"); if (c) c.innerHTML = chips();
     const f = document.getElementById("ck-foot"); if (f && sig !== f.dataset.sig) { f.innerHTML = foot(); f.dataset.sig = sig; }
   }
