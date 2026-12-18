@@ -190,31 +190,37 @@ window.WFH_LIVE = function (api) {
   function bestMissions(n = 5) {
     const ms = state.missions;
     if (!ms || !state.profile || !state.farm) return [];
-    const key = `${state.parts.updatedAt}|${state.owned.updatedAt}|${state.profile.fetchedAt}|${(state.mods || []).length}`;
+    const key = `${JSON.stringify(state.parts.marks || {})}|${state.parts.updatedAt}|${state.owned.updatedAt}|${state.profile.fetchedAt}|${(state.mods || []).length}`;
     if (bestCache?.key === key) return bestCache.list.slice(0, n);
     const statusMap = api.itemStatusMap();
     const byId = api.byId();
     const relicCache = {};
+    // Vorstufen, die gebraucht werden: id -> Name des Items, für das sie nötig sind
+    const pres = {};
+    for (const x of api.planData().pre || []) pres[x.i.id] ||= x.for.name;
+    const preFor = (id) => pres[id] || "";
     const valueOf = (e) => {
       const [name, , , isRelic, ref] = e;
       if (isRelic) {
         const r = state.relics?.[name];
         if (!r) return null;
         const w = (relicCache[name] ||= api.relicWorth(r, statusMap));
-        return w.needed.length ? { v: 1, t: `Relikt ${name}`, why: w.items.slice(0, 2).join(", ") } : null;
+        return w.needed.length ? { v: 1, t: `Relikt ${name}`, why: w.items.slice(0, 2).join(", "), h: api.relicHref(name) } : null;
       }
       if (ref?.startsWith("~/")) {
         const m = api.modById?.(ref);
-        return m && !api.modCount(m.id) ? { v: 0.3, t: m.de, mod: true } : null;
+        return m && !api.modCount(m.id) ? { v: 0.3, t: m.de, mod: true, h: api.modHref(m.id) } : null;
       }
       if (ref) {
         const cut = ref.indexOf("|");
         const id = cut < 0 ? ref : ref.slice(0, cut), part = cut < 0 ? "Blueprint" : ref.slice(cut + 1);
         const i = byId[id];
-        if (!i || statusMap[id]?.status !== "missing") return null;
+        // Fehlt dir, oder ist eine Vorstufe, die du nicht mehr hast (z. B. Zerbrochenes War für War)
+        const pre = !!i && api.isGone(id) && preFor(id);
+        if (!i || (statusMap[id]?.status !== "missing" && !pre)) return null;
         const p = api.partsOf(i).find((x) => x.part === part);
         if (p && api.partCount(id, p) >= (p.count || 1)) return null;
-        return { v: 3, t: p ? `${i.name} ${api.partDe(p)}` : i.name };
+        return { v: 3, t: p ? `${i.name} ${api.partDe(p)}` : i.name, h: p ? api.partHref(id, p.part) : api.itemHref(id), why: pre ? `für ${pre}` : "" };
       }
       return null;
     };
@@ -240,7 +246,7 @@ window.WFH_LIVE = function (api) {
       list.push({ k, node, score: score * (pref ? 1.25 : 1), pref, hits: [...hits.values()].sort((a, b) => b.v - a.v || b.c - a.c) });
     }
     list.sort((a, b) => b.score - a.score);
-    bestCache = { key, list: list.slice(0, 20) };
+    bestCache = { key, list: list.slice(0, 30) };
     return bestCache.list.slice(0, n);
   }
   function bestHtml(n = 5) {
@@ -251,7 +257,7 @@ window.WFH_LIVE = function (api) {
         const parts = x.hits.filter((h) => h.v >= 3), relics = x.hits.filter((h) => h.v === 1), mods = x.hits.filter((h) => h.mod);
         const bits = [parts.length ? `${parts.length} Teil${parts.length > 1 ? "e" : ""}` : "", relics.length ? `${relics.length} Relikt${relics.length > 1 ? "e" : ""}` : "", mods.length ? `${mods.length} Mod${mods.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
         return `<li><a href="${api.missionHref(x.k)}"><span class="lv-rank">${n2 + 1}</span><div><b>${esc(x.node.n)}</b> <span class="tag${x.pref ? " ok" : ""}">${esc(api.nodeTypeDe(x.node))}</span>
-          <div class="m">${esc(bits)}: ${x.hits.slice(0, 3).map((h) => esc(h.t) + (h.rot ? ` <span class="muted">(${h.rot})</span>` : "")).join(", ")}${x.hits.length > 3 ? " …" : ""}</div></div></a></li>`;
+          <div class="m">${esc(bits)}: ${x.hits.slice(0, 5).map((h) => esc(h.t) + (h.rot ? ` <span class="muted">(${h.rot})</span>` : "")).join(", ")}${x.hits.length > 5 ? ` und ${x.hits.length - 5} weitere` : ""}</div></div></a></li>`;
       }).join("")}</ol></section>`;
   }
 
@@ -284,7 +290,7 @@ window.WFH_LIVE = function (api) {
       ${!state.world ? (state.worldErr ? `<div class="empty">Weltdaten gerade nicht erreichbar (api.warframestat.us). <button class="mini" data-worldretry>Nochmal versuchen</button></div>` : `<div class="empty">Lade Weltzustand … (api.warframestat.us)</div>`) : ""}
       <section class="lv-sec"><h2>Für dich gerade</h2>${ev.length ? `<div class="lv-evs">${ev.map(eventCard).join("")}</div>` : `<div class="m">Gerade nichts Besonderes für dich. Wenn eine Invasion oder ein Alarm etwas bringt, das dir fehlt, steht es hier.</div>`}</section>
       ${buildHtml()}
-      ${bestHtml(5)}
+      ${bestHtml(10)}
       ${invasionsHtml(idx)}
       ${alertsHtml(idx)}
       ${arbitrationHtml()}

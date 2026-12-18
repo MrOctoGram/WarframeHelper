@@ -128,7 +128,7 @@
         <div class="pccard-h"><h2>Gerade im Spiel</h2>${m.tier ? `<span class="pctier e-${esc(m.tier.toLowerCase())}">${esc(m.tier)}-Riss</span>` : ""}</div>
         <div class="pcmission">${esc(m.name || "Mission")}</div>
         <div class="m">${esc([m.type, [FACTION_DE[m.faction] || m.faction, m.levels ? `Stufe ${m.levels}` : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · "))}</div>
-        <div class="pcbigrow"><div class="pcbig"><b>${m.elapsed != null ? fmtTime(m.elapsed) : "–"}</b><small>Zeit</small></div>${wave}${relics}</div>
+        <div class="pcbigrow"><div class="pcbig"><b>${m.elapsed != null ? fmtTime(m.elapsed) : "–"}</b><small>${m.paused ? "Pause" : "Zeit"}</small></div>${wave}${relics}</div>
         ${nextRot(m) ? `<div class="pcnext"><span>Nächste Belohnung</span> ${esc(nextRot(m))}</div>` : ""}
         ${tipsHtml(m)}
       </section>${noLootNow ? "" : lootHtml(m)}`;

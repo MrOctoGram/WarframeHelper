@@ -55,9 +55,16 @@ window.WFH_COCKPIT = function (api) {
     if (bn.length) out.push({ t: `${bn[0].name} bauen`, s: `${bn.length > 1 ? `und ${bn.length - 1} weitere sofort baubar · ` : ""}+${fmt(bn[0].mastery)} Mastery`, h: api.itemHref(bn[0].id), img: bn[0].i });
     const d = api.planData();
     if (d.crack[0]) { const c = d.crack[0]; out.push({ t: `${c.name} öffnen (${c.count}× da)`, s: `${c.items.slice(0, 2).join(", ")} fehlt dir`, h: api.relicHref(c.name) }); }
-    if (d.close[0]) { const c = d.close[0]; out.push({ t: `${c.i.name}: nur noch ${api.partDe(c.p)}`, s: c.p.how === "vaulted" ? "Im Vault: Handel oder Varzia" : `Letztes Teil, dann +${fmt(c.st.open)} Mastery`, h: api.partHref(c.i.id, c.p.part), img: c.i }); }
+    if (d.pre?.[0]) {
+      const c = d.pre[0];
+      const miss = c.pr.missing.map((p) => api.partLeftDe(c.i, p));
+      out.push(miss.length
+        ? { t: `${c.i.de || c.i.name}: nur noch ${miss.join(", ")}`, s: `Brauchst du wieder für ${c.for.name} (+${fmt(c.st.open)} Mastery)${c.pr.missing[0].options?.[0] ? ` · ${c.pr.missing[0].options[0].text}` : ""}`, h: api.partHref(c.i.id, c.pr.missing[0].part), img: c.i }
+        : { t: `${c.i.de || c.i.name} neu bauen`, s: `Danach ${c.for.name} (+${fmt(c.st.open)} Mastery)`, h: api.itemHref(c.i.id), img: c.i });
+    }
+    if (d.close[0]) { const c = d.close[0]; out.push({ t: `${c.i.name}: nur noch ${api.partLeftDe(c.i, c.p)}`, s: c.p.how === "vaulted" ? "Im Vault: Handel oder Varzia" : `Letztes Teil, dann +${fmt(c.st.open)} Mastery`, h: api.partHref(c.i.id, c.p.part), img: c.i }); }
     if (d.level[0] && out.length < 4) { const c = d.level[0]; out.push({ t: `${c.i.name} leveln`, s: `Rang ${c.st.rank} · +${fmt(c.st.open)} Mastery offen`, h: api.itemHref(c.i.id), img: c.i }); }
-    return out.slice(0, 4);
+    return out.slice(0, 5);
   }
   function stepsHtml() {
     const s = steps();
@@ -79,17 +86,26 @@ window.WFH_COCKPIT = function (api) {
   }
 
   // ---------- Linke Spalte ----------
+  const TAG = (h) => (h.v >= 3 ? ["fehlt dir", "ready"] : h.v === 1 ? ["Relikt", "ck-t"] : ["Mod", ""]);
+  const hitLink = (h) => (h.h ? `<a href="${h.h}">${esc(h.t)}</a>` : esc(h.t));
   function bestMissionCard() {
-    const all = L().bestMissions(3);
+    const all = L().bestMissions(10);
     const b = all[0];
     if (!b) return "";
     const typ = api.nodeTypeDe(b.node) || "";
     const sub = [typ && !b.node.n.includes(`(${typ})`) ? typ : "", b.pref ? "dein Lieblingstyp" : ""].filter(Boolean).join(" · ");
-    const more = all.slice(1).map((x) => `<a class="ck-row" href="${api.missionHref(x.k)}"><span><b>${esc(x.node.n)}</b></span><span class="m">${x.hits.length} Sache${x.hits.length > 1 ? "n" : ""} für dich${x.pref ? " · Lieblingstyp" : ""}</span></a>`).join("");
+    const drop = (h) => { const [t, cls] = TAG(h); return `<div class="ck-drop"><span><b>${hitLink(h)}</b><span class="m">${h.rot ? `Rotation ${h.rot} · ` : ""}${String(h.c).replace(".", ",")} %${h.why ? ` · ${esc(h.why)}` : ""}</span></span><span class="tag ${cls}">${t}</span></div>`; };
+    const more = all.slice(1).map((x) => {
+      const t = api.nodeTypeDe(x.node) || "";
+      const shown = x.hits.slice(0, 4);
+      return `<div class="ck-mrow${x.pref ? " pref" : ""}"><a class="ck-mname" href="${api.missionHref(x.k)}"><b>${esc(x.node.n)}</b><span class="m">${esc([t && !x.node.n.includes(`(${t})`) ? t : "", x.pref ? "Lieblingstyp" : ""].filter(Boolean).join(" · "))}</span></a>
+        <div class="ck-mits">${shown.map((h) => `<span class="ck-it v${h.v >= 3 ? 3 : h.v === 1 ? 1 : 0}">${hitLink(h)}</span>`).join("")}${x.hits.length > shown.length ? `<a class="ck-it more" href="${api.missionHref(x.k)}">+${x.hits.length - shown.length} weitere</a>` : ""}</div></div>`;
+    }).join("");
     return card("Gute Mission für dich jetzt", `<a class="ck-mid" href="${api.missionHref(b.k)}">${esc(b.node.n)}</a>
       ${sub ? `<div class="m">${esc(sub)}</div>` : ""}
-      <div class="ck-drops">${b.hits.slice(0, 4).map((h) => `<div class="ck-drop"><span><b>${esc(h.t)}</b><span class="m">${h.rot ? `Rotation ${h.rot} · ` : ""}${String(h.c).replace(".", ",")} %${h.why ? ` · ${esc(h.why)}` : ""}</span></span><span class="tag ${h.v >= 3 ? "ready" : h.v === 1 ? "ck-t" : ""}">${h.v >= 3 ? "fehlt dir" : h.v === 1 ? "Relikt" : "Mod"}</span></div>`).join("")}</div>
-      ${more ? `<div class="ck-more"><div class="m">Auch gut gerade</div>${more}</div>` : ""}`, "", "t");
+      <div class="ck-drops">${b.hits.slice(0, 5).map(drop).join("")}${b.hits.length > 5 ? `<a class="m ck-all" href="${api.missionHref(b.k)}">und ${b.hits.length - 5} weitere auf der Missionsseite</a>` : ""}</div>
+      ${more ? `<div class="ck-more"><div class="m">Auch gut gerade</div>${more}</div>` : ""}
+      <a class="m ck-all" href="#/live">Alle Vorschläge unter „Live für dich“</a>`, "", "t");
   }
   function nowCard() {
     const s = steps()[0];

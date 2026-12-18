@@ -65,7 +65,7 @@ def mission_info(snap: dict | None) -> dict | None:
     lines = bar_lines(snap) or ("", "")
     return _plain({
         "name": m.get("name"), "node": m.get("node"), "tier": m.get("tier"), "type": m.get("type"), "typeId": m.get("type_id"),
-        "faction": m.get("faction"), "factionId": m.get("faction_id"), "levels": m.get("levels"), "elapsed": m.get("elapsed"),
+        "faction": m.get("faction"), "factionId": m.get("faction_id"), "levels": m.get("levels"), "elapsed": m.get("elapsed"), "paused": bool(m.get("paused_now")),
         "wave": m.get("wave") or 0, "relicRuns": m.get("relic_runs") or 0,
         "head": lines[0], "detail": lines[1],
     })

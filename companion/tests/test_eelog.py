@@ -121,3 +121,47 @@ def test_client_defense_and_merged_names():
     b = [{"t": "Caliban", "x": 1255, "y": 414, "h": 18, "bottom": 433}, {"t": "Chassis", "x": 1391, "y": 414, "h": 18, "bottom": 433},
          {"t": "Blaupause", "x": 1324, "y": 436, "h": 24, "bottom": 459}, {"t": "Nervo Prime", "x": 1091, "y": 412, "h": 47, "bottom": 459}]
     assert [m["t"] for m in merged_names(b, 1920)] == ["Caliban Chassis Blaupause"]
+
+
+SURV = """\
+10.000 Net [Info]: AddSquadMember: Tester, mm=abc, squadCount=1
+20.000 Script [Info]: ThemedSquadOverlay.lua: Mission name: Mot (Void)
+20.001 Script [Info]: ThemedSquadOverlay.lua: Host loading {"name":"SolNode4_ActiveMission"} with MissionInfo:
+info={
+    missionType=MT_SURVIVAL
+    faction=FC_OROKIN
+}
+
+20.100 Sys [Info]: OnSquadMissionLoad /Lotus/Levels/Proc/Orokin/OrokinTowerSurvival/abc.lp, from lobby=1
+30.000 Script [Info]: Progress.lua: ProgressScreenClosed
+100.000 Sys [Info]: Executing command: /EE/Editor/ToolMenus/Commands/CmdShowPauseMenu
+160.000 Input [Info]: InitMapping for all devices with bindings /Configs/EE.cfg/LotusWindows_KeyBindings and filter /Lotus/Types/Player/TennoInputFilter
+"""
+
+
+def test_pause_alone_stops_clock():
+    st, _, now = run(SURV)
+    now[0] = 190.0
+    # 160 s seit Start, davon 60 s Pausenmenü allein -> 100 s Spielzeit
+    assert st.snapshot()["mission"]["elapsed"] == 100
+
+
+def test_pause_in_squad_keeps_clock():
+    st, _, now = run(SURV.replace("squadCount=1", "squadCount=3"))
+    now[0] = 190.0
+    assert st.snapshot()["mission"]["elapsed"] == 160
+
+
+def test_pause_open_freezes_clock():
+    st, _, now = run(SURV.split("160.000")[0])
+    now[0] = 130.0
+    snap = st.snapshot()["mission"]
+    assert snap["elapsed"] == 70 and snap["paused_now"]
+
+
+def test_survival_reward_resyncs_clock():
+    text = SURV + "345.000 Script [Info]: SurvivalReward.lua: RewardUtilities: Gave reward tier A\n"
+    st, _, now = run(text)
+    # Wanduhr sagt 255 s, Spiel gibt die 1. Belohnung aber erst bei 5:00 -> Uhr zeigt 300
+    now[0] = 345.0
+    assert st.snapshot()["mission"]["elapsed"] == 300
