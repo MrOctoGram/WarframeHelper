@@ -321,5 +321,12 @@ window.WFH_DAILY = (api) => {
     });
   }, 30000);
 
-  return { page, strip, hud, badge, itemVault, relicVault, vaultStep };
+  // Kompakte Abhak-Liste fürs Cockpit: alles von heute, von der Woche nur Offenes
+  function mini() {
+    const t = tasks();
+    const cd = count(t.daily), cw = count(t.weekly);
+    const rows = [...t.daily.map((x) => row({ ...x, compact: true, more: "" }, nextDay())), ...t.weekly.filter((x) => !isDone(x.key)).map((x) => row({ ...x, compact: true, more: "" }, nextWeek()))];
+    return { head: `Heute ${cd.d}/${cd.n} · Woche ${cw.d}/${cw.n}`, html: `<div class="dlist">${rows.join("")}</div>` };
+  }
+  return { page, strip, hud, badge, itemVault, relicVault, vaultStep, mini };
 };

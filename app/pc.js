@@ -36,7 +36,8 @@
       busy = false;
     }
     paint();
-    timer = setTimeout(poll, document.hidden ? 15000 : onPage() ? 2000 : 5000);
+    try { window.dispatchEvent(new Event("wfh-pc-status")); } catch (e) { /* alt */ }
+    timer = setTimeout(poll, document.hidden ? 15000 : onPage() || /^#\/cockpit\b/.test(location.hash) ? 2000 : 5000);
   }
 
   // ---------- Bausteine ----------
@@ -411,7 +412,10 @@
     poll();
   }
 
-  window.WFHPcView = { isPc: IS_PC, page, refresh: poll };
+  // Fürs Cockpit: Zustand und die Missions-/Belohnungs-Karten
+  const missionHtml = () => (st ? missionCard() : "");
+  const pickHtml = () => (st ? pickCard() : "");
+  window.WFHPcView = { isPc: IS_PC, page, refresh: poll, status: () => st, missionHtml, pickHtml };
   if (IS_PC) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
     else setup();

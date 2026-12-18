@@ -1,0 +1,97 @@
+/* Cockpit (#/cockpit): ganzer zweiter Bildschirm, ohne Seitenleiste */
+.ck { --ck-f: clamp(14px, .82vw, 22px); font-size: var(--ck-f); display: grid; gap: 1em; }
+.ck a { color: inherit; }
+.ck a:hover { text-decoration: none; }
+.ck .m { font-size: .86em; color: var(--muted); }
+.ck-top { display: flex; align-items: center; gap: 1.2em; flex-wrap: wrap; padding-bottom: .8em; border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, transparent, rgba(217,180,106,.5), transparent) 1; }
+.ck-brand { font-family: var(--display); font-size: 1.05em; letter-spacing: .25em; text-transform: uppercase; color: var(--muted) !important; }
+.ck-brand b { color: var(--gold); margin-left: 3px; }
+.ck-who { font-family: var(--display); font-size: 1.35em; letter-spacing: .02em; }
+.ck-who .mr { font-size: .55em; font-weight: 700; color: #1a1408; background: linear-gradient(180deg, var(--gold-2), var(--gold)); border-radius: 5px; padding: 1px 6px; margin-left: 8px; vertical-align: 3px; }
+.ck-sp { flex: 1; }
+.ck-chips { display: flex; gap: .5em; flex-wrap: wrap; }
+.ck-chip { display: inline-flex; align-items: center; gap: .45em; border: 1px solid var(--line); border-radius: 999px; padding: .25em .85em; background: rgba(17,25,38,.8); font-size: .82em; color: var(--muted); white-space: nowrap; }
+.ck-chip b { color: var(--text); font-family: var(--display); font-size: 1.12em; font-weight: 600; }
+.ck-dot { width: .55em; height: .55em; border-radius: 50%; background: var(--ok); box-shadow: 0 0 .5em var(--ok); }
+.ck-dot.off { background: var(--line-2); box-shadow: none; }
+.ck-clock { font-family: var(--display); font-size: 2em; line-height: 1; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+.ck-x { width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); color: var(--muted) !important; font-size: 1.1em; }
+.ck-x:hover { border-color: var(--gold); color: var(--gold) !important; }
+
+.ck-cols { display: grid; gap: 1em; grid-template-columns: minmax(0, 1fr); align-items: start; min-height: 0; }
+.ck-col { display: grid; gap: 1em; align-content: start; grid-auto-rows: max-content; min-height: 0; }
+.ck-c, .ck .gcard, .ck .side-card { background: rgba(17,25,38,.88); border: 1px solid var(--line); border-radius: 4px 16px 4px 16px; padding: .9em 1em; position: relative; overflow: hidden; margin: 0; }
+.ck-c::after { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: linear-gradient(90deg, transparent, rgba(217,180,106,.55), transparent); }
+.ck-c.hero { border-color: rgba(217,180,106,.6); background: linear-gradient(140deg, rgba(217,180,106,.14), rgba(17,25,38,.92) 55%); }
+.ck-c.go { border-color: rgba(85,192,138,.7); background: linear-gradient(140deg, rgba(85,192,138,.18), rgba(17,25,38,.92) 55%); animation: ckpulse 2.2s ease-in-out infinite; }
+@keyframes ckpulse { 50% { box-shadow: 0 0 2.2em rgba(85,192,138,.35); } }
+.ck-h, .ck .side-card h2, .ck .gcard h2 { display: flex; align-items: center; gap: .7em; margin: 0 0 .6em; font-family: var(--display); font-size: .86em; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.ck-h::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(217,180,106,.45), transparent); }
+.ck-h.t { color: var(--teal); } .ck-h.t::after { background: linear-gradient(90deg, rgba(95,211,208,.45), transparent); }
+.ck-h.ok { color: var(--ok); } .ck-h.ok::after { background: linear-gradient(90deg, rgba(85,192,138,.5), transparent); }
+.ck-big { display: block; font-family: var(--display); font-size: 2.3em; line-height: 1.08; letter-spacing: .01em; margin-bottom: .2em; }
+.ck-mid { display: block; font-family: var(--display); font-size: 1.5em; line-height: 1.1; }
+.ok { color: var(--ok); }
+
+.ck-row { display: flex; justify-content: space-between; gap: .8em; align-items: baseline; padding: .35em 0; border-bottom: 1px solid var(--line); }
+.ck-row:last-child { border-bottom: 0; }
+.ck-row b { font-family: var(--display); font-size: 1.1em; font-weight: 600; white-space: nowrap; }
+.ck-row.pref b:first-child { color: var(--gold-2); }
+
+.ck-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .55em; }
+.ck-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7em; align-items: center; }
+.ck-steps a { display: flex; align-items: center; gap: .7em; padding: .35em .5em; margin: -.35em -.5em; border-radius: 8px; }
+.ck-steps a:hover { background: rgba(255,255,255,.03); }
+.ck-steps a > span { display: grid; }
+.ck-steps b { font-size: 1.02em; line-height: 1.3; }
+.ck-dia { width: 1.7em; height: 1.7em; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: .9em; color: #1a1408; background: linear-gradient(180deg, var(--gold-2), var(--gold)); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ck-img { width: 2.4em; height: 2.4em; flex: none; object-fit: contain; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2c3c55, #121a27 72%); border: 1px solid rgba(217,180,106,.35); }
+.ck-img:not([src]) { display: none; }
+
+.ck-drops { display: grid; gap: .45em; margin-top: .6em; }
+.ck-drop { display: flex; align-items: center; justify-content: space-between; gap: .7em; padding: .5em .7em; border: 1px solid var(--line); border-radius: 10px; background: rgba(26,36,52,.6); }
+.ck-drop > span:first-child { display: grid; }
+.tag.ck-t { background: var(--teal); color: #06231f; font-weight: 700; }
+
+.ck-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; }
+.ck-opt { display: grid; gap: .1em; border: 1px solid var(--line); border-radius: 10px; padding: .6em .75em; background: rgba(26,36,52,.5); }
+.ck-opt b { font-size: 1em; }
+.ck-opt.best { border-color: var(--ok); background: rgba(85,192,138,.14); box-shadow: 0 0 1.2em rgba(85,192,138,.25); }
+.ck-opt.dim { opacity: .55; }
+
+/* PC-Karten (Mission, Belohnung) aus der PC-Zentrale im Cockpit */
+.ck .pccard { margin: 0; font-size: 1em; }
+.ck .pcmission { font-size: 2.2em; }
+.ck .pcrots { grid-template-columns: repeat(auto-fit, minmax(10em, 1fr)); }
+
+.ck-today .dtask { padding: .35em 0; grid-template-columns: 2.2em minmax(0, 1fr) auto; }
+.ck-today .dchk { width: 2.2em; height: 2.2em; }
+.ck-today .dchk svg { width: 1.4em; height: 1.4em; }
+.ck-today .dt { font-size: .95em; }
+.ck-today .dbody > .m { display: none; }
+.ck .cycles .cy { font-size: .9em; }
+
+.ck-foot { display: flex; align-items: center; gap: .9em; flex-wrap: wrap; padding-top: .8em; border-top: 1px solid var(--line); }
+.ck-ring { --p: 0; width: 3.6em; height: 3.6em; flex: none; border-radius: 50%; display: grid; place-content: center; background: radial-gradient(closest-side, var(--panel-solid) 76%, transparent 78% 100%), conic-gradient(var(--gold) calc(var(--p) * 1%), var(--panel-2) 0); }
+.ck-ring b { font-family: var(--display); font-size: 1.05em; color: var(--gold-2); }
+.ck-stat { display: flex; gap: .5em; align-items: baseline; font-size: .85em; color: var(--muted); }
+.ck-stat b { font-family: var(--display); font-size: 1.55em; color: var(--text); font-weight: 600; }
+.ck-sep { width: 1px; height: 1.6em; background: var(--line); }
+.ck-auto { display: flex; gap: .5em; align-items: center; font-size: .85em; color: var(--muted); cursor: pointer; }
+.ck-auto[hidden] { display: none; }
+
+/* Navigation: Cockpit nur am PC */
+.tabs a.pc-only { display: none; }
+
+@media (min-width: 1100px) {
+  .tabs a.pc-only { display: flex; }
+  .ck-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, .9fr); }
+  /* Cockpit füllt den ganzen Bildschirm: Seitenleiste und Fuß weg */
+  body.is-cockpit { display: block; }
+  body.is-cockpit aside.side, body.is-cockpit .foot, body.is-cockpit #back { display: none !important; }
+  body.is-cockpit main { max-width: none; padding: 1.1vw 1.3vw; }
+  body.is-cockpit .ck { height: calc(100vh - 2.2vw); grid-template-rows: auto minmax(0, 1fr) auto; }
+  body.is-cockpit .ck-cols { height: 100%; align-items: stretch; }
+  body.is-cockpit .ck-col { overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .ck-c.go { animation: none; } }

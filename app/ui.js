@@ -67,7 +67,7 @@
     .observe(document.body, { childList: true, subtree: true });
 
   // ---------- Tastenkürzel (PC) ----------
-  // 1–8 wechselt den Bereich, / springt in die Suche, Esc schließt.
+  // 1–8 wechselt den Bereich, C öffnet/schließt das Cockpit, / springt in die Suche, Esc schließt.
   const KEYS = ["plan", "heute", "mastery", "parts", "relics", "mods", "builds", "mehr"];
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -77,6 +77,7 @@
       return;
     }
     if (/^[1-8]$/.test(e.key)) { location.hash = "#/" + KEYS[Number(e.key) - 1]; e.preventDefault(); return; }
+    if (e.key === "c" || e.key === "C") { location.hash = location.hash.startsWith("#/cockpit") ? "#/plan" : "#/cockpit"; e.preventDefault(); return; }
     if (e.key === "/") {
       const s = $$(".view:not([hidden]) input[type=search], #page-view:not([hidden]) input[type=search], #plan-search").find((x) => x.offsetParent);
       if (s) { e.preventDefault(); s.focus(); s.select(); }
