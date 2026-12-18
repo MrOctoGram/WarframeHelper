@@ -428,5 +428,5 @@ window.WFH_LIVE = function (api) {
     if (c) setPref(c.dataset.lvpref, c.checked);
   });
 
-  return { page, pushPage, sideCard, maybeSave, buildNow, bestMissions, liveEvents, pushState };
+  return { page, pushPage, sideCard, maybeSave, buildNow, bestMissions, liveEvents, pushState, arbys: () => arbys, loadArbys: () => { if (!arbys) loadArbys(); } };
 };
