@@ -203,7 +203,7 @@ window.WFH_HISTORY = function (api) {
     const key = `${i.id}|${p.part}`;
     const mi = api.missionIdx?.();
     const direct = mi?.partWhere?.[key]?.[0] || (p.part === "Blueprint" ? mi?.partWhere?.[i.id]?.[0] : null);
-    if (direct) return { c: direct.c / 100, what: `Run auf ${state.missions.nodes[direct.node]?.n || direct.node}${direct.rot ? ` (${direct.rot})` : ""}`, unit: "Runs" };
+    if (direct) return { c: direct.c / 100, what: `Run auf ${state.missions.nodes[direct.node]?.n || direct.node}${direct.rot ? ` (${direct.rot})` : ""}`, unit: "Runs", node: direct.node };
     const rel = (api.partRelics()[key] || []).slice().sort((a, b) => (b.c || 0) - (a.c || 0))[0];
     if (rel?.c) return { c: rel.c / 100, what: `geöffnetes ${rel.relic}-Relikt (intakt)`, unit: "Relikte" };
     return null;
@@ -221,7 +221,7 @@ window.WFH_HISTORY = function (api) {
     return `<section class="hi-luck"><div class="hi-luckh"><div><b>Pech-Zähler</b><div class="m">${(ch.c * 100).toFixed(ch.c < 0.1 ? 1 : 0).replace(".", ",")} % je ${esc(ch.what)}</div></div>
         <div class="stepper" data-tries="${esc(key)}"><button data-tr="-1" aria-label="weniger">−</button><span>${n}</span><button data-tr="1" aria-label="ein Versuch mehr">+</button></div></div>
       <div class="hi-meter"><span style="width:${pct.toFixed(1)}%"></span><i style="left:${Math.min(100, (median / Math.max(n, median * 2)) * 100).toFixed(1)}%" title="Hälfte der Spieler"></i></div>
-      <div class="m">${esc(verdict)}</div></section>`;
+      <div class="m">${esc(verdict)}</div>${ch.node && state.profile?.missions?.[ch.node] ? `<div class="m">Laut Profil hast du ${esc(state.missions.nodes[ch.node]?.n || ch.node)} insgesamt ${state.profile.missions[ch.node].c}× abgeschlossen.</div>` : ""}</section>`;
   }
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest?.("[data-tr]");
@@ -233,5 +233,5 @@ window.WFH_HISTORY = function (api) {
     api.touchParts();
   });
 
-  return { page, returnPage, sideCard, snapshot, triesHtml, waves };
+  return { page, returnPage, sideCard, snapshot, triesHtml, waves, allDays };
 };

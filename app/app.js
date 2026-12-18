@@ -84,7 +84,12 @@
     // Intrinsics (Railjack/Drifter), aktive Fokus-Schule und Linsen an ausgerüsteten Items
     const lenses = [];
     for (const [slot, list] of Object.entries(r.LoadOutInventory || {})) if (Array.isArray(list) && slot !== "XPInfo") for (const it of list) if (it.FocusLens) lenses.push({ slot, lens: it.FocusLens });
-    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses };
+    // Syndikate (Rang/Ansehen), Tages-Ansehen je Gruppe, Missionen (Abschlüsse je Knoten, sp = Stahlpfad) für app/extras.js und app/history.js
+    const aff = (r.Affiliations || []).map((a) => ({ Tag: a.Tag, Standing: a.Standing, Title: a.Title }));
+    const daily = Object.fromEntries(Object.entries(r).filter(([k]) => k.startsWith("DailyAffiliation")));
+    const missions = {};
+    for (const m of r.Missions || []) { const x = (missions[m.Tag] ||= { c: 0 }); if (m.Tier) x.sp = m.Completes; else x.c = m.Completes; }
+    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses, aff, daily, missions };
   }
 
   WFHStore.init({ available: () => bridgeAvailable(), save: (file, content) => saveViaBridge(file, content) });
@@ -258,7 +263,7 @@
     ].join("");
     const statusLine = i.status === "missing" ? "nicht im Besitz" : i.status === "done" ? "gemeistert" : `Rang ${i.rank}/${i.cap}`;
     return `<a class="item${i.prime ? " isprime" : ""}${i.status === "done" ? " isdone" : ""}" href="${itemHref(i.id)}">${imgHtml(i)}
-      <div><div class="n">${escapeHtml(i.name)}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
+      <div><div class="n">${escapeHtml(i.name)}${X().markBadges(i.id)}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
       ${i.status === "progress" ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>
       <div class="pts"><b>${i.open ? "+" + fmt(i.open) : "✓"}</b>${i.open ? "Mastery" : ""}</div></a>`;
   }
@@ -1134,6 +1139,7 @@
     const pctRank = Math.round((st.rank / i.cap) * 100);
     const head = `<header class="phead">${imgHtml(i, "big")}
       <div><h1>${escapeHtml(i.name)}</h1>${i.de && i.de !== i.name ? `<div class="m">Im deutschen Spiel: ${escapeHtml(i.de)}</div>` : ""}<div class="tags">${tags}</div><div class="gbtn">${G().itemButton(i)}</div></div></header>
+      ${X().marksHtml(i)}
       <div class="pstat${ready ? " ready" : ""}"><div><b>${escapeHtml(statusText)}</b><div class="m">${st.open ? `+${fmt(st.open)} Mastery offen` : `${fmt(st.max)} Mastery verdient`}</div></div>
       ${st.status === "progress" ? `<div class="bar"><i style="width:${pctRank}%"></i></div>` : ""}</div>`;
 
@@ -1427,9 +1433,10 @@
     if (state.page.kind === "pc") { $("#back").hidden = true; el.innerHTML = window.WFHPcView.page(); document.title = "PC-Zentrale · WarframeHelper"; return; }
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
+    if (kind === "find" && document.activeElement?.id === "ex-q") return;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     $("#back").hidden = kind === "today" || kind === "more";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : "";
     const t = el.querySelector("h1");
     document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1677,6 +1684,9 @@
     live: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
     verlauf: '<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>',
     wiedereinstieg: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+    mr: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/><path d="M12 8v5"/>',
+    finden: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8 10.5h5"/>',
+    syndikate: '<path d="M12 3l8 4v5c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
     benachrichtigungen: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     news: '<path d="M12 3l2.2 5.6L20 9.2l-4.5 3.9 1.4 5.9L12 16l-4.9 3 1.4-5.9L4 9.2l5.8-.6z"/>',
   };
@@ -1691,6 +1701,9 @@
       ["#/benachrichtigungen", "Benachrich&shy;tigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
       ["#/verlauf", "Verlauf & Rückblick", (() => { const w = H().waves().pop(); return w ? `Diese Welle: +${w.sum.done} gemeistert` : "Fortschritt über die Zeit"; })()],
       ["#/wiedereinstieg", "Seit du weg warst", "Neue Items und große Updates"],
+      ["#/mr", "Weg zum nächsten MR", (() => { const p = X().mrPlan(); return p ? `höchstens ${fmt(p.need)} Mastery bis MR ${p.mr + 1}` : "Schnellste Items für den Rang"; })()],
+      ["#/finden", "Finden", "Items mit Filtern und Markierungen"],
+      ["#/syndikate", "Syndikate", "Ränge und Tages-Ansehen"],
       ["#/parts", "Teile", partsOpen ? `${fmt(partsOpen)} Teile im Bestand` : "Was dir fehlt", "parts", 1],
       ["#/mods", "Mods", "Sammlung und Kern-Mods", "mods", 1],
       ["#/builds", "Builds", "Deine und Top-Builds", "builds", 1],
@@ -2399,6 +2412,10 @@
   // Verlauf, Wellen-Rückblick, Wiedereinstieg, Pech-Zähler: app/history.js
   let historyApi = null;
   const H = () => historyApi ||= window.WFH_HISTORY({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partsOf, partRelics, missionIdx, linkify, itemHref, imgHtml, byId });
+  // MR-Weg, Markierungen/Notizen, Finden, Syndikate: app/extras.js
+  let extrasApi = null;
+  const X = () => extrasApi ||= window.WFH_EXTRAS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partDe, buildCheck, foundryList, itemHref, imgHtml,
+    historyDays: () => H().allDays(), vaultOf: (i) => D().itemVault(i) });
   let liveApi = null;
   const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partCount, partProgress, partDe,
     planData, buildCheck, craftNeeds, resCount, foundryList, foundryHtml, byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
@@ -2406,8 +2423,8 @@
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
-  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst" };
-  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return"];
+  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate" };
+  const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -2428,6 +2445,9 @@
     else if (path === "benachrichtigungen") { state.page = { kind: "push" }; }
     else if (path === "verlauf") { state.page = { kind: "history" }; }
     else if (path === "wiedereinstieg") { state.page = { kind: "return" }; }
+    else if (path === "mr") { state.page = { kind: "mr" }; }
+    else if (path === "finden") { state.page = { kind: "find" }; }
+    else if (path === "syndikate") { state.page = { kind: "syn" }; }
     else if (path === "speichern") { state.page = { kind: "sync" }; refreshSyncInfo(); }
     else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
