@@ -23,6 +23,8 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Live für dich** (`#/live`, `app/live.js`): Invasionen, Alarme, Schiedsgericht (Zeitplan von browse.wf), Händler, „Jetzt bauen“ und „Beste Mission jetzt“, gefiltert auf das, was dir fehlt. Die Logik steckt in `app/worldwatch.js` und läuft gleich auch im Benachrichtigungs-Dienst.
 - **Benachrichtigungen** (`#/benachrichtigungen`): Web-Push aufs Handy (iPhone: App vom Home-Bildschirm). Die App schreibt `watch.json` (was dir fehlt, Schmiede, Einstellungen) und `push-subs.json` (Geräte) auf den Branch `data`. `.github/workflows/notify.yml` läuft alle 10 Minuten (`scripts/notify.js`) und merkt sich in `notify-state.json`, was schon verschickt wurde. Braucht das Secret `VAPID_PRIVATE_KEY`; der öffentliche Schlüssel steht in `app/live.js`. Das PC-Programm (ab 0.6.2) zeigt dieselben Hinweise als Windows-Nachricht.
 
+- **Verlauf** (`#/verlauf`, `app/history.js`): täglicher Schnappschuss in `history.json` auf `data`, ältere Tage aus `data/history-seed.json` (einmalig per `scripts/make_history_seed.py` aus der Git-Geschichte). Wellen = aktive Tage, mehr als 10 Tage Pause trennen. **Seit du weg warst** (`#/wiedereinstieg`): Updates von Hand in `UPDATES`, neue Items nach `released`. **Pech-Zähler** auf Teil-Seiten (`owned-parts.json` → `tries`).
+
 ## Speichern und Offline
 - **Speichern & Geräte** (`#/speichern`): Eigene Daten werden zusammengeführt statt überschrieben (`app/store.js`). Am iPhone einmalig einen eigenen GitHub-Schlüssel (nur dieses Repo, Contents read/write) eintragen.
 - **Offline:** `sw.js` hält App, Spieldaten und Item-Bilder vor. Spieldaten hängen an der App-Version (`?v=` in `index.html`, in JS `window.WFH_V`), damit neuer Code nie alte Daten bekommt.

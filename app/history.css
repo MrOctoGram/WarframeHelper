@@ -1,0 +1,56 @@
+/* Verlauf (#/verlauf), Wiedereinstieg (#/wiedereinstieg), Pech-Zähler */
+.hi-now { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 12px; }
+.hi-now > div { padding: 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); text-align: center; }
+.hi-now b { display: block; font-family: var(--display); font-size: 22px; color: var(--gold-2); }
+.hi-now small { color: var(--muted); font-size: 11.5px; }
+@media (max-width: 520px) { .hi-now { grid-template-columns: repeat(2, 1fr); } }
+
+.hi-chart { margin: 0 0 14px; padding: 10px 12px 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.hi-chart svg { width: 100%; height: auto; display: block; }
+.hi-chart .g { stroke: var(--line); stroke-width: 1; }
+.hi-chart .ax { fill: var(--muted); font-size: 11px; }
+.hi-chart .ln { fill: none; stroke: var(--teal); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.hi-chart .pt { fill: var(--bg); stroke: var(--teal); stroke-width: 2; }
+.hi-chart .xp { fill: var(--gold); opacity: .55; }
+.hi-chart .lab { fill: var(--teal); font-size: 12px; font-weight: 700; }
+.hi-chart figcaption { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.hi-chart .k { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: -8px; }
+.hi-chart .k.ln { background: var(--teal); }
+.hi-chart .k.xp { background: var(--gold); opacity: .7; height: 9px; width: 9px; }
+
+.hi-wave.live { border-color: color-mix(in srgb, var(--teal) 50%, transparent); background: linear-gradient(160deg, var(--teal-dim), transparent 55%), var(--panel); }
+.hi-wave h2 { margin: 2px 0 0; }
+.hi-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+@media (max-width: 520px) { .hi-stats { grid-template-columns: repeat(2, 1fr); } }
+.hi-stat { padding: 8px; border-radius: 10px; background: var(--panel-solid); border: 1px solid var(--line); }
+.hi-stat b { display: block; font-family: var(--display); font-size: 19px; }
+.hi-stat small { color: var(--muted); font-size: 11.5px; }
+.hi-stat.ok b { color: var(--ok); }
+.hi-stat.gold b { color: var(--gold-2); }
+.pill.done img, .hi-item img { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+.hi-side .hi-mini b { color: var(--ok); }
+
+/* Wiedereinstieg */
+.hi-since { display: inline-flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.hi-since input { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; color-scheme: dark; }
+.hi-steps { margin: 4px 0 0; padding-left: 20px; }
+.hi-steps li { margin: 5px 0; }
+.hi-ups { display: grid; gap: 8px; margin-bottom: 14px; }
+.hi-up { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.hi-up.fav { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.hi-up ul { margin: 4px 0; padding-left: 18px; }
+.hi-up li { margin: 2px 0; font-size: 14px; }
+.hi-date { font-family: var(--display); color: var(--gold); font-size: 13px; padding-top: 2px; }
+@media (max-width: 520px) { .hi-up { grid-template-columns: 1fr; gap: 2px; } }
+.hi-items { display: grid; gap: 6px; margin-bottom: 10px; }
+@media (min-width: 900px) { .hi-items { grid-template-columns: 1fr 1fr; } }
+.hi-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.hi-item:hover { text-decoration: none; border-color: var(--gold); }
+.hi-item img { width: 40px; height: 40px; }
+
+/* Pech-Zähler */
+.hi-luck { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.hi-luckh { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 8px; }
+.hi-meter { position: relative; height: 10px; border-radius: 5px; background: var(--panel-2); overflow: visible; margin-bottom: 6px; }
+.hi-meter span { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--ok), var(--warn) 70%, var(--bad)); }
+.hi-meter i { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--text); opacity: .6; }
