@@ -269,7 +269,7 @@
   }
   const imgHtml = (i, cls = "") => i?.img
     ? `<img class="${cls}" loading="lazy" src="${IMG_BASE}${encodeURIComponent(i.img)}" alt="" onerror="this.style.visibility='hidden'">`
-    : `<img class="${cls}" alt="">`;
+    : /(^| )th( |$)/.test(cls) ? `<span class="${cls}"></span>` : `<img class="${cls}" alt="">`;
 
   // ---------- Wiki: Abschnitt "Acquisition" live laden und auf Deutsch zeigen ----------
   // Die Texte sind einmalig übersetzt (data/wiki-de.json, offizielle Begriffe aus den Spieldaten).
@@ -571,7 +571,7 @@
   function elemHtml(text, short = false) {
     const f = FACTIONS[factionOf(text)];
     if (!f) return "";
-    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.map(elChip).join(" ")}` : ""}<span class="muted"> · ${elemText(f.tip)}</span></div>`;
+    return `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}${f.res && !short ? ` · resistent gegen ${f.res.map(elChip).join(" ")}` : ""}<span class="muted"> · ${richText(f.tip)}</span></div>`;
   }
   // Gebiet einer Ressource, um Farm-Listen zu bündeln
   const ZONES = [[/Cambion-Drift|Necralisk|Father|Daughter/, "Cambion-Drift (Deimos)"], [/Orbis-Tal|Fortuna/, "Orbis-Tal (Venus)"], [/Ebenen von Eidolon|Cetus|Eidolon-Jagd/, "Ebenen von Eidolon (Erde)"],
@@ -676,7 +676,7 @@
     const best = p.options?.[0];
     const src = p.how === "unknown" ? "Fundort: siehe Wiki-Text" : best ? best.text : "";
     const all = opts.open && p.options?.length > 1
-      ? `<ul>${p.options.map((o, idx) => `<li class="${idx ? "alt" : "best"}">${escapeHtml(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : "";
+      ? `<ul>${p.options.map((o, idx) => `<li class="${idx ? "alt" : "best"}">${linkify(o.text, i.id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : "";
     return `<div class="prow${ok ? " ok" : ""}" data-pkey="${escapeHtml(partKey(i.id, p.part))}">
       <div class="pinfo"><a class="pn" href="${partHref(i.id, p.part)}">${ok ? "✓" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
         ${ok || !need ? "" : `<div class="m">${linkify(src, i.id)}${best?.tip && !all ? ` · Tipp: ${linkify(best.tip)}` : ""}</div>`}${ok ? "" : all}${need ? bpLine(i, p) : ""}</div>
@@ -752,8 +752,13 @@
       }
       const rows = Object.values(need).filter((x) => !q || x.de.toLowerCase().includes(q) || x.n.toLowerCase().includes(q)).sort((a, b) => b.items.length - a.items.length);
       $("#parts-summary").innerHTML = `<div class="m">Ressourcen, die deine fehlenden Items zum Bauen brauchen (Haupt-Blaupause und deine noch nicht gebauten Bauteil-Blaupausen). Trag ein, was du hast, dann prüft der Plan, was du sofort bauen kannst.</div>`;
-      box.innerHTML = `<div class="reslist">${rows.map((x) => { const have = resCount(x.n);
-        return `<div class="resrow${have >= x.total ? " ok" : ""}"><div><b>${resLink(x.n, x.de)}</b> <span class="muted">${fmt(x.total)} für ${x.items.length} Item${x.items.length > 1 ? "s" : ""}</span><div class="m">${x.items.slice(0, 5).map(linkItem).join(", ")}${x.items.length > 5 ? " …" : ""}</div></div>${resStepper(x.n, have)}</div>`; }).join("")}</div>` || `<div class="empty">Keine Treffer.</div>`;
+      // Tabelle: Bild + Ressource | Bedarf | Fehlt | Bestand (änderbar) | für welche Items
+      const known = resKnown();
+      box.innerHTML = rows.length ? `<table class="dtab restab"><thead><tr><th>Ressource</th><th class="num">Bedarf</th><th class="num">Fehlt</th><th>Dein Bestand</th><th>Für</th></tr></thead><tbody>${rows.map((x) => { const have = resCount(x.n);
+        const miss = Math.max(0, x.total - have);
+        return `<tr class="${have >= x.total ? "ok" : ""}"><td class="it">${imgHtml({ img: window.WFH_RES ? R().img(x.n) : null }, "th")}${resLink(x.n, x.de)}</td><td class="num" data-l="Bedarf">${fmt(x.total)}</td>
+          <td class="num" data-l="Fehlt">${!known ? `<span class="muted">?</span>` : miss ? fmt(miss) : `<span class="okc">✓</span>`}</td><td>${resStepper(x.n, have)}</td>
+          <td class="for"><span class="muted">${x.items.length} Item${x.items.length > 1 ? "s" : ""}:</span> ${x.items.slice(0, 6).map(linkItem).join(", ")}${x.items.length > 6 ? ` <span class="muted">+${x.items.length - 6}</span>` : ""}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
       if (el) el.innerHTML = state.partsSync;
       return;
@@ -1001,11 +1006,23 @@
   // Arbeitet auf reinem Text, gibt sicheres HTML zurück.
   const LINK_SKIP = new Set(["Fang", "Gram", "Item", "Forma", "Kunai", "Lato", "Skana"]);
   const RELIC_RX = "(?:Lith|Meso|Neo|Axi) [A-Z]\\d{1,2}|Requiem (?:IV|III|II|I)\\b";
+  // Dazu Ressourcen (#/res/…) und Mods mit mehrteiligem Namen (#/mod/…), sobald deren Daten geladen sind.
   function linkIndex() {
-    if (idx.linkRx || !state.items.length) return idx.linkRx;
+    const resData = window.WFH_RES ? R().names() : null;
+    const ver = `${!!resData}|${!!state.mods}|${!!state.missions}`;
+    if (idx.linkRx && idx.linkVer === ver) return idx.linkRx;
+    if (!state.items.length) return null;
+    idx.linkVer = ver;
     idx.link = {};
     for (const i of state.items) for (const n of [i.name, i.de]) {
-      if (n && n.length >= 3 && !LINK_SKIP.has(n) && !idx.link[n]) idx.link[n] = i.id;
+      if (n && n.length >= 3 && !LINK_SKIP.has(n) && !idx.link[n]) idx.link[n] = { t: "i", id: i.id };
+    }
+    if (resData) for (const [en, de] of Object.entries(resData)) for (const n of [de, en]) {
+      if (n && n.length >= 4 && !idx.link[n]) idx.link[n] = { t: "r", id: en };
+    }
+    // Einwortige Mod-Namen ("Stromlinie", "Verstärken") sind normale Wörter, die bleiben unverlinkt
+    if (state.mods) for (const m of state.mods) for (const n of [m.de, m.n]) {
+      if (n && n.length >= 8 && /[ :]/.test(n.trim()) && !idx.link[n]) idx.link[n] = { t: "m", id: m.id };
     }
     const esc = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const names = Object.keys(idx.link).sort((a, b) => b.length - a.length).map(esc);
@@ -1026,11 +1043,22 @@
       out += escapeHtml(t.slice(last, m.index));
       if (m[1]) out += state.relics?.[m[1]] ? `<a class="lk relic" href="${relicHref(m[1])}">${escapeHtml(m[1])}</a>` : escapeHtml(m[1]);
       else if (m[2]) out += `<a class="lk mis" href="${missionHref(idx.mission[m[2]])}">${escapeHtml(m[2])}</a>`;
-      else { const id = idx.link[m[3]]; out += id === selfId ? escapeHtml(m[3]) : `<a class="lk" href="${itemHref(id)}">${escapeHtml(m[3])}</a>`; }
+      else {
+        const x = idx.link[m[3]];
+        out += x.id === selfId ? escapeHtml(m[3])
+          : x.t === "r" ? `<a class="lk res" href="#/res/${encodeURIComponent(x.id)}">${escapeHtml(m[3])}</a>`
+          : x.t === "m" ? `<a class="lk" href="${modHref(x.id)}" data-modtip="${escapeHtml(x.id)}">${escapeHtml(m[3])}</a>`
+          : `<a class="lk" href="${itemHref(x.id)}">${escapeHtml(m[3])}</a>`;
+      }
       last = m.index + m[0].length;
     }
     return out + escapeHtml(t.slice(last));
   }
+  // Verlinkter Text mit Element-Symbolen (Hitze, Kälte …); Symbole nur außerhalb der Link-Tags
+  const richText = (text, selfId) => {
+    const h = linkify(text, selfId);
+    return window.WFElem ? h.replace(/(<[^>]+>)|([^<]+)/g, (all, tag, txt) => tag || WFElem.decorate(txt)) : h;
+  };
 
   // Welche Relikte enthalten welches Teil? "itemId|Part" -> [{ relic, c, r }]
   function partRelics() {
@@ -1218,7 +1246,9 @@
       const st = rw.i ? statusMap[rw.i] : null;
       const p = st ? rewardPart(rw, st.item) : null;
       const label = p ? `<a href="${partHref(st.item.id, p.part)}">${escapeHtml(rwName(rw, statusMap))}</a>` : st ? `<a href="${itemHref(st.item.id)}">${escapeHtml(rw.n)}</a>` : escapeHtml(rwDe(rw.n));
-      return `<div class="rw ${v.cls}"><div><b>${label}</b><div class="m">${escapeHtml(v.label)}</div></div><div class="pts">${RARITY_DE[rw.r] || ""}${rw.c != null ? `<br>${String(rw.c).replace(".", ",")} %` : ""}${rw.d ? `<br>${rw.d} Dukaten` : ""}</div>
+      // Tabellen-Zeile: Bild | Belohnung | Seltenheit | Chance | Dukaten | Bekommen
+      return `<div class="rw rwt ${v.cls}">${st ? imgHtml(st.item, "th") : `<span class="th"></span>`}<div class="rwn"><b>${label}</b><div class="m">${escapeHtml(v.label)}</div></div>
+        <span class="rar ${escapeHtml((rw.r || "").toLowerCase())}">${RARITY_DE[rw.r] || ""}</span><span class="num">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}</span><span class="num">${rw.d ? `${rw.d}<small> Dukaten</small>` : ""}</span>
         ${count ? `<button class="mini got" data-got="${escapeHtml(name)}" data-rw="${escapeHtml(rw.n)}">Bekommen</button>` : ""}</div>`;
     }).join("");
     const where = r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
@@ -1230,7 +1260,7 @@
     return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
         <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? "" : `<span class="tag ok">droppt aktuell</span>`}${D().badge(D().relicVault(name))}</div></div></header>
       <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
-      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist">${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
+      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist rwtab${count ? " got" : ""}"><div class="rwhead"><span></span><span>Belohnung</span><span>Seltenheit</span><span class="num">Chance</span><span class="num">Dukaten</span>${count ? "<span></span>" : ""}</div>${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
 
   // ---------- Missionen (#/m/<Knoten>) und Mods (#/mod/<id>): eigene Seiten mit Querverweisen ----------
@@ -1270,14 +1300,16 @@
   // Eine Belohnung der Missions-Tabelle: Link auf Relikt, Teil, Item oder Mod, mit "Für dich"-Hinweis
   function lootCell(e, statusMap) {
     const [name, c, n, isRelic, ref] = e;
-    let label = escapeHtml(name), note = "", cls = "";
+    let label = escapeHtml(name), note = "", cls = "", th = `<span class="th"></span>`;
     if (isRelic) {
+      const era = name.split(" ")[0];
+      th = `<span class="th relth ${escapeHtml(era.toLowerCase())}">${escapeHtml(era[0] || "")}</span>`;
       const r = state.relics?.[name];
       if (r) {
         const w = relicWorth(r, statusMap);
         const own = state.owned.counts[name] || 0;
         label = `<a class="lk relic" href="${relicHref(name)}">${escapeHtml(name)}</a>`;
-        note = w.needed.length ? `fehlt dir: ${escapeHtml(w.items.slice(0, 3).join(", "))}${w.items.length > 3 ? " …" : ""}` : "nichts mehr für Mastery";
+        note = w.needed.length ? `fehlt dir: ${linkify(w.items.slice(0, 3).join(", "))}${w.items.length > 3 ? " …" : ""}` : "nichts mehr für Mastery";
         if (own) note += ` · hast ${own}`;
         if (w.needed.length) cls = "hot";
       }
@@ -1286,6 +1318,7 @@
       if (m) {
         const have = modCount(m.id);
         label = `<a class="lk" href="${modHref(m.id)}" data-modtip="${escapeHtml(m.id)}">${escapeHtml(m.de)}</a> <span class="tag mini">Mod</span>`;
+        th = imgHtml(m, "th mod");
         note = have ? (modMaxed(m.id) ? "hast du (max.)" : `hast du (${copiesText(m)})`) : "hast du noch nicht";
         if (!have) cls = "want";
       }
@@ -1294,6 +1327,7 @@
       const id = cut < 0 ? ref : ref.slice(0, cut), part = cut < 0 ? "Blueprint" : ref.slice(cut + 1);
       const i = byId()[id];
       if (i) {
+        th = imgHtml(i, "th");
         const st = statusMap[id];
         const p = partsOf(i).find((x) => x.part === part);
         const done = st?.status !== "missing";
@@ -1311,10 +1345,10 @@
     } else {
       const s = state.mods && (state.mods || []).find((x) => x.de === name); // Haltungen u. ä. ohne Verweis
       const en = !s && window.WFH_RES ? R().enOf(name) : null;
-      if (en) { label = resLink(en, name); const have = resCount(en); if (have) note = `hast du: ${fmt(have)}`; }
-      if (s) { label = `<a class="lk" href="${modHref(s.id)}" data-modtip="${escapeHtml(s.id)}">${escapeHtml(s.de)}</a> <span class="tag mini">Mod</span>`; if (!modCount(s.id)) cls = "want"; note = modCount(s.id) ? "hast du" : "hast du noch nicht"; }
+      if (en) { label = resLink(en, name); th = imgHtml({ img: R().img(en) }, "th"); const have = resCount(en); if (have) note = `hast du: ${fmt(have)}`; }
+      if (s) { label = `<a class="lk" href="${modHref(s.id)}" data-modtip="${escapeHtml(s.id)}">${escapeHtml(s.de)}</a> <span class="tag mini">Mod</span>`; th = imgHtml(s, "th mod"); if (!modCount(s.id)) cls = "want"; note = modCount(s.id) ? "hast du" : "hast du noch nicht"; }
     }
-    return `<li class="${cls}"><div><b>${label}</b>${n > 1 ? ` <span class="muted">×${fmt(n)}</span>` : ""}${note ? `<div class="m">${note}</div>` : ""}</div><span class="pct">${pctTxt(c)}</span></li>`;
+    return `<li class="${cls}">${th}<div class="ln"><b>${label}</b>${n > 1 ? ` <span class="muted">×${fmt(n)}</span>` : ""}${note ? `<div class="m">${note}</div>` : ""}</div><span class="pct">${pctTxt(c)}</span></li>`;
   }
 
   function missionPage(key) {
@@ -1343,7 +1377,7 @@
         <div><div class="m"><a href="#/missionen">Alle Missionen</a>${planet ? ` · ${escapeHtml(planet)}` : ""}</div><h1>${escapeHtml(n.n.replace(/ \([^)]+\)$/, ""))}</h1><div class="tags">${tags}</div></div></header>
       <div class="pstat${hot ? " ready" : ""}"><div><b>${hot ? `${hot} Belohnung${hot > 1 ? "en" : ""} mit Teilen für dich` : want ? `${want} Mod${want > 1 ? "s" : ""}, die dir fehlen` : "Nichts, was dir fehlt"}</b>
         <div class="m">${escapeHtml(ROT_INFO[n.t] || (decks[0]?.length > 1 ? "Rotation je nach Fortschritt in der Mission" : "Belohnung am Ende der Mission"))}</div></div></div>
-      ${f ? elemHtml(n.n) || `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}<span class="muted"> · ${elemText(f.tip)}</span></div>` : ""}
+      ${f ? elemHtml(n.n) || `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}<span class="muted"> · ${richText(f.tip)}</span></div>` : ""}
       ${fis.length ? `<div class="note">Gerade Void-Riss hier: ${fis.map(fisLine).join(" · ")}</div>` : ""}
       ${window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(f, n.t) : ""}
       <h2>Belohnungen</h2>${decks.length ? `<div class="m sub">Türkis = Teile, die dir fehlen (direkt oder im Relikt), Gold = Mods, die du noch nicht hast.</div>${tables}` : `<div class="m">Diese Mission hat keine eigene Belohnungstabelle (Gegner-Drops siehe Wiki).</div>`}
@@ -1394,13 +1428,17 @@
       <div class="pstat${c ? " ok" : ""}"><div><b>${c ? `Hast du: ${escapeHtml(copiesText(m))}` : "Hast du noch nicht"}</b><div class="m">${c && !modMaxed(m.id) ? "Noch keine Kopie auf max. Rang" : c ? "Mindestens eine Kopie maximiert" : "Trag sie ein, sobald du sie hast"}</div></div>
         <button class="btn" data-modsheet="${escapeHtml(m.id)}">Bestand ändern</button></div>
       <h2>Wirkung</h2>
-      ${m.st0 ? `<div class="m">Rang 0: ${elemText(m.st0.join(" · "))}</div>` : ""}
-      <div class="m"><b>Rang ${m.max}:</b> ${elemText(m.st.join(" · ") || (m.stance ? "Haltung" : "–"))}</div>
-      <div class="m">Polarität ${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")} · Kapazität ${m.dr ?? "?"} auf Rang 0${m.dr != null && m.max ? `, ${m.dr >= 0 ? m.dr + m.max : m.dr - m.max} auf Rang ${m.max}` : ""}${m.c ? ` · passt auf ${escapeHtml(m.c)}` : ""}</div>
+      <table class="dtab modfx"><tbody>
+        ${m.st0 && m.st0.join() !== m.st.join() ? `<tr><th>Rang 0</th><td>${m.st0.map(elemText).join("<br>")}</td></tr>` : ""}
+        <tr><th>Rang ${m.max}${m.max ? " (max.)" : ""}</th><td>${m.st.length ? m.st.map(elemText).join("<br>") : m.stance ? "Haltung" : "–"}</td></tr>
+        <tr><th>Polarität</th><td>${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")}</td></tr>
+        <tr><th>Kapazität</th><td>${m.dr ?? "?"} auf Rang 0${m.dr != null && m.max ? `, ${m.dr >= 0 ? m.dr + m.max : m.dr - m.max} auf Rang ${m.max}` : ""}</td></tr>
+        ${m.c ? `<tr><th>Passt auf</th><td>${linkify(m.c)}</td></tr>` : ""}
+      </tbody></table>
       <div class="pgrid"><div class="pcol">
         <h2>Wo bekommen</h2>
         ${where.length ? `<div class="m sub">${where.length} Mission${where.length > 1 ? "en" : ""} mit dieser Mod${pref.length ? ", Überleben und Verteidigung zuerst" : ", beste Chance zuerst"}.</div><ul class="opts">${missionRows}</ul>${moreRows ? `<details class="more"><summary>Alle ${where.length} Missionen zeigen</summary><ul class="opts">${moreRows}</ul></details>` : ""}` : ""}
-        ${otherSrc.length ? `${where.length ? `<h3 class="h3">Außerdem</h3>` : ""}<ul class="opts">${otherSrc.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        ${otherSrc.length ? `${where.length ? `<h3 class="h3">Außerdem</h3>` : ""}<ul class="opts">${otherSrc.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${!where.length && !otherSrc.length ? `<div class="m">Kein Drop in den Tabellen: meist Quest-, Event- oder Händler-Belohnung, siehe Wiki.</div>` : ""}
         ${m.ns > (m.src || []).length && !where.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
       </div><div class="pcol">
@@ -1543,7 +1581,7 @@
     const runHtml = runs.map((run, k) => `<div class="run"><div class="runh"><b>Run ${k + 1}</b><span class="m">+${fmt(run.reduce((s2, r) => s2 + r.x.st.open, 0))} Mastery bis Maximalrang</span></div>
       <div class="loadout">${run.map((r) => `<a class="slot" href="${itemHref(r.x.i.id)}">${imgHtml(r.x.i)}<span class="sl">${r.label}</span><span class="sn">${escapeHtml(r.x.i.name)}</span><small>${r.x.st.built ? "gebaut, Rang 0" : `Rang ${r.x.st.rank}/${r.x.i.cap}`}</small></a>`).join("")}</div></div>`).join("");
     const spot = LEVEL_SPOTS[0];
-    return `${runHtml}<div class="m">Wo: <b>${escapeHtml(spot.node)} – ${escapeHtml(spot.type)}</b> (${escapeHtml(spot.why)}). Alternativ ${LEVEL_SPOTS.slice(1).map((x) => `${escapeHtml(x.node)} – ${escapeHtml(x.type)}`).join(" oder ")}. Waffen bekommen nur volle Affinität für eigene Kills, also abwechselnd damit töten.</div>${elemHtml(spot.node)}
+    return `${runHtml}<div class="m">Wo: <b>${linkify(spot.node)} – ${escapeHtml(spot.type)}</b> (${escapeHtml(spot.why)}). Alternativ ${LEVEL_SPOTS.slice(1).map((x) => `${linkify(x.node)} – ${escapeHtml(x.type)}`).join(" oder ")}. Waffen bekommen nur volle Affinität für eigene Kills, also abwechselnd damit töten.</div>${elemHtml(spot.node)}
       ${other.length ? `<div class="m">Außerdem in Arbeit: ${other.slice(0, 6).map((x) => linkItem(x.i)).join(", ")}${other.length > 6 ? ` und ${other.length - 6} weitere` : ""}</div>` : ""}`;
   }
 
@@ -1608,7 +1646,7 @@
       const lack = readyAll.filter((x) => x.b.resOk === false || x.b.missingItems.length);
       const unk = readyAll.filter((x) => x.b.resOk === null && !x.b.missingItems.length);
       const grp = (title, list, extra = "") => list.length ? `<div class="pline"><b>${title}</b>${extra}<div class="linkrow">${list.slice(0, 8).map(pill).join("")}${list.length > 8 ? `<span class="muted">+${list.length - 8} weitere</span>` : ""}</div></div>` : "";
-      const lackWhy = lack.length ? `<div class="m">${lack.slice(0, 4).map((x) => `${escapeHtml(x.i.name)}: ${[...x.b.missingRes.map((r) => `${fmt(r.c - resCount(r.n))} ${escapeHtml(r.de)}`), ...x.b.missingItems.map((n) => escapeHtml(byId()[n.id]?.de || byId()[n.id]?.name || ""))].join(", ")}`).join(" · ")}</div>` : "";
+      const lackWhy = lack.length ? `<div class="m">${lack.slice(0, 4).map((x) => `${linkItem(x.i)}: ${[...x.b.missingRes.map((r) => `${fmt(r.c - resCount(r.n))} ${resLink(r.n, r.de)}`), ...x.b.missingItems.map((n) => byId()[n.id] ? `<a href="${itemHref(n.id)}">${escapeHtml(byId()[n.id].de || byId()[n.id].name)}</a>` : "")].join(", ")}`).join(" · ")}</div>` : "";
       steps.push({ t: "In der Schmiede bauen", sub: `Alle Bauteile fertig · zusammen +${fmt(readyAll.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
         grp("Kann sofort gebaut werden", ok) + grp("Es fehlen noch Ressourcen oder Items", lack, lackWhy) + grp(resKnown() ? "Ohne Ressourcen-Angabe" : "Ressourcen noch nicht eingetragen", unk, resKnown() ? "" : ` <span class="muted">(<a href="#/parts?res">eintragen</a>)</span>`) + `<div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
     }
@@ -2352,7 +2390,7 @@
         const spare = c - need;
         if (spare <= 0) continue;
         (spareBy[i.id] ||= {})[p.part] = spare;
-        rows.push({ kind: "part", i, p, name: `${i.name} ${partDe(p)}`, img: i, href: partHref(i.id, p.part), spare, d: ducats(i, p),
+        rows.push({ kind: "part", i, p, name: `${i.de || i.name} ${partDe(p)}`, img: i, href: partHref(i.id, p.part), spare, d: ducats(i, p),
           slug: i.prime ? slugOf(marketName(i, p)) : null, trade: !!i.prime,
           why: need ? `${c} da, ${need} brauchst du noch` : st.status === "done" ? `${c} da · Item schon gemeistert` : `${c} da · Item schon gebaut` });
       }
@@ -2484,7 +2522,7 @@
 
   // ---------- Fokus und Intrinsics: app/focus.js ----------
   let focusApi = null;
-  const F = () => focusApi ||= window.WFH_FOCUS({ state, escapeHtml, fmt, touchParts, sellSummary });
+  const F = () => focusApi ||= window.WFH_FOCUS({ state, escapeHtml, fmt, touchParts, sellSummary, linkify });
   const renderFocus = () => F().render();
   const intrinsicsInfo = () => F().intrinsicsInfo();
   const progressCardHtml = () => F().progressCardHtml();

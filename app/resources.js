@@ -122,7 +122,7 @@ window.WFH_RES = function (api) {
       const nek = hasItem("Nekros Prime") ? "Nekros Prime" : "Nekros";
       rows.push(["Frame", `${itemLink(nek)} mit Entweihen: Leichen geben noch einmal Beute. Mit ${modLink("Despoil", "kostet Leben statt Energie")} läuft das die ganze Runde.${defense ? ` Für die Wellen selbst ${itemLink("Ember")} oder ${itemLink("Banshee")} mitnehmen (Flächenschaden), Nekros sammelt.` : ""}`]);
       rows.push(["Alternativen", `${itemLink("Khora")} (${modLink("Pilfering Strangledome")}), ${itemLink("Hydroid")} (${modLink("Pilfering Swarm")}), ${itemLink("Atlas")} (${modLink("Ore Gaze")}). Beute-Fähigkeiten stapeln nicht: Einer im Trupp reicht.`]);
-      rows.push(["Begleiter", `Smeeta Kavat mit ${modLink("Charm")}: kann doppelte Ressourcen-Aufsammlung auslösen. Sonst ein Begleiter mit ${modLink("Vacuum")} oder ${modLink("Fetch")}, damit du nichts liegen lässt.`]);
+      rows.push(["Begleiter", `${itemLink("Smeeta Kavat")} mit ${modLink("Charm")}: kann doppelte Ressourcen-Aufsammlung auslösen. Sonst ein Begleiter mit ${modLink("Vacuum")} oder ${modLink("Fetch")}, damit du nichts liegen lässt.`]);
     }
     if (r.drops?.some((d) => /Caches/.test(d.text))) rows.push(["Behälter", `${modLink("Animal Instinct")} am Begleiter zeigt Behälter und Beute auf der Minikarte; Sabotage-Caches (Rotation C) haben oft die seltenen Ressourcen.`]);
     if (k === "fish") rows.push(["Werkzeug", "Angelspeer und Köder beim Fischer im Hub kaufen; nachts beißen andere Fische. Ausnehmen beim Fischer gibt die Teile (Schuppen, Öl, Fleisch)."]);
@@ -155,7 +155,10 @@ window.WFH_RES = function (api) {
     const status = !open.length ? "Für deine fehlenden Items nicht nötig"
       : known ? (have >= need ? `Reicht für alles, was dir fehlt (${fmt(need)} nötig)` : `Noch ${fmt(need - have)} farmen (${fmt(need)} für alles, was dir fehlt)`)
       : `${fmt(need)} für alles, was dir fehlt`;
-    const useRow = (x) => `<li class="${x.ready ? "best" : "alt"}"><a class="lk" href="${api.itemHref(x.i.id)}">${esc(x.i.name)}</a> <span class="muted">· ${fmt(x.c)} × für ${esc(x.where.join(", "))}</span>${x.ready ? ` <span class="tag ok mini">alle Teile da</span>` : ""}</li>`;
+    // Tabelle: Bild + Item | Menge | wofür genau
+    const useRow = (x) => `<tr class="${x.ready ? "best" : ""}"><td class="it"><a class="lk" href="${api.itemHref(x.i.id)}">${api.imgHtml(x.i, "th")}<span>${esc(x.i.name)}</span></a>${x.ready ? ` <span class="tag ok mini">alle Teile da</span>` : ""}</td>
+      <td class="num">${fmt(x.c)}×</td><td class="muted">${esc(x.where.join(", "))}</td></tr>`;
+    const useTab = (list) => `<table class="dtab usetab"><thead><tr><th>Item</th><th class="num">Menge</th><th>für</th></tr></thead><tbody>${list.map(useRow).join("")}</tbody></table>`;
     const nodeRows = nodes.slice(0, 6).map((x) => `<li class="${x.best ? "best" : "alt"}">${nodeLine(x.k, x.n, x.best ? ` <span class="tag ok mini">Empfehlung</span>` : "")}</li>`).join("");
     const recs = recommend(r, bestNode?.n?.t || r.best?.[1]);
     const gear = bestNode && window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(api.factions[bestNode.n.f], bestNode.n.t) : "";
@@ -164,9 +167,9 @@ window.WFH_RES = function (api) {
       <div class="pstat${open.length && known && have >= need ? " ok" : open.length ? " ready" : ""}"><div><b>${status}</b><div class="m">${r.desc ? esc(r.desc) : "Dein Bestand, hier direkt änderbar."}</div></div>${api.resStepper(n, have)}</div>
       <div class="pgrid"><div class="pcol">
         <h2>Wofür du sie brauchst</h2>
-        ${open.length ? `<div class="m sub">Deine fehlenden Items, die zuerst, bei denen schon alle Teile da sind.</div><ul class="opts">${open.slice(0, 12).map(useRow).join("")}</ul>${open.length > 12 ? `<details class="more"><summary>Alle ${open.length} zeigen</summary><ul class="opts">${open.slice(12).map(useRow).join("")}</ul></details>` : ""}` : `<div class="m">Keins deiner fehlenden Items braucht ${esc(r.de)}.</div>`}
+        ${open.length ? `<div class="m sub">Deine fehlenden Items, die zuerst, bei denen schon alle Teile da sind.</div>${useTab(open.slice(0, 12))}${open.length > 12 ? `<details class="more"><summary>Alle ${open.length} zeigen</summary>${useTab(open.slice(12))}</details>` : ""}` : `<div class="m">Keins deiner fehlenden Items braucht ${esc(r.de)}.</div>`}
         ${done.length ? `<details class="more"><summary>Schon erledigt: ${done.length} Item${done.length > 1 ? "s" : ""}</summary><div class="linkrow small">${done.map((x) => `<a class="pill" href="${api.itemHref(x.i.id)}">${esc(x.i.name)}<small>${fmt(x.c)} ×</small></a>`).join("")}</div></details>` : ""}
-        ${r.also?.length ? `<h3 class="h3">Außerdem für</h3><div class="m">${r.also.map(esc).join(" · ")}${r.cos ? ` · und ${r.cos} Kosmetik-Teile` : ""}</div>` : r.cos ? `<div class="m">Außerdem für ${r.cos} Kosmetik-Teile.</div>` : ""}
+        ${r.also?.length ? `<h3 class="h3">Außerdem für</h3><div class="linkrow small">${r.also.map((x) => `<span class="pill">${api.linkify(x)}</span>`).join("")}${r.cos ? `<span class="pill muted">+ ${r.cos} Kosmetik-Teile</span>` : ""}</div>` : r.cos ? `<div class="m">Außerdem für ${r.cos} Kosmetik-Teile.</div>` : ""}
       </div><div class="pcol">
         <h2>Woher</h2>
         ${r.src ? `<div class="note">Laut Spiel: ${api.linkify(r.src)}</div>` : ""}
@@ -175,7 +178,7 @@ window.WFH_RES = function (api) {
         ${nodeRows ? `<h3 class="h3">Am besten farmen</h3><div class="m sub">Überleben und Verteidigung auf den passenden Planeten, Empfehlung zuerst.</div><ul class="opts">${nodeRows}</ul>` : ""}
         ${bestNode ? api.elemHtml(bestNode.n.n) : ""}
         ${rewards.length ? `<h3 class="h3">Als Missions-Belohnung</h3><ul class="opts">${rewards.map((x) => `<li class="${PREF.test(x.n.t) ? "best" : "alt"}">${nodeLine(x.k, x.n, `${x.rot ? `, Rotation ${x.rot}` : ""} · ${String(x.c).replace(".", ",")} %${x.cnt > 1 ? ` · ×${fmt(x.cnt)}` : ""}`)}</li>`).join("")}</ul>` : ""}
-        ${extra.length ? `<h3 class="h3">Außerdem</h3><ul class="opts">${extra.map((o) => `<li class="alt">${api.linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${esc(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        ${extra.length ? `<h3 class="h3">Außerdem</h3><ul class="opts">${extra.map((o) => `<li class="alt">${api.linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${api.linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${r.drops?.length ? `<h3 class="h3">Drop-Tabellen</h3><ul class="opts">${r.drops.map((o) => `<li class="alt">${api.linkify(o.text)}</li>`).join("")}</ul>` : ""}
         ${!r.src && !nodeRows && !rewards.length && !extra.length && !r.drops?.length ? `<div class="m">Keine Fundorte in den Daten. <a href="https://wiki.warframe.com/w/${encodeURIComponent(n.replace(/ /g, "_"))}" target="_blank" rel="noopener">Im Wiki nachsehen ↗</a></div>` : ""}
       </div></div>
@@ -209,5 +212,13 @@ window.WFH_RES = function (api) {
   }
   function search(v) { query = v; const el = document.getElementById("res-groups"); if (el && data) el.innerHTML = groupsHtml(); }
 
-  return { page, indexPage, search, href, link, enOf, load };
+  // Für Links im Fließtext: { englisch: deutsch }, lädt die Daten beim ersten Aufruf nach
+  let nameMap = null;
+  function names() {
+    if (!load()) return null;
+    if (!nameMap) { nameMap = {}; for (const [en, r] of Object.entries(data)) nameMap[en] = r.de; }
+    return nameMap;
+  }
+  const img = (en) => data?.[en]?.img || null;
+  return { page, indexPage, search, href, link, enOf, load, names, img };
 };

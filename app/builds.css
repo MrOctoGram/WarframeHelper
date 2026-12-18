@@ -200,3 +200,9 @@ body.noscroll { overflow: hidden; }
 .bload-i.frame { border-color: rgba(217,180,106,.45); }
 .bload-i img { width: 40px; height: 40px; object-fit: contain; }
 .bload-i .tags { margin-top: 3px; }
+/* Vorschlags-Karten: Knopf unter den Text, damit der Titel nicht in Einzelwörter umbricht; Mod-Tags verlinkt */
+.bcard.starter { grid-template-columns: 48px minmax(0, 1fr); }
+.bcard.starter > .btn { grid-column: 2; justify-self: start; }
+.bcard .tags a.tag { color: inherit; text-decoration: none; }
+.bcard .tags a.tag:hover { border-color: var(--gold, #d9b46a); color: var(--gold, #d9b46a); }
+.bcard .n a { color: inherit; }

@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-links-bilder-tabellen",
+      "date": "2026-12-18",
+      "title": "Mehr Links, kleine Bilder und echte Tabellen",
+      "items": [
+        "Namen im Text sind jetzt fast überall anklickbar: neben Items, Relikten und Missionen auch Ressourcen (z. B. Neurode, Kuva) und Mods mit mehrteiligem Namen. Neu verlinkt u. a. bei „fehlt dir“ in Missions-Belohnungen, den Update-Notizen unter „Seit du weg warst“, Tipps auf Fokus-, Mod- und Ressourcen-Seiten, Alarmen und Schiedsgerichten unter „Live für dich“ und den Mod-Namen in den Build-Vorschlägen.",
+        "Kleine Bilder neben den Belohnungen auf Missions- und Relikt-Seiten (Item, Mod, Ressource oder Relikt-Symbol) und in den neuen Tabellen.",
+        "Relikt-Belohnungen als Tabelle mit festen Spalten: Seltenheit, Chance und Dukaten stehen jetzt sauber untereinander.",
+        "Teile → Ressourcen ist eine Tabelle über die ganze Breite: Bedarf, was noch fehlt, dein Bestand zum Ändern und für welche Items.",
+        "Mod-Seiten zeigen die Wirkung als Tabelle (Rang 0, max. Rang, Polarität, Kapazität), Ressourcen-Seiten den Bedarf je Item mit Menge.",
+        "Build-Vorschläge: Titel bricht nicht mehr Wort für Wort um, „Übernehmen“ steht darunter. Zerbrochenes War heißt auch unter „Verkaufen“ deutsch."
+      ]
+    },
+    {
       "id": "2026-12-18-missionen-plan-timer",
       "date": "2026-12-18",
       "title": "Mehr Missions-Vorschläge, genauere Missionsuhr",

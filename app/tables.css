@@ -1,0 +1,78 @@
+/* Tabellen und kleine Bilder (Dez 2026): echte Spalten statt Fließtext, Mini-Bilder neben Items, Mods und Ressourcen. */
+
+/* Mini-Bild (Item, Mod, Ressource) bzw. Relikt-Symbol in Listen */
+.th { width: 30px; height: 30px; flex: none; border-radius: 7px; object-fit: contain; background: var(--panel-2); border: 1px solid var(--line); display: inline-block; vertical-align: middle; }
+img.th.mod { object-fit: cover; object-position: 50% 30%; }
+.th.relth { display: inline-grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--gold); background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.08), transparent 70%), var(--panel-2); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); border: 0; }
+.th.relth.lith { color: var(--lith, #c9925f); } .th.relth.meso { color: var(--meso, #b9c0c8); } .th.relth.neo { color: var(--neo, #e0e4e8); }
+.th.relth.axi { color: var(--axi, #e7c25e); } .th.relth.requiem { color: var(--requiem, #d96a6a); }
+
+/* Missions-Belohnungen: Bild | Name + Hinweis | Chance */
+ul.loot li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+ul.loot li .ln { min-width: 0; }
+
+/* Relikt-Belohnungen als Tabelle */
+.rwtab { gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.rwtab .rwhead, .rwtab .rw.rwt { display: grid; grid-template-columns: 40px minmax(0, 1fr) 110px 80px 90px; align-items: center; gap: 12px; padding: 8px 12px; }
+.rwtab.got .rwhead, .rwtab.got .rw.rwt { grid-template-columns: 40px minmax(0, 1fr) 110px 80px 90px auto; }
+.rwtab .rwhead { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(255,255,255,.02); }
+.rwtab .rw.rwt { background: transparent; border: 0; border-radius: 0; border-top: 1px solid rgba(255,255,255,.04); border-left: 3px solid transparent; }
+.rwtab .rw.rwt:first-of-type { border-top: 0; }
+.rwtab .rw.rwt.need { border-left-color: var(--gold); background: var(--gold-dim); }
+.rwtab .rw.rwt.forma { border-left-color: var(--ok); }
+.rwtab .rw.rwt .th { width: 40px; height: 40px; }
+.rwtab .num { text-align: right; font-variant-numeric: tabular-nums; }
+.rwtab .num small { color: var(--muted); }
+.rwtab .rwn { min-width: 0; }
+.rar { justify-self: start; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.rar.common { color: #c9925f; border-color: rgba(201,146,95,.4); }
+.rar.uncommon { color: #c8d0d8; border-color: rgba(200,208,216,.4); }
+.rar.rare { color: var(--gold); border-color: rgba(217,180,106,.5); }
+@media (max-width: 640px) {
+  .rwtab .rwhead { display: none; }
+  .rwtab .rw.rwt, .rwtab.got .rw.rwt { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "i n n" "i r c" "i d b"; row-gap: 4px; }
+  .rwtab .rw.rwt > .th { grid-area: i; width: 36px; height: 36px; }
+  .rwtab .rw.rwt > .rwn { grid-area: n; }
+  .rwtab .rw.rwt > .rar { grid-area: r; }
+  .rwtab .rw.rwt > .num:nth-of-type(2) { grid-area: c; }
+  .rwtab .rw.rwt > .num:nth-of-type(3) { grid-area: d; justify-self: start; text-align: left; }
+  .rwtab .rw.rwt > .got { grid-area: b; }
+}
+
+/* Allgemeine Daten-Tabelle (Mod-Wirkung, Ressourcen-Bedarf) */
+table.dtab { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+table.dtab th, table.dtab td { padding: 7px 12px; text-align: left; vertical-align: middle; border-top: 1px solid rgba(255,255,255,.05); }
+table.dtab thead th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-top: 0; background: rgba(255,255,255,.02); }
+table.dtab tbody tr:first-child th, table.dtab tbody tr:first-child td { border-top: 0; }
+table.dtab .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.dtab td.muted { color: var(--muted); font-size: 13px; }
+table.modfx tbody th { width: 120px; color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; }
+table.modfx td { line-height: 1.5; }
+table.usetab td.it a { display: inline-flex; align-items: center; gap: 8px; }
+table.usetab td.it .th { width: 26px; height: 26px; }
+table.usetab tr.best td.it a span { font-weight: 600; }
+table.usetab tr.best { background: var(--teal-dim); }
+span.th:empty { visibility: hidden; }
+
+/* Teile → Ressourcen als Tabelle über die volle Breite */
+table.restab { grid-column: 1 / -1; }
+table.restab td.it { white-space: nowrap; }
+table.restab td.it .th { width: 26px; height: 26px; margin-right: 8px; }
+table.restab td.it a { font-weight: 600; }
+table.restab td.for { font-size: 13px; line-height: 1.45; }
+table.restab td.for a { color: var(--text); }
+table.restab td.for a:hover { color: var(--gold); }
+table.restab tr.ok td.it a { color: var(--ok); }
+table.restab .okc { color: var(--ok); font-weight: 700; }
+table.restab .resstep button, table.restab .resstep input { height: 28px; }
+@media (max-width: 760px) {
+  table.restab thead { display: none; }
+  table.restab, table.restab tbody, table.restab td { display: block; width: auto; }
+  table.restab tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 4px 14px; padding: 8px 10px; border-top: 1px solid rgba(255,255,255,.05); }
+  table.restab td { padding: 0; border: 0; }
+  table.restab td.it { grid-column: 1 / 3; grid-row: 1; }
+  table.restab td:nth-child(4) { grid-column: 3; grid-row: 1; justify-self: end; }
+  table.restab td.num { grid-row: 2; text-align: left; font-size: 13px; }
+  table.restab td.num::before { content: attr(data-l) " "; color: var(--muted); }
+  table.restab td.for { grid-column: 1 / -1; grid-row: 3; }
+}
