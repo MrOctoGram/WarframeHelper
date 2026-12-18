@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-sternenkarte",
+      "date": "2026-12-18",
+      "title": "Sternenkarte, Kalender und Relikt-Runden",
+      "items": [
+        "Neu unter Mehr: Sternenkarte. Zeigt je Planet, welche Knoten du noch nie geschafft hast, plus deinen Stahlpfad-Fortschritt. Offene Knoten geben auch Mastery.",
+        "Neu unter Mehr: Kalender für die nächsten 7 Tage mit Tages- und Wochen-Reset, Baro, Varzia, Nightwave-Ende und Schiedsgerichten in Überleben und Verteidigung.",
+        "Auf Relikt-Seiten, die du besitzt: „Mitspieler suchen“ kopiert einen fertigen Text für den Rekrutierungs-Chat im Spiel, z. B. für eine Radshare-Runde."
+      ]
+    },
+    {
       "id": "2026-12-18-buildwerte",
       "date": "2026-12-18",
       "title": "Build-Werte und Ausrüstung zur Mission",
