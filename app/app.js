@@ -1437,10 +1437,10 @@
     const { kind, arg } = state.page;
     if (kind === "find" && document.activeElement?.id === "ex-q") return;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
-    $("#back").hidden = kind === "today" || kind === "more";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : "";
+    $("#back").hidden = kind === "today" || kind === "more" || kind === "cockpit";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "cockpit" ? K().page() : "";
     const t = el.querySelector("h1");
-    document.title = t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
+    document.title = kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
 
   // ---------- Plan: Was mache ich diese Welle? ----------
@@ -2425,14 +2425,16 @@
   // Sternenkarte, Kalender, Relikt-Runde: app/chart.js
   let chartApi = null;
   const C = () => chartApi ||= window.WFH_CHART({ state, esc: escapeHtml, fmt, render, missionHref, arbys: () => L().arbys(), loadArbys: () => L().loadArbys() });
-  let liveApi = null;
+  let liveApi = null, cockpitApi = null;
+  const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, itemHref, partHref, relicHref, missionHref, nodeTypeDe,
+    planData, partDe, imgHtml, itemStatusMap, relicWorth, L, D, G });
   const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partCount, partProgress, partDe,
     planData, buildCheck, craftNeeds, resCount, foundryList, foundryHtml, byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
     worldHtml, fmtWhen, modById, modCount, loadWorld });
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
-  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender" };
+  const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Zentrale", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", cockpit: "Cockpit" };
   const MORE_KINDS = ["more", "goals", "riven", "missions", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn", "star", "cal"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
@@ -2451,6 +2453,7 @@
     else if (path === "ziele") { state.page = { kind: "goals" }; }
     else if (path === "mehr") { state.page = { kind: "more" }; }
     else if (path === "live") { state.page = { kind: "live" }; loadWorld(); }
+    else if (path === "cockpit") { state.page = { kind: "cockpit" }; loadWorld(); }
     else if (path === "benachrichtigungen") { state.page = { kind: "push" }; }
     else if (path === "verlauf") { state.page = { kind: "history" }; }
     else if (path === "wiedereinstieg") { state.page = { kind: "return" }; }
@@ -2476,6 +2479,7 @@
     const tab = MORE_KINDS.includes(cur) ? "more" : cur;
     document.querySelectorAll("#tabs a").forEach((a) => { a.classList.toggle("on", a.dataset.view === tab); a.classList.toggle("sub-on", a.dataset.view === "more" && ["parts", "mods", "builds"].includes(tab)); });
     window.WFHUi?.routed(tab);
+    document.body.classList.toggle("is-cockpit", cur === "cockpit");
     if (!state.page) document.title = `${TAB_TITLES[state.view] || "Plan"} · WarframeHelper`;
     render();
     window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
@@ -2824,8 +2828,21 @@
     const pr = prices().p[slug];
     return { n: rw.n, name: rwName(rw, statusMap), label: v.label, cls: v.cls, prio: v.prio, ducats: rw.d || null, plat: pr?.sell ?? null, slug };
   }
+  const pcScore = (o) => o.prio <= 1 ? 100000 - o.prio * 10000 + (o.ducats || 0)
+    : o.prio === 2 ? (/2x|2 x/i.test(o.n) ? 155 : 145)
+    : (o.ducats || 0) * 10 + Math.min(9, (o.plat || 0) / 100);
   window.wfhPc = {
     ready: () => !!(state.relics && state.items.length),
+    // Cockpit: Belohnungen per Name bewerten (gleiche Regeln wie rewardInfo), beste markiert
+    rankRewards(names) {
+      if (!state.relics) return null;
+      const statusMap = itemStatusMap();
+      const out = (names || []).map((t) => { const m = pcMatch(String(t || ""), statusMap); return m ? pcRewardInfo(m.e.rw, statusMap) : null; });
+      let best = null;
+      for (const o of out) if (o && (!best || pcScore(o) > pcScore(best))) best = o;
+      if (best) best.best = true;
+      return out;
+    },
     // texts: [{t: "Akstiletto Prime Verbindung", x: 812}, ...] -> erkannte Belohnungen, beste markiert
     rewardInfo(texts) {
       if (!state.relics) return { ok: false, error: "Relikt-Daten noch nicht geladen" };
@@ -2855,9 +2872,7 @@
       out.sort((a, b) => a.x - b.x);
       // Bestes: erst was dir fehlt (letztes Teil zuerst), sonst Dukaten (Tom verkauft kaum), Platin nur bei Gleichstand
       // Tom 17.12.: Platin nur ganz zuletzt; Forma nur, wenn sonst bloß 15-Dukaten-Teile da sind (2x Forma schlägt die auch)
-      const score = (o) => o.prio <= 1 ? 100000 - o.prio * 10000 + (o.ducats || 0)
-        : o.prio === 2 ? (/2x|2 x/i.test(o.n) ? 155 : 145)
-        : (o.ducats || 0) * 10 + Math.min(9, (o.plat || 0) / 100);
+      const score = pcScore;
       let best = null;
       for (const o of out) if (!o.unk && (!best || score(o) > score(best))) best = o;
       if (best) best.best = true;

@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-cockpit",
+      "date": "2026-12-18",
+      "title": "Neu am PC: das Cockpit für den zweiten Bildschirm",
+      "items": [
+        "Taste C (oder „Cockpit“ in der Seitenleiste) öffnet eine Ansicht, die den ganzen Bildschirm füllt. Mit Esc, C oder × geht es zurück.",
+        "Links steht, was gerade passiert: im Orbiter der nächste Handgriff und eine gute Mission für dich, in der Mission Zeit, Welle, nächste Rotation und die Drops, am Relikt-Bildschirm groß „Nimm das“ mit allen Optionen.",
+        "In der Mitte die ersten Schritte deines Plans, deine Ziele und Void-Risse für deine Relikte. Rechts Weltzyklen, Schmiede und die Tagesaufgaben zum Abhaken.",
+        "Unten dein Mastery-Stand und die Bilanz der Sitzung. Im PC-Programm geht das Cockpit von selbst auf, wenn du Warframe startest (unten rechts abschaltbar)."
+      ]
+    },
+    {
       "id": "2026-12-18-sternenkarte",
       "date": "2026-12-18",
       "title": "Sternenkarte, Kalender und Relikt-Runden",
