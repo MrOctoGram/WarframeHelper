@@ -174,6 +174,114 @@ window.WFHBuilds = (() => {
     return { miss, notMax };
   }
 
+  // ---------- Build-Werte (app/buildstats.js, Grundwerte data/stats.json) ----------
+  let baseStats = null, statsLoading = false;
+  function loadStats() {
+    if (baseStats || statsLoading) return;
+    statsLoading = true;
+    fetch(`data/stats.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { baseStats = d.stats || {}; rerender(); }).catch(() => { baseStats = {}; });
+  }
+  const STAT_ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "ex", "aura", "stance"];
+  function modList(b) {
+    const idx = modIdx();
+    if (!idx) return [];
+    return STAT_ORDER.filter((k) => b.mods[k]).map((k) => { const m = idx.byId[b.mods[k].id]; return m && { st: m.st || [], max: m.max || 0, r: b.mods[k].r ?? 0, n: m.de }; }).filter(Boolean);
+  }
+  // Ergebnis für einen Build: Warframe- oder Waffenwerte (null bei Begleitern, Archwing usw.)
+  function buildStats(b) {
+    const it = itemOf(b);
+    if (!it || !window.WFHStats) return null;
+    loadStats();
+    const base = baseStats?.[it.id];
+    if (it.group === "Warframes") return WFHStats.frame(base, modList(b));
+    if (["Primär", "Sekundär", "Nahkampf"].includes(it.group)) return WFHStats.weapon(base, modList(b));
+    return null;
+  }
+  const pctTxt = (v, d = 0) => `${(v * 100).toFixed(d).replace(".", ",")} %`;
+  const numTxt = (v, d = 1) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString("de-DE") : v.toFixed(d).replace(".", ",").replace(/,0$/, ""));
+  const signed = (v) => (v > 0 ? "+" : "") + numTxt(v);
+  function statsHtml(b) {
+    const x = buildStats(b);
+    if (!x) return "";
+    if (!baseStats) return `<section class="bstats"><h3>Build-Werte</h3><div class="m">Lade Grundwerte …</div></section>`;
+    const extra = Object.entries(x.other || {}).filter(([, v]) => v);
+    const extraHtml = extra.length ? `<div class="bst-extra">${extra.map(([k, v]) => `<span class="tag">${signed(v)}${k.endsWith(" %") ? " %" : ""} ${esc(k.replace(/ %$/, ""))}</span>`).join("")}</div>` : "";
+    const condHtml = x.cond?.length ? `<details class="bst-cond"><summary>${x.cond.length} Effekt${x.cond.length > 1 ? "e" : ""} mit Bedingung</summary><ul>${x.cond.map((c) => `<li>${A.elemText(c.text)}${c.full ? "" : ` <small class="m">(Wert auf Maximalrang)</small>`}</li>`).join("")}</ul></details>` : "";
+    if (x.kind === "frame") {
+      const G = [["str", "Stärke", "Mehr Schaden, Heilung, Buffs"], ["dur", "Dauer", "Wie lange Fähigkeiten halten"], ["rng", "Reichweite", "Radius und Reichweite"], ["eff", "Effizienz", "Weniger Energiekosten, max. 175 %"]];
+      const gauge = ([k, n, tip]) => {
+        const v = x.abil[k];
+        const w = Math.min(100, (v / 3) * 100);
+        const cls = v > 1.005 ? "up" : v < 0.995 ? "down" : "";
+        const capped = k === "eff" && x.effRaw > 1.75 ? ` <small>(Rest verpufft, ${pctTxt(x.effRaw)})</small>` : "";
+        return `<div class="bst-g ${cls}" title="${tip}"><div class="bst-gh"><span>${n}</span><b>${pctTxt(v)}</b></div>
+          <div class="bst-bar"><i style="width:${w.toFixed(1)}%"></i><s style="left:${(100 / 3).toFixed(2)}%"></s></div>${capped}</div>`;
+      };
+      const V = [["h", "Gesundheit"], ["s", "Schilde"], ["a", "Rüstung"], ["e", "Energie"]];
+      return `<section class="bstats"><h3>Build-Werte</h3><div class="bst-gauges">${G.map(gauge).join("")}</div>
+        ${x.vit ? `<div class="bst-vit">${V.map(([k, n]) => `<div><small>${n}</small><b>${x.vit[k].toLocaleString("de-DE")}</b></div>`).join("")}</div><div class="m">Grundwerte aus den Spieldaten (Rang 30), ohne Arkana, Archon-Scherben und Helminth.</div>` : ""}
+        ${extraHtml}${condHtml}</section>`;
+    }
+    if (x.noBase) return `<section class="bstats"><h3>Build-Werte</h3><div class="m">Für diese Waffe fehlen Grundwerte.</div>${extraHtml}${condHtml}</section>`;
+    const parts = Object.entries(x.dmg).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]);
+    const chip = (t) => (window.WFElem ? WFElem.chip(t) : esc(t));
+    const facs = Object.values(A.factions || {}).map((f) => ({ f, fit: WFHStats.factionFit(x.elements, f.weak, f.res || []) })).filter((o) => o.fit.score > 0);
+    const rows = [
+      ["Schaden pro Treffer", numTxt(x.total)],
+      ["Krit. Chance", pctTxt(x.cc, x.cc < 0.1 ? 1 : 0)],
+      ["Krit. Multiplikator", `${numTxt(x.cd, 2)}×`],
+      ["Statuschance", pctTxt(x.sc, x.sc < 0.1 ? 1 : 0)],
+      [x.melee ? "Angriffsgeschw." : "Feuerrate", numTxt(x.fr, 2)],
+      ...(x.melee ? [] : [["Mehrfachschuss", `${numTxt(x.ms, 2)}×`], ["Magazin", x.mag ?? "–"], ["Nachladen", x.rl ? `${numTxt(x.rl, 2)} s` : "–"]]),
+    ];
+    const gain = x.baseDps > 0 ? Math.round((x.dps / x.baseDps - 1) * 100) : 0;
+    return `<section class="bstats"><h3>Build-Werte</h3>
+      <div class="bst-dps"><small>Ø Schaden pro Sekunde (grob, ohne Nachladen und Status)</small><b data-count="${Math.round(x.dps)}">${Math.round(x.dps).toLocaleString("de-DE")}</b>${gain ? `<span class="tag ${gain > 0 ? "ok" : ""}">${gain > 0 ? "+" : ""}${gain.toLocaleString("de-DE")} % durch Mods</span>` : ""}</div>
+      <div class="bst-dmg">${parts.map(([t, v]) => `<div class="bst-el"><span>${chip(t)}</span><b>${numTxt(v)}</b><i style="width:${((v / x.total) * 100).toFixed(1)}%"></i></div>`).join("")}</div>
+      <div class="bst-rows">${rows.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")}</div>
+      ${facs.length ? `<div class="bst-fit">Stark gegen ${facs.sort((a, b) => b.fit.score - a.fit.score).map((o) => `<b>${esc(o.f.n)}</b>`).join(", ")}</div>` : x.elements.length ? "" : `<div class="m">Noch kein Element-Mod drin.</div>`}
+      ${extraHtml}${condHtml}</section>`;
+  }
+  // Elemente eines Builds (für Missions-Tipps)
+  function elementsOf(b) { const x = buildStats(b); return x && x.kind === "weapon" ? x.elements || [] : null; }
+
+  // ---------- Ausrüstung zur Mission ----------
+  // f = Fraktion aus app.js FACTIONS ({n, weak, res}); type = Missionstyp (englisch, z. B. Survival)
+  const LOOT_FRAMES = /^(Nekros|Khora|Hydroid|Atlas|Ivara)/;
+  function loadout(f, type) {
+    loadStats();
+    const mine = Object.entries(builds()).map(([id, b]) => ({ id, b, it: itemOf(b) })).filter((o) => o.it);
+    const weapons = [], frames = [];
+    for (const o of mine) {
+      if (o.it.group === "Warframes") { frames.push(o); continue; }
+      const el = elementsOf(o.b);
+      if (!el) continue;
+      const fit = f ? WFHStats.factionFit(el, f.weak, f.res || []) : { score: 0, good: [], bad: [] };
+      const tips = f && fit.good.length === 0 ? WFHStats.suggestElement(el, f.weak) : [];
+      weapons.push({ ...o, el, fit, tips });
+    }
+    weapons.sort((a, b) => b.fit.score - a.fit.score || (b.b.up || "").localeCompare(a.b.up || ""));
+    const loot = /Survival|Defense|Überleben|Verteidigung/.test(type || "");
+    frames.sort((a, b) => (loot ? Number(LOOT_FRAMES.test(b.it.name)) - Number(LOOT_FRAMES.test(a.it.name)) : 0) || (b.b.up || "").localeCompare(a.b.up || ""));
+    return { weapons, frames, loot };
+  }
+  function loadoutHtml(f, type) {
+    if (!window.WFHStats) return "";
+    const lo = loadout(f, type);
+    if (!lo.weapons.length && !lo.frames.length) return `<section class="bload"><h3>Deine Ausrüstung</h3><div class="m">Leg in der <a href="#/builds">Build-Sammlung</a> Builds an, dann schlage ich hier vor, was du mitnimmst.</div></section>`;
+    if (!baseStats || !modIdx()) return `<section class="bload"><h3>Deine Ausrüstung</h3><div class="m">Lade …</div></section>`;
+    const chip = (t) => (window.WFElem ? WFElem.chip(t) : esc(t));
+    const fr = lo.frames[0];
+    const w = lo.weapons.slice(0, 3);
+    const wHtml = w.map((o) => `<a class="bload-i${o.fit.score > 0 ? " good" : o.fit.score < 0 ? " bad" : ""}" href="${buildHref(o.id)}">${A.imgHtml(o.it)}
+      <div><b>${esc(o.it.name)}</b> <small class="m">${esc(o.b.name)}</small>
+      <div class="tags">${o.el.map(chip).join(" ") || `<span class="m">ohne Element</span>`}${o.fit.good.length ? ` <span class="tag ok">trifft Schwäche</span>` : ""}${o.fit.bad.length ? ` <span class="tag">${o.fit.bad.join(", ")} wird abgeschwächt</span>` : ""}</div>
+      ${o.tips.length ? `<div class="m">Tipp: mit ${chip(o.tips[0].add)}-Mod wird daraus ${chip(o.tips[0].gives)}</div>` : ""}</div></a>`).join("");
+    const fHtml = fr ? `<a class="bload-i frame" href="${buildHref(fr.id)}">${A.imgHtml(fr.it)}<div><b>${esc(fr.it.name)}</b> <small class="m">${esc(fr.b.name)}</small>
+      <div class="m">${lo.loot && LOOT_FRAMES.test(fr.it.name) ? "Mehr Beute in Überleben und Verteidigung" : "Dein zuletzt bearbeiteter Frame-Build"}</div></div></a>` : "";
+    return `<section class="bload"><h3>Deine Ausrüstung${f ? ` gegen ${esc(f.n)}` : ""}</h3><div class="bload-l">${fHtml}${wHtml}</div></section>`;
+  }
+
   // ---------- Teil-Code ----------
   const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -439,7 +547,7 @@ window.WFHBuilds = (() => {
           ${c.L.arcs ? `<div class="barcs">${arcSlots}</div>` : ""}
         </div>
         ${preview ? "" : `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den kleinen Kreis oben links: Slot-Polarität setzen (gedrückt halten: rückwärts). Grüne Kapazität = Polarität passt, rot = passt nicht.</div>`}
-      </div><div class="pcol">${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : (S().partsSync || "")}</div></div></div>`;
+      </div><div class="pcol">${statsHtml(b)}${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : (S().partsSync || "")}</div></div></div>`;
   }
   // Ersatz für fehlende Primed-Mods: die normale Version, wenn vorhanden
   function subst(m) {
@@ -648,7 +756,7 @@ window.WFHBuilds = (() => {
 
   function init(api) { A = api; bind(); }
   return {
-    init, renderList, itemSection, loadArcanes, usingMod,
+    init, renderList, itemSection, loadArcanes, usingMod, statsHtml, loadoutHtml, loadout,
     page: (kind, arg) => (kind === "bi" ? previewPage(arg) : page(arg)),
     // Für Tests
     _encode: encode, _decode: decode, _calc: calc,
