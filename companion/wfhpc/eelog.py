@@ -35,6 +35,8 @@ ROTATION = "AABC"
 
 _TS = re.compile(r"^!?(\d+\.\d+)\s+(\w+)\s+\[\w+\]:\s?(.*)$")
 _INFO_KV = re.compile(r"^\s*\"?(missionType|faction|minEnemyLevel|maxEnemyLevel|location|levelOverride|descText)\"?\s*[=:]\s*\"?([^\",]*)\"?,?\s*$")
+_SQUAD = re.compile(r"AddSquadMember: .*squadCount=(\d+)")
+_PLAY_INPUT = "filter /Lotus/Types/Player/"  # Steuerung wieder beim Spieler (Pausenmenü zu)
 _REWARD = re.compile(r"VoidProjections: local player gets reward (\S+)")
 _RELIC_CHOICE = re.compile(r"dass du ((?:Lith|Meso|Neo|Axi|Requiem)-Relikt: [\w]+)(?: \[([^\]]+)\])?")
 _RELIC_CHOICE_EN = re.compile(r"(?:want to|sure you want to) (?:use|equip)?\s*((?:Lith|Meso|Neo|Axi|Requiem) [A-Z]\d+) Relic(?: \[([^\]]+)\])?", re.I)
@@ -72,14 +74,31 @@ class LogState:
         self._info = None        # gerade gelesener MissionInfo-Block
         self._pending_load = False
         self._picker_at = -1e9
+        self.squad = 1           # Spieler im Trupp (1 = allein)
 
     # ---------------------------------------------------------------------------------------
     def snapshot(self):
         m = dict(self.mission or {})
         if m.get("started"):
-            m["elapsed"] = max(0, int(self.clock() - m["started"]))
+            m["elapsed"] = self.elapsed()
+            m["paused_now"] = bool(m.get("paused_since"))
         return {"in_mission": self.in_mission, "mission": m or None, "selected": self.selected,
                 "relic_screen": self.relic_screen, "chosen_relic": self.chosen_relic}
+
+    def elapsed(self):
+        """Missionszeit wie im Spiel: Wanduhr seit Start minus Pausen (Pausenmenü allein = Spiel steht)."""
+        m = self.mission or {}
+        if not m.get("started"):
+            return None
+        now = self.clock()
+        p = m.get("paused", 0.0) + (now - m["paused_since"] if m.get("paused_since") else 0.0)
+        return max(0, int(now - m["started"] - p))
+
+    def _pause_end(self):
+        m = self.mission
+        if m and m.get("paused_since"):
+            m["paused"] = m.get("paused", 0.0) + max(0.0, self.clock() - m["paused_since"])
+            m["paused_since"] = None
 
     def _new_mission(self, name, node=None):
         tier = None
@@ -151,10 +170,23 @@ class LogState:
                 self.mission["wave"] = 0
                 self.mission["rewards"] = 0
                 self._pending_load = True
+        elif "AddSquadMember:" in msg:
+            q = _SQUAD.search(msg)
+            if q:
+                self.squad = int(q.group(1))
+        elif "MatchingService::LeaveSquad" in msg or "MatchingService::SquadSessionDeleted" in msg:
+            self.squad = 1
+        elif "CmdShowPauseMenu" in msg:
+            # Allein steht das Spiel samt Missionsuhr, solange das Pausenmenü offen ist
+            if self.in_mission and self.mission and self.mission.get("started") and self.squad <= 1 and not self.mission.get("paused_since"):
+                self.mission["paused_since"] = self.clock()
+        elif _PLAY_INPUT in msg and "InitMapping" in msg:
+            self._pause_end()
         elif "Progress.lua: ProgressScreenClosed" in msg:
             # Ladebildschirm weg: jetzt läuft die Mission (Uhr startet)
             if self.in_mission and self.mission and not self.mission.get("started"):
                 self.mission["started"] = self.clock()
+                self.mission["paused"], self.mission["paused_since"] = 0.0, None
                 self._pending_load = False
                 ev.append({"type": "mission_start", "mission": dict(self.mission)})
         elif "WaveDefend.lua: Defense wave:" in msg:
@@ -167,6 +199,13 @@ class LogState:
                 ev.append({"type": "wave", "wave": w, "rotation": rotation((w - 1) // DEF_WAVES)})
         elif "SurvivalReward.lua: RewardUtilities: Gave reward tier" in msg and self.mission:
             self.mission["rewards"] += 1
+            # Überleben: Belohnung kommt genau alle 5:00 Spielzeit -> Uhr daran ausrichten
+            if self.mission.get("type_id") == "MT_SURVIVAL" and self.mission.get("started"):
+                target = self.mission["rewards"] * 300
+                el = self.elapsed()
+                if el is not None and abs(el - target) <= 120:
+                    self._pause_end()
+                    self.mission["paused"] = self.mission.get("paused", 0.0) + (el - target)
             ev.append({"type": "reward_round", "count": self.mission["rewards"]})
         elif "Dialog::CreateOkCancel(" in msg and ("Relikt" in msg or "Relic" in msg):
             c = _RELIC_CHOICE.search(msg) or _RELIC_CHOICE_EN.search(msg)

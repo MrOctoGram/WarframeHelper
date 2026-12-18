@@ -107,3 +107,20 @@ button.ck-opt:hover { border-color: var(--gold); background: rgba(217,180,106,.1
 .ck-more > .m { margin-bottom: .2em; }
 .ck-more .ck-row b { font-size: 1em; white-space: normal; }
 .ck-gear svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* Weitere gute Missionen: Name anklickbar, darunter die konkreten Sachen (Dez 2026) */
+.ck-mrow { padding: .45em 0; border-bottom: 1px solid var(--line); display: grid; gap: .3em; }
+.ck-mrow:last-child { border-bottom: 0; }
+.ck-mname { display: flex; justify-content: space-between; gap: .8em; align-items: baseline; color: inherit; text-decoration: none; }
+.ck-mname b { font-family: var(--display); font-weight: 600; }
+.ck-mname:hover b, .ck-mname:focus-visible b { color: var(--gold-2); }
+.ck-mrow.pref .ck-mname b { color: var(--gold-2); }
+.ck-mits { display: flex; flex-wrap: wrap; gap: .3em; }
+.ck-it { font-size: .85em; padding: .12em .55em; border-radius: 999px; border: 1px solid var(--line); background: rgba(26,36,52,.6); }
+.ck-it a, a.ck-it { color: inherit; text-decoration: none; }
+.ck-it.v3 { border-color: rgba(84, 214, 199, .55); }
+.ck-it.v1 { border-color: rgba(214, 178, 96, .45); }
+.ck-it.more { opacity: .75; }
+.ck-drop b a { color: inherit; text-decoration: none; }
+.ck-drop b a:hover { text-decoration: underline; }
+.ck-all { display: block; margin-top: .6em; }

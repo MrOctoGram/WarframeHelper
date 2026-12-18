@@ -65,13 +65,14 @@ window.WFH_EXTRAS = function (api) {
     { k: "keep", t: "Behalten", i: "◆" },
     { k: "forma", t: "Forma-Projekt", i: "⬡" },
     { k: "sell", t: "Kann weg", i: "↗" },
+    { k: "gone", t: "Nicht mehr da", i: "∅", title: "Verkauft oder verbaut: zählt nicht mehr als Bauzutat" },
   ];
   const marksOf = (id) => state.parts.marks?.[id] || {};
   function setMark(id, k) {
     const all = (state.parts.marks ||= {});
     const m = { ...(all[id] || {}) };
     const t = new Set(m.t || []);
-    if (t.has(k)) t.delete(k); else { t.add(k); if (k === "sell") t.delete("keep"); if (k === "keep") t.delete("sell"); }
+    if (t.has(k)) t.delete(k); else { t.add(k); if (k === "sell") t.delete("keep"); if (k === "keep") t.delete("sell"); if (k === "gone") { t.delete("keep"); t.delete("sell"); } }
     m.t = [...t];
     if (!m.t.length) delete m.t;
     if (Object.keys(m).length) all[id] = m; else delete all[id];
@@ -87,7 +88,7 @@ window.WFH_EXTRAS = function (api) {
   function marksHtml(i) {
     const m = marksOf(i.id);
     const t = new Set(m.t || []);
-    return `<div class="ex-marks" data-exid="${esc(i.id)}">${MARKS.map((x) => `<button class="ex-mark k-${x.k}${t.has(x.k) ? " on" : ""}" data-exmark="${x.k}" aria-pressed="${t.has(x.k)}"><span>${x.i}</span>${x.t}</button>`).join("")}
+    return `<div class="ex-marks" data-exid="${esc(i.id)}">${MARKS.map((x) => `<button class="ex-mark k-${x.k}${t.has(x.k) ? " on" : ""}" data-exmark="${x.k}" aria-pressed="${t.has(x.k)}"${x.title ? ` title="${x.title}"` : ""}><span>${x.i}</span>${x.t}</button>`).join("")}
       <textarea class="ex-note" data-exnote rows="${m.n ? 2 : 1}" placeholder="Notiz, z. B. „mit Gift-Riven bauen“">${esc(m.n || "")}</textarea></div>`;
   }
   const markBadges = (id) => (marksOf(id).t || []).map((k) => { const x = MARKS.find((y) => y.k === k); return x ? `<span class="ex-badge k-${k}" title="${x.t}">${x.i}</span>` : ""; }).join("");
@@ -107,7 +108,7 @@ window.WFH_EXTRAS = function (api) {
     { k: "sekundär", t: "Sekundär", f: (x) => x.i.group === "Sekundär" },
     { k: "nahkampf", t: "Nahkampf", f: (x) => x.i.group === "Nahkampf" },
     { k: "neu", t: "Neu (2026)", f: (x) => (x.i.released || "") >= "2026-01-01" },
-    ...MARKS.map((m) => ({ k: m.k === "fav" ? "favorit" : m.k === "keep" ? "behalten" : m.k === "forma" ? "forma" : "kannweg", t: `${m.i} ${m.t}`, f: (x) => (marksOf(x.i.id).t || []).includes(m.k) })),
+    ...MARKS.map((m) => ({ k: { fav: "favorit", keep: "behalten", forma: "forma", sell: "kannweg", gone: "nichtmehrda" }[m.k], t: `${m.i} ${m.t}`, f: (x) => (marksOf(x.i.id).t || []).includes(m.k) })),
     { k: "notiz", t: "Mit Notiz", f: (x) => !!marksOf(x.i.id).n },
   ];
   let query = "";

@@ -524,6 +524,11 @@
   const partDe = (p) => p.de || PART_DE[p.part] || p.part;
   const partCount = (id, p) => state.parts.have[partKey(id, p.part)] || 0;
   function partsOf(i) { return state.farm?.[i.id]?.parts || []; }
+  // Markierung „Nicht mehr da“: Item verkauft oder verbaut. Zählt als Bauzutat dann nicht mehr als vorhanden.
+  const isGone = (id) => (state.parts.marks?.[id]?.t || []).includes("gone");
+  // Wie viele Stück eines Teils noch fehlen ("2× Klinge")
+  const partLeft = (i, p) => Math.max(0, (p.count || 1) - Math.min(partCount(i.id, p), p.count || 1));
+  const partLeftDe = (i, p) => { const n = partLeft(i, p); return `${n > 1 ? `${n}× ` : ""}${partDe(p)}`; };
   // Bauteile, die erst als Blaupause kommen und in der Schmiede gebaut werden müssen
   // (Warframe-Teile, Necramech/Archwing, Nicht-Prime-Waffenteile). Prime-Waffenteile sind gleich fertig.
   // Bauteil kommt als Blaupause: laut Rezeptdaten (craft), sonst Faustregel für ältere Daten
@@ -1464,22 +1469,35 @@
     const statusMap = itemStatusMap();
     const mr = state.profile.mr;
     const missing = state.items.filter((i) => statusMap[i.id].status === "missing" && i.mr <= mr);
-    const ready = [], close = [];
+    const ready = [], close = [], pre = [];
     const missions = {};
+    const addMission = (i, p, open) => {
+      if (p.how === "vaulted" || p.how === "unknown") return;
+      const o = p.options?.[0];
+      const node = o && nodeOf(o.text);
+      if (!node) return;
+      const m = (missions[node] ||= { node, tip: o.tip, parts: [], items: new Set(), mastery: 0 });
+      m.parts.push({ i, p, text: o.text });
+      if (!m.items.has(i.id)) { m.items.add(i.id); m.mastery += open; }
+    };
+    // Vorstufe fehlt (z. B. Zerbrochenes War verkauft): erst die wieder bauen
+    const checkPre = (i) => {
+      for (const n of buildNeeds(i).needs) {
+        if (!isGone(n.id)) continue;
+        const pi = byId()[n.id];
+        const ppr = pi && partProgress(pi);
+        if (!pi || !ppr) continue;
+        pre.push({ i: pi, for: i, st: statusMap[i.id], pr: ppr });
+        for (const p of ppr.missing) addMission(pi, p, statusMap[i.id].open);
+      }
+    };
     for (const i of missing) {
       const pr = partProgress(i);
       if (!pr || !pr.need) continue;
+      if (pr.have) checkPre(i);
       if (!pr.missing.length) { ready.push({ i, st: statusMap[i.id] }); continue; }
       if (pr.have && pr.missing.length === 1) close.push({ i, st: statusMap[i.id], p: pr.missing[0] });
-      for (const p of pr.missing) {
-        if (p.how === "vaulted" || p.how === "unknown") continue;
-        const o = p.options?.[0];
-        const node = o && nodeOf(o.text);
-        if (!node) continue;
-        const m = (missions[node] ||= { node, tip: o.tip, parts: [], items: new Set(), mastery: 0 });
-        m.parts.push({ i, p, text: o.text });
-        if (!m.items.has(i.id)) { m.items.add(i.id); m.mastery += statusMap[i.id].open; }
-      }
+      for (const p of pr.missing) addMission(i, p, statusMap[i.id].open);
     }
     ready.sort((a, b) => b.st.open - a.st.open);
     close.sort((a, b) => (a.p.how === "vaulted") - (b.p.how === "vaulted") || b.st.open - a.st.open);
@@ -1495,7 +1513,8 @@
       const s = c - (statusMap[i.id].status === "missing" ? p.count || 1 : 0);
       if (s > 0) { spare += s; spareD += (ducats(i, p) || 0) * s; }
     }
-    return { ready, close: close.slice(0, 5), topMissions, crack, level, spare, spareD };
+    pre.sort((a, b) => a.pr.missing.length - b.pr.missing.length || b.st.open - a.st.open);
+    return { ready, close: close.slice(0, 5), pre, topMissions, crack, level, spare, spareD };
   }
 
   const linkItem = (i) => `<a href="${itemHref(i.id)}">${escapeHtml(i.name)}</a>`;
@@ -1589,14 +1608,16 @@
       const lack = readyAll.filter((x) => x.b.resOk === false || x.b.missingItems.length);
       const unk = readyAll.filter((x) => x.b.resOk === null && !x.b.missingItems.length);
       const grp = (title, list, extra = "") => list.length ? `<div class="pline"><b>${title}</b>${extra}<div class="linkrow">${list.slice(0, 8).map(pill).join("")}${list.length > 8 ? `<span class="muted">+${list.length - 8} weitere</span>` : ""}</div></div>` : "";
-      const lackWhy = lack.length ? `<div class="m">${lack.slice(0, 4).map((x) => `${escapeHtml(x.i.name)}: ${[...x.b.missingRes.map((r) => `${fmt(r.c - resCount(r.n))} ${escapeHtml(r.de)}`), ...x.b.missingItems.map((n) => escapeHtml(byId()[n.id]?.name || ""))].join(", ")}`).join(" · ")}</div>` : "";
+      const lackWhy = lack.length ? `<div class="m">${lack.slice(0, 4).map((x) => `${escapeHtml(x.i.name)}: ${[...x.b.missingRes.map((r) => `${fmt(r.c - resCount(r.n))} ${escapeHtml(r.de)}`), ...x.b.missingItems.map((n) => escapeHtml(byId()[n.id]?.de || byId()[n.id]?.name || ""))].join(", ")}`).join(" · ")}</div>` : "";
       steps.push({ t: "In der Schmiede bauen", sub: `Alle Bauteile fertig · zusammen +${fmt(readyAll.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
         grp("Kann sofort gebaut werden", ok) + grp("Es fehlen noch Ressourcen oder Items", lack, lackWhy) + grp(resKnown() ? "Ohne Ressourcen-Angabe" : "Ressourcen noch nicht eingetragen", unk, resKnown() ? "" : ` <span class="muted">(<a href="#/parts?res">eintragen</a>)</span>`) + `<div class="m">Danach leveln, die Mastery gibt es pro Rang.</div>` });
     }
     if (d.crack.length) steps.push({ t: "Diese Relikte öffnen", sub: "Aus deinem Bestand, mit Teilen, die dir fehlen", body:
       d.crack.map((x) => `<div class="pline"><a class="relic-name" href="${relicHref(x.name)}">${escapeHtml(x.name)}</a> <span class="muted">${x.count}× da</span><div class="m">${x.items.map((n) => linkify(n)).join(", ")}</div></div>`).join("") + fissurePills(d.crack.map((x) => x.name.split(" ")[0]), "Passende Void-Risse gerade") });
+    if (d.pre.length) steps.push({ t: "Erst die Vorstufe neu bauen", sub: "Die Zutat hast du nicht mehr (verkauft oder verbaut)", body:
+      d.pre.map((x) => `<div class="pline">${linkItem(x.i)} für ${linkItem(x.for)} <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.pr.missing.length ? `Es fehlt noch: ${x.pr.missing.map((p) => `<a href="${partHref(x.i.id, p.part)}">${escapeHtml(partLeftDe(x.i, p))}</a>`).join(", ")}${x.pr.missing[0].options?.[0] ? ` · ${linkify(x.pr.missing[0].options[0].text)}` : ""}` : `Alle Teile da: ${escapeHtml(x.i.de || x.i.name)} bauen, danach ${escapeHtml(x.for.name)}.`} Wenn gebaut: auf der Seite von ${escapeHtml(x.i.de || x.i.name)} „Nicht mehr da“ abwählen.</div></div>`).join("") });
     if (d.close.length) steps.push({ t: "Fast fertig: nur noch 1 Teil", sub: "Das letzte Teil holen, dann bauen", body:
-      d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partDe(x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
+      d.close.map((x) => `<div class="pline">${linkItem(x.i)} braucht <a href="${partHref(x.i.id, x.p.part)}">${escapeHtml(partLeftDe(x.i, x.p))}</a> <span class="muted">+${fmt(x.st.open)}</span><div class="m">${x.p.how === "vaulted" ? "Im Vault: nur per Handel oder bei Varzia" : linkify(x.p.options?.[0]?.text || "")}</div></div>`).join("") });
     const vs = D().vaultStep();
     if (vs) steps.push(vs);
     if (d.topMissions.length) steps.push({ t: "Farmen", sub: "Missionen, in denen die meisten fehlenden Teile droppen", body:
@@ -1841,7 +1862,7 @@
     const b = buildNeeds(i);
     const missingRes = b.res.filter((r) => resCount(r.n) < r.c);
     const statusMap = itemStatusMap();
-    const missingItems = b.needs.filter((n) => statusMap[n.id]?.status === "missing");
+    const missingItems = b.needs.filter((n) => statusMap[n.id]?.status === "missing" || isGone(n.id));
     return { ...b, missingRes, missingItems, resOk: !b.res.length ? true : resKnown() ? !missingRes.length : null };
   }
   const fmtDur = (s) => { if (!s) return ""; const h = Math.round(s / 3600); return h >= 24 && h % 24 === 0 ? `${h / 24} Tag${h > 24 ? "e" : ""}` : `${h} Std.`; };
@@ -2487,10 +2508,10 @@
   const resLink = (n, de) => (window.WFH_RES ? R().link(n, de) : escapeHtml(de));
   let liveApi = null, cockpitApi = null;
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, itemHref, partHref, relicHref, missionHref, nodeTypeDe,
-    planData, partDe, imgHtml, itemStatusMap, relicWorth, L, D, G });
+    planData, partDe, partLeftDe, imgHtml, itemStatusMap, relicWorth, modHref, L, D, G });
   const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partCount, partProgress, partDe,
     planData, buildCheck, craftNeeds, resCount, foundryList, foundryHtml, byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
-    worldHtml, fmtWhen, modById, modCount, loadWorld });
+    worldHtml, fmtWhen, modById, modCount, loadWorld, isGone, partLeftDe, modHref });
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert

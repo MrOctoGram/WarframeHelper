@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-18-missionen-plan-timer",
+      "date": "2026-12-18",
+      "title": "Mehr Missions-Vorschläge, genauere Missionsuhr",
+      "items": [
+        "Cockpit: „Gute Mission für dich jetzt“ zeigt jetzt bis zu zehn Missionen. Jede ist anklickbar, und statt „6 Sachen für dich“ stehen die konkreten Teile, Relikte und Mods da, auch die einzeln anklickbar.",
+        "Unter „Live für dich“ stehen ebenfalls zehn Missionen mit den Sachen, die dort für dich droppen.",
+        "„Nur noch …“ im Plan nennt jetzt auch die Anzahl, z. B. „2× Klinge“.",
+        "Neue Markierung „Nicht mehr da“ auf jeder Item-Seite: für Sachen, die du verkauft oder verbaut hast. War wird darum nicht mehr zum Bauen empfohlen, solange Zerbrochenes War fehlt. Stattdessen schlägt die App vor, erst die zwei fehlenden Klingen zu holen und Zerbrochenes War neu zu bauen. Danach die Markierung wieder abwählen.",
+        "PC-Programm 0.6.4: Die Missionsuhr hält an, solange du allein spielst und das Pausenmenü offen ist (das Spiel steht dann auch). In Überleben stellt sie sich bei jeder Belohnung auf die volle 5-Minuten-Marke. So driftet sie nicht mehr vom Spiel weg."
+      ]
+    },
+    {
       "id": "2026-12-18-ressourcen-seiten",
       "date": "2026-12-18",
       "title": "Neu: eine Seite für jede Ressource",

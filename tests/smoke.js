@@ -16,12 +16,17 @@ const items = read("data/items.json").items;
 const relics = read("data/relics.json").relics;
 const missions = read("data/missions.json");
 const mods = read("data/mods.json").mods;
-const xpInfo = items.slice(0, 400).map((it, n) => ({ ItemType: it.id, XP: n % 3 === 0 ? 10_000_000 : n % 3 === 1 ? 20_000 : 0 }));
+const xpInfo = items.slice(0, 400).filter((it) => it.name !== "War").map((it, n) => ({ ItemType: it.id, XP: n % 3 === 0 ? 10_000_000 : n % 3 === 1 ? 20_000 : 0 }));
 const profile = { fetchedAt: new Date().toISOString(), profile: { Results: [{ DisplayName: "Testspieler", PlayerLevel: 20, LoadOutInventory: { XPInfo: xpInfo }, PlayerSkills: { LPS_TACTICAL: 3, LPS_DRIFT_RIDING: 2, LPP_SPACE: 3000 }, Affiliations: [{ Tag: "SteelMeridianSyndicate", Standing: 120000, Title: 5 }, { Tag: "CetusSyndicate", Standing: 40000, Title: 2 }, { Tag: "PerrinSyndicate", Standing: -30000, Title: -1 }], DailyAffiliation: 12000, DailyAffiliationCetus: 26000, Missions: [{ Tag: "SolNode94", Completes: 12 }, { Tag: "SolNode94", Completes: 3, Tier: 1 }, { Tag: "SolNode130", Completes: 4 }, { Tag: "SolNode119", Completes: 1 }], LoadOutPreset: { FocusSchool: "AP_POWER" } }] } };
 const relicNames = Object.keys(relics).slice(0, 12);
 const parts = { updatedAt: new Date().toISOString(), inventurAt: new Date(Date.now() - 3 * 864e5).toISOString(), have: {}, bp: {}, res: { Forma: 5 }, mods: {}, goals: [] };
 for (const n of relicNames) for (const rw of relics[n].rw.slice(0, 2)) if (rw.i) parts.have[`${rw.i}|${rw.n.replace(/^.* Prime /, "").replace(/ Blueprint$/, "")}`] = 1;
 for (const m of mods.slice(0, 30)) parts.mods[m.id] = { 0: 2 };
+// War: Blaupause da, Zerbrochenes War verkauft (Markierung "Nicht mehr da"), davon nur Blaupause + Griff
+parts.have["/Lotus/Weapons/Tenno/Melee/Swords/StalkerTwo/StalkerTwoGreatSword|Blueprint"] = 1;
+parts.have["/Lotus/Weapons/Tenno/Melee/Swords/StalkerTwo/StalkerTwoSmallSword|Blueprint"] = 1;
+parts.have["/Lotus/Weapons/Tenno/Melee/Swords/StalkerTwo/StalkerTwoSmallSword|War Hilt"] = 1;
+parts.marks = { "/Lotus/Weapons/Tenno/Melee/Swords/StalkerTwo/StalkerTwoSmallSword": { t: ["gone"] } };
 // Zwei Builds für Build-Werte und "Deine Ausrüstung" auf Missionsseiten
 const now = new Date().toISOString();
 parts.builds = {
