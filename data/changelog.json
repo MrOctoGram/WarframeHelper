@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-19-schmiede-auto",
+      "date": "2026-12-19",
+      "title": "Schmiede: fertige Items zählen automatisch",
+      "items": [
+        "Was in der Schmiede steckt, zählt ab der Fertig-Zeit automatisch als gebaut (Rang 0), auch wenn du es noch nicht abgeholt oder angeklickt hast.",
+        "Im Spiel schon gestartet? Auf der Item-Seite bei „Läuft schon in der Schmiede?“ die Restzeit eintragen (z. B. 2d 22h 10m). Teile werden dabei nicht abgezogen.",
+        "Falsch eingetragen? Mit „Austragen“ nimmst du ein Item wieder aus der Schmiede."
+      ]
+    },
+    {
       "id": "2026-12-19-bauen",
       "date": "2026-12-19",
       "title": "Neu: Was soll ich bauen?",

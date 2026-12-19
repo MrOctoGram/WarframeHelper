@@ -38,6 +38,10 @@ parts.builds = {
 // Amprex: alle Teile da außer Fieldron → erscheint unter „Was soll ich bauen?“ bei „Vorbereiten“
 for (const pt of ["Blueprint", "Barrel", "Receiver", "Stock"]) parts.have[`/Lotus/Weapons/Corpus/LongGuns/ChainLightningGun/ChainLightningRifle|${pt}`] = 1;
 parts.res = { ...parts.res, Plastids: 900, Salvage: 3000, "Control Module": 4, "Fieldron Sample": 30 };
+// Schmiede: ein Item ist seit gestern fertig (zählt automatisch als gebaut), ein anderes noch nicht eingetragen
+const forgedItem = items.slice(400).find((it) => it.frame && !it.prime);
+const formItem = items.slice(400).find((it) => it.frame && !it.prime && it !== forgedItem);
+parts.foundry = [{ id: forgedItem.id, start: new Date(Date.now() - 4 * 864e5).toISOString(), done: new Date(Date.now() - 864e5).toISOString() }];
 const owned = { updatedAt: new Date().toISOString(), counts: Object.fromEntries(relicNames.map((n, i) => [n, i + 1])) };
 // Weltzustand mit einer Invasion und einem Alarm, deren Belohnungen Teile fehlender Items sind
 const missingItem = items.find((it, n) => n % 3 === 2 && !it.prime && it.group === "Primär") || items[2];
@@ -115,6 +119,22 @@ function serve() {
     const plus = page.locator('#owned-list [data-step="1"]').first();
     if (await plus.count()) { await plus.click(); await page.waitForTimeout(2800); }
     if (errors.length) failures.push(`${vp.name} Relikt +1: ${errors.join(" | ")}`);
+    // Schmiede: Fertig-Zeit vorbei -> zählt als gebaut; Restzeit eintragen -> steht in der Schmiede
+    errors = [];
+    await page.evaluate((h) => { location.hash = h; }, `#/i/${encodeURIComponent(forgedItem.id)}`);
+    await page.waitForTimeout(400);
+    if (!(await page.locator("text=zählt automatisch als gebaut").count())) failures.push(`${vp.name} Schmiede: fertiges Item zählt nicht als gebaut`);
+    await page.evaluate((h) => { location.hash = h; }, `#/i/${encodeURIComponent(formItem.id)}`);
+    await page.waitForTimeout(400);
+    const left = page.locator('[data-forgeform] input[name="left"]');
+    if (!(await left.count())) failures.push(`${vp.name} Schmiede: Feld für Restzeit fehlt`);
+    else {
+      await left.fill("2d 22h 10m");
+      await left.press("Enter");
+      await page.waitForTimeout(400);
+      if (!(await page.locator("text=In der Schmiede:").count())) failures.push(`${vp.name} Schmiede: Restzeit nicht eingetragen`);
+    }
+    if (errors.length) failures.push(`${vp.name} Schmiede: ${errors.join(" | ")}`);
     await ctx.close();
   }
   await browser.close();
