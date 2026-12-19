@@ -502,6 +502,7 @@ a.item:hover, .relic-own:hover, .relic-row:hover { border-color: rgba(217,180,10
 .myrelic { margin: 0 0 8px; }
 .myrelic select { width: auto; min-height: 32px; padding: 4px 8px; font-size: 14px; display: inline-block; }
 .builtrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.builtrow input[name="left"] { width: 11em; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 16px; }
 #parts-filter { overflow-x: auto; scrollbar-width: none; }
 #parts-filter::-webkit-scrollbar { display: none; }
 #parts-filter button { min-width: max-content; padding-left: 9px; padding-right: 9px; }

@@ -69,9 +69,11 @@
     const earned = rank * perRank;
     let status = xp === undefined ? "missing" : rank >= item.cap ? "done" : "progress";
     // Gebaut, aber noch ohne Erfahrung: steht nicht im Profil, zählt aber als "in Arbeit"
-    const built = status === "missing" && !!state.parts?.built?.[item.id];
+    // Steckt es in der Schmiede und ist die Fertig-Zeit vorbei, zählt es automatisch als gebaut (Rang 0).
+    const forged = status === "missing" && !state.parts?.built?.[item.id] && (state.parts?.foundry || []).some((f) => f.id === item.id && new Date(f.done) <= Date.now());
+    const built = status === "missing" && (!!state.parts?.built?.[item.id] || forged);
     if (built) status = "progress";
-    return { rank, max, earned, open: max - earned, status, built };
+    return { rank, max, earned, open: max - earned, status, built, forged };
   }
 
   // ---------- Profil laden ----------
@@ -1201,15 +1203,20 @@
     const famHtml = fam.length ? `<h2>Verwandte Items</h2><div class="linkrow">${fam.map((x) => { const s = itemStatusMap()[x.id]; return `<a class="pill ${s.status}" href="${itemHref(x.id)}">${escapeHtml(x.name)}<small>${s.status === "done" ? "✓" : s.status === "progress" ? `Rang ${s.rank}` : "fehlt"}</small></a>`; }).join("")}</div>` : "";
     const wiki = i.wiki ? `<h2>Laut Wiki</h2><div class="wiki-acq page">${wikiAcqHtml(i).replace('<div class="wt">Laut Wiki</div>', "")}</div>` : "";
     const xpKnown = state.profile?.xp?.[id] !== undefined;
-    const builtBtn = xpKnown ? "" : st.built
+    const builtBtn = xpKnown ? "" : st.forged
+      ? `<div class="note">Die Schmiede-Zeit ist um: zählt automatisch als gebaut (Rang 0). Sobald du es levelst, kommt der echte Rang aus dem Profil.</div>`
+      : st.built
       ? `<div class="note">Als gebaut markiert (Rang 0). Sobald du es levelst, kommt der echte Rang aus dem Profil. <button class="mini" data-built="${escapeHtml(id)}" data-v="0">Doch nicht gebaut</button></div>`
       : `<div class="builtrow"><button class="mini" data-built="${escapeHtml(id)}" data-v="1">Hab ich schon gebaut (Rang 0)</button><span class="m">Gebaute, nie benutzte Items fehlen im Profil.</span></div>`;
     const inFoundry = foundryList().find((x) => x.id === id);
-    const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button></div>`
+    const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button> <button class="mini" data-unforge="${escapeHtml(id)}">Austragen</button></div>`
       : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
       : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
     const buildsHtml = (window.WFHBuilds ? WFHBuilds.itemSection(i) : "") + (window.WFHRiven ? WFHRiven.itemSection(i) : "");
-    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
+    // Im Spiel schon gestartet: nur Restzeit eintragen, ohne Teile abzuziehen
+    const forgeForm = !inFoundry && !done && !st.built && buildNeeds(i).bt ? `<form class="builtrow" data-forgeform="${escapeHtml(id)}"><span class="m">Läuft schon in der Schmiede? Restzeit:</span>
+      <input name="left" size="12" placeholder="z. B. 2d 22h 10m" aria-label="Restzeit in der Schmiede"><button class="mini">Eintragen</button></form>` : "";
+    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${forgeForm}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {
@@ -1949,6 +1956,28 @@
     state.parts.foundry = [...foundryList().filter((x) => x.id !== id), { id, start, done: new Date(Date.now() + (b.bt || 0) * 1000).toISOString() }];
     touchParts();
   }
+  // "2d 22h 10m 6s", "70h", "3 Tage", "1:30" -> Sekunden (ohne Einheit = Stunden)
+  function parseLeft(txt) {
+    const t = String(txt || "").toLowerCase().replace(",", ".").trim();
+    if (!t) return null;
+    const hm = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+    if (hm) return (+hm[1]) * 3600 + (+hm[2]) * 60 + (+(hm[3] || 0));
+    let sec = 0, hit = false;
+    for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(d|t|tag|tage|h|std|stunden?|m|min|minuten?|s|sek|sekunden?)?(?![a-zäöü])/g)) {
+      const n = parseFloat(m[1]); const u = m[2] || "h"; hit = true;
+      sec += n * (/^[dt]/.test(u) ? 86400 : /^(h|std|stu)/.test(u) ? 3600 : /^m/.test(u) ? 60 : 1);
+    }
+    return hit ? Math.round(sec) : null;
+  }
+  function forgeRunning(id, leftSec) {
+    const now = Date.now();
+    state.parts.foundry = [...foundryList().filter((x) => x.id !== id), { id, start: new Date(now).toISOString(), done: new Date(now + leftSec * 1000).toISOString() }];
+    touchParts();
+  }
+  function unforge(id) {
+    state.parts.foundry = foundryList().filter((x) => x.id !== id);
+    touchParts();
+  }
   function collectBuild(id) {
     state.parts.foundry = foundryList().filter((x) => x.id !== id);
     (state.parts.built ||= {})[id] = true;
@@ -1959,7 +1988,7 @@
     if (!list.length) return "";
     const items = byId();
     return list.map((x) => { const i = items[x.id]; const left = new Date(x.done) - Date.now(); const ready = left <= 0;
-      return `<div class="pline frow"><div>${i ? linkItem(i) : escapeHtml(x.id)} <span class="tag ${ready ? "ready" : "progress"}">${ready ? "fertig, abholen" : `fertig ${fmtWhen(x.done)}`}</span></div>
+      return `<div class="pline frow"><div>${i ? linkItem(i) : escapeHtml(x.id)} <span class="tag ${ready ? "ready" : "progress"}">${ready ? "fertig, zählt als gebaut" : `fertig ${fmtWhen(x.done)}`}</span></div>
         <div class="invbtns">${ready ? `<button class="mini" data-collect="${escapeHtml(x.id)}">Abgeholt</button>` : `<button class="mini" data-remind="${escapeHtml(x.id)}">Erinnern</button>`}</div></div>`; }).join("");
   }
   const fmtWhen = (iso) => { const d = new Date(iso); const today = new Date(); const tm = new Date(Date.now() + 86400000);
@@ -2684,6 +2713,15 @@
       lastPull = Date.now(); loadParts(); loadOwned();
     });
     window.addEventListener("online", () => { syncParts(); syncOwned(); });
+    $("#page").addEventListener("submit", (e) => {
+      const f = e.target.closest("[data-forgeform]");
+      if (!f) return;
+      e.preventDefault();
+      const inp = f.querySelector("[name=left]");
+      const sec = parseLeft(inp.value);
+      if (sec == null) { inp.setCustomValidity("Zum Beispiel 2d 22h 10m oder 70h"); inp.reportValidity(); inp.setCustomValidity(""); return; }
+      forgeRunning(f.dataset.forgeform, sec);
+    });
     $("#back").addEventListener("click", () => (history.length > 1 ? history.back() : (location.hash = "#/plan")));
     $("#search").addEventListener("input", (e) => { state.search = e.target.value; state.shown = PAGE_SIZE; render(); });
     $("#only-unlocked").addEventListener("change", (e) => { state.onlyUnlocked = e.target.checked; state.shown = PAGE_SIZE; render(); });
@@ -2825,6 +2863,8 @@
       if (sb) { startBuild(sb.dataset.startbuild); return; }
       const cb = e.target.closest("[data-collect]");
       if (cb) { collectBuild(cb.dataset.collect); return; }
+      const uf = e.target.closest("[data-unforge]");
+      if (uf) { unforge(uf.dataset.unforge); return; }
       const rb = e.target.closest("[data-remind]");
       if (rb) { remindBuild(rb.dataset.remind); return; }
       if (e.target.id === "load-buy-prices") { loadPrices(buyCandidates().slice(0, 150)); return; }
