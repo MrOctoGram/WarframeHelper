@@ -35,6 +35,9 @@ parts.builds = {
   bt2: { item: "/Lotus/Weapons/Corpus/LongGuns/ChainLightningGun/ChainLightningRifle", name: "Test-Amprex", note: "", url: "", pol: {}, arcs: [], cap: 60, at: now, up: now,
     mods: { 0: { id: "~/Rifle/WeaponDamageAmountMod", r: 10 }, 1: { id: "~/Rifle/WeaponToxinDamageMod", r: 5 } } },
 };
+// Amprex: alle Teile da außer Fieldron → erscheint unter „Was soll ich bauen?“ bei „Vorbereiten“
+for (const pt of ["Blueprint", "Barrel", "Receiver", "Stock"]) parts.have[`/Lotus/Weapons/Corpus/LongGuns/ChainLightningGun/ChainLightningRifle|${pt}`] = 1;
+parts.res = { ...parts.res, Plastids: 900, Salvage: 3000, "Control Module": 4, "Fieldron Sample": 30 };
 const owned = { updatedAt: new Date().toISOString(), counts: Object.fromEntries(relicNames.map((n, i) => [n, i + 1])) };
 // Weltzustand mit einer Invasion und einem Alarm, deren Belohnungen Teile fehlender Items sind
 const missingItem = items.find((it, n) => n % 3 === 2 && !it.prime && it.group === "Primär") || items[2];
@@ -52,7 +55,7 @@ const firstMission = Object.keys(missions.nodes)[0];
 const part = Object.keys(parts.have)[0];
 const ROUTES = [
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
-  "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
+  "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/bauen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
   "#/ressourcen", "#/res/Orokin%20Cell", "#/res/Neurodes", "#/res/Tellurium", "#/res/Titanium", "#/res/Fish%20Scales", "#/res/Gibtsnicht",

@@ -272,6 +272,7 @@ window.WFH_LIVE = function (api) {
       ${top ? `<a class="lv-top" href="${api.itemHref(top.id)}">${api.imgHtml(top.i)}<div><div class="kicker">${top.comp ? "Bauteil zuerst" : "Alles da"}</div><b>${esc(top.name)}</b>
         <div class="m">+${fmt(top.mastery)} Mastery${top.unsure ? " · Ressourcen noch nicht eingetragen" : ""}${busy ? ` · in der Schmiede läuft schon ${busy}` : " · Schmiede ist frei"}</div></div></a>` : `<div class="m">Gerade ist nichts komplett. Die Schmiede: ${running.length} Bau${running.length > 1 ? "ten" : ""}.</div>`}
       ${list.length > 1 ? `<div class="linkrow small">${list.slice(1, 7).map((x) => `<a class="pill ready" href="${api.itemHref(x.id)}">${esc(x.name)}<small>+${fmt(x.mastery)}</small></a>`).join("")}</div>` : ""}
+      <a class="lv-more" href="#/bauen">Alles, was du bauen kannst und vorbereiten solltest →</a>
       ${api.foundryHtml()}</section>`;
   }
 
