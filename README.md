@@ -29,6 +29,7 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Build-Werte** (`app/buildstats.js`, Grundwerte `data/stats.json` aus `scripts/build_stats.py`): Endwerte je Build (Fähigkeitswerte, Elemente in Slot-Reihenfolge kombiniert, Krit./Status, grober Schaden pro Sekunde) und „Deine Ausrüstung“ auf Missionsseiten und in der PC-Zentrale.
 - **Ressourcen** (`#/ressourcen`, `#/res/<englischer Name>`, `app/resources.js`, Daten `data/resources.json` aus `scripts/build_resources.py`): je Ressource wofür du sie brauchst (fehlende Items zuerst), offizielle Quelle, beste Farm-Orte (Überleben/Verteidigung auf den Planeten, Missions-Belohnungen, Drop-Tabellen) und eine erste Empfehlung für Frame, Begleiter, Booster und deine Builds.
 - **Sternenkarte & Kalender** (`app/chart.js`): `#/sternenkarte` aus `Missions` im Profil (Stahlpfad = `Tier`), `#/kalender` (Resets, Händler, Schiedsgerichte von browse.wf), Rekrutierungs-Text auf Relikt-Seiten.
+- **Was soll ich bauen?** (`#/bauen`, `app/forge.js`): Jetzt starten, Vorbereiten (Schmiede-Ressourcen aus `data/craft-res.json`, erzeugt von `scripts/build_stats.py`), Fast fertig.
 
 ## Speichern und Offline
 - **Speichern & Geräte** (`#/speichern`): Eigene Daten werden zusammengeführt statt überschrieben (`app/store.js`). Am iPhone einmalig einen eigenen GitHub-Schlüssel (nur dieses Repo, Contents read/write) eintragen.

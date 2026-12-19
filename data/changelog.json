@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-19-bauen",
+      "date": "2026-12-19",
+      "title": "Neu: Was soll ich bauen?",
+      "items": [
+        "Unter Mehr ganz oben: ein Bildschirm, der zeigt, was du in der Schmiede starten solltest. Gedacht fürs Handy, während du am PC baust.",
+        "„Jetzt starten“: alles, wofür Teile und Ressourcen da sind, ganze Items zuerst und nach Mastery sortiert.",
+        "„Vorbereiten“: Schmiede-Ressourcen wie Fieldron, Detonit-Injektor oder Mutagenmasse, die deine fehlenden Items später brauchen. Mit Menge, was dir an Zutaten fehlt und woher sie kommen. Die dauern 12 Stunden, deshalb lohnt es sich, sie früh zu starten.",
+        "„Fast fertig“: Items, bei denen nur noch ein Teil oder ein paar Ressourcen fehlen, mit Fundort.",
+        "Auf „Live für dich“ führt ein Link von „Das solltest du jetzt bauen“ dorthin."
+      ]
+    },
+    {
       "id": "2026-12-19-cockpit-in-missionen",
       "date": "2026-12-19",
       "title": "Am PC während Missionen das Cockpit",

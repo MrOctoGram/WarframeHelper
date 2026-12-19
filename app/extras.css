@@ -91,3 +91,34 @@
 .ch-squad { display: grid; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px dashed rgba(217,180,106,.45); border-radius: 10px; }
 .ch-squad-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ch-squad select { padding: 6px 8px; border-radius: 8px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+
+/* Was soll ich bauen? (app/forge.js) */
+.fg-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.fg-stats a { display: grid; justify-items: center; padding: 10px 6px; border: 1px solid var(--line); border-radius: 4px 14px 4px 14px; background: var(--panel); color: var(--text); text-decoration: none; }
+.fg-stats a:first-child { border-color: rgba(95,211,208,.5); background: linear-gradient(160deg, var(--teal-dim), transparent 70%), var(--panel); }
+.fg-stats b { font-family: var(--display); font-size: 28px; line-height: 1.1; color: var(--gold-2); }
+.fg-stats a:first-child b { color: var(--teal); }
+.fg-stats small { color: var(--muted); font-size: 12px; }
+.fg-sum { grid-column: 1 / -1; text-align: center; font-size: 13px; color: var(--gold); }
+.fg-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+@media (max-width: 700px) { .fg-list { grid-template-columns: 1fr; } }
+.fg-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); display: grid; gap: 6px; }
+.fg-card.go { border-color: rgba(95,211,208,.5); box-shadow: inset 3px 0 0 var(--teal); }
+.fg-card.soon { box-shadow: inset 3px 0 0 var(--gold); }
+.fg-card.unsure { border-style: dashed; }
+.fg-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; color: var(--text); text-decoration: none; }
+.fg-head:hover { text-decoration: none; }
+.fg-head img { width: 44px; height: 44px; object-fit: contain; }
+.fg-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--gold-dim); font-size: 20px; }
+.fg-mr { display: grid; justify-items: end; font-family: var(--display); font-size: 17px; color: var(--gold-2); }
+.fg-mr small { font-family: inherit; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.fg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.fg-res { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
+.fg-res span { white-space: nowrap; }
+.fg-res small { color: var(--muted); }
+.fg-res .miss small { color: #ff8f7a; }
+.fg-res .bp { color: var(--muted); }
+.fg-for a { color: var(--text); }
+.lv-more { display: inline-block; margin: 6px 0 4px; font-size: 14px; }
+.fg-quick { margin-top: 10px; }
+.fg-quick summary { cursor: pointer; color: var(--teal); font-size: 14px; margin-bottom: 8px; }
