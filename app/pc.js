@@ -1,5 +1,5 @@
 // PC-Programm (#/pc): nur im PC-Programm (WarframeHelperPC) sichtbar. Seit Dez 2026 nur noch Einstellungen;
-// Mission, Relikt-Wahl und Sitzung stehen im Cockpit (#/cockpit).
+// Mission, Relikt-Wahl und Sitzung stehen im Cockpit (#/cockpit); beim Missionsstart geht es automatisch dorthin.
 // Zeigt live, was das Programm über dein Spiel weiß (EE.log, Mission, Sitzungsbilanz),
 // und bündelt die Schalter und Knöpfe, die vorher nur im Infobereich steckten.
 // Daten kommen über window.pywebview.api.pc_status() (PC-Programm ab 0.3.0).
@@ -416,30 +416,42 @@
     poll();
   }
 
-  // Beim Missionsstart schlägt das PC-Programm diese Seite (#/pc) auf. Tom 18.12.: nach der Mission
-  // wieder zurück zur Ansicht davor (z. B. Cockpit). Klappt mit jeder Programm-Version, weil die Seite
-  // selbst erkennt: Sprung auf #/pc kurz vor/nach Missionsbeginn = automatisch, nicht von Hand.
+  // Beim Missionsstart schlägt das PC-Programm diese Seite (#/pc) auf. Tom 19.12.: während der Mission
+  // soll stattdessen das Cockpit (#/cockpit) zu sehen sein; Tom 18.12.: nach der Mission zurück zur
+  // Ansicht davor. Klappt mit jeder Programm-Version, weil die Seite selbst erkennt: Sprung auf #/pc
+  // kurz vor/nach Missionsbeginn = automatisch, nicht von Hand. Dann geht es gleich weiter ins Cockpit.
   const SWITCH_WINDOW = 15000;
+  const COCKPIT = "#/cockpit";
   let pcJump = null;        // { from, at } letzter Wechsel auf #/pc
   let missionSeen = null;   // Zeitpunkt, ab dem eine Mission läuft
   let returnTo = null;      // dorthin nach der Mission zurück
+  let autoCockpit = false;  // Cockpit wurde automatisch zur Mission geöffnet
+  function toCockpit(from) {
+    returnTo = from;
+    pcJump = null;
+    autoCockpit = true;
+    if (location.hash !== COCKPIT) location.hash = COCKPIT;
+  }
   function noteHash(e) {
     const to = location.hash, from = e && e.oldURL ? "#" + (e.oldURL.split("#")[1] || "/plan") : "";
     if (/^#\/pc$/.test(to) && from && !/^#\/pc\b/.test(from)) {
       pcJump = { from, at: Date.now() };
-      if (missionSeen && Date.now() - missionSeen < SWITCH_WINDOW) returnTo = from;
-    } else if (!/^#\/pc\b/.test(to)) { returnTo = null; } // selbst woanders hin: nicht mehr zurückspringen
+      if (missionSeen && Date.now() - missionSeen < SWITCH_WINDOW) toCockpit(from);
+    } else if (to === COCKPIT && autoCockpit) {
+      // unser eigener Sprung ins Cockpit: Rückweg behalten
+    } else if (!/^#\/pc\b/.test(to)) { returnTo = null; autoCockpit = false; } // selbst woanders hin: nicht mehr zurückspringen
   }
   function backAfterMission() {
     const inMission = !!(st && st.mission);
     if (inMission && !missionSeen) {
       missionSeen = Date.now();
-      if (pcJump && Date.now() - pcJump.at < SWITCH_WINDOW && /^#\/pc$/.test(location.hash)) returnTo = pcJump.from;
+      if (pcJump && Date.now() - pcJump.at < SWITCH_WINDOW && /^#\/pc$/.test(location.hash)) toCockpit(pcJump.from);
     } else if (!inMission && missionSeen) {
       missionSeen = null;
-      const to = returnTo;
+      const to = returnTo, wasAuto = autoCockpit;
       returnTo = null;
-      if (to && /^#\/pc$/.test(location.hash)) location.hash = to;
+      autoCockpit = false;
+      if (to && to !== location.hash && (/^#\/pc$/.test(location.hash) || (wasAuto && location.hash === COCKPIT))) location.hash = to;
     }
   }
 
