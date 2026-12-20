@@ -2,7 +2,23 @@
 (function () {
   "use strict";
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = () => document.documentElement.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- Sparmodus (Animationen) ----------
+  // „auto“: auf Touch-Geräten (iPad, Handy) sparsam, am PC voll. Der Knopf im Fuß legt es fest.
+  // Die Klasse setzt ein kleines Skript im <head>, damit beim Laden nichts aufblitzt.
+  function motionLabel() {
+    const b = document.getElementById("motion-toggle");
+    if (b) b.textContent = document.documentElement.classList.contains("calm") ? "Animationen: sparsam (Akku)" : "Animationen: voll";
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#motion-toggle")) return;
+    const calm = !document.documentElement.classList.contains("calm");
+    document.documentElement.classList.toggle("calm", calm);
+    try { localStorage.setItem("wfh.motion", calm ? "calm" : "full"); } catch (err) { /* privat-Modus */ }
+    motionLabel();
+  });
+  motionLabel();
 
   // ---------- Filter-Blatt (Handy) ----------
   // Die Zusatz-Filter (.fx) stehen am PC normal da. Am Handy öffnet „Filter“ sie als Blatt von unten.

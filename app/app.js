@@ -2916,7 +2916,7 @@
       $("#relic-input").value = state.relicQuery = row.dataset.relic;
       setRelicMode("pick");
       renderRelics();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: document.documentElement.classList.contains("calm") ? "auto" : "smooth" });
     });
     document.addEventListener("visibilitychange", () => {
       // Beim Zurückkehren zur App neu laden, wenn der Stand älter als 5 Minuten ist.
