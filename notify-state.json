@@ -2,7 +2,9 @@
  "sent": {
   "inv:6b23eae3ebf7d3a00f911563:attacker": 1797583460676,
   "inv:6b23eae3ebf7d3a00f911563:defender": 1797583460676,
-  "inv:6b25baf2bbc535a45ed4dd7e:attacker": 1797763349096
+  "inv:6b25baf2bbc535a45ed4dd7e:attacker": 1797763349096,
+  "inv:6b27fa56988476b3d51f301b:attacker": 1797795635776,
+  "inv:6b27fa56988476b3d51f301b:defender": 1797795635776
  },
  "welcomed": [
   "1ef20e625010f46e"
