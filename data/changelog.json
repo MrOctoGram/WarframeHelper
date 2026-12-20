@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-20-ipad-quer",
+      "date": "2026-12-20",
+      "title": "iPad im Querformat und Akku-Sparmodus",
+      "items": [
+        "Auf dem iPad quer nutzt die App den Platz besser: schmalere Seitenleiste, breitere Inhalte, die Relikte-Kopfzeile passt jetzt ohne seitliches Verrutschen.",
+        "Bei wenig Bildschirmhöhe ist die Seitenleiste kompakter, damit der Fortschrittsring sichtbar bleibt.",
+        "Neuer Sparmodus: Auf iPad und Handy laufen automatisch kaum noch Animationen und keine Unschärfe-Effekte, das schont den Akku. Am PC bleibt alles wie gehabt.",
+        "Umschalten kannst du ganz unten im Fuß mit „Animationen“."
+      ]
+    },
+    {
       "id": "2026-12-19-schmiede-auto",
       "date": "2026-12-19",
       "title": "Schmiede: fertige Items zählen automatisch",
