@@ -5,7 +5,9 @@
   "inv:6b25baf2bbc535a45ed4dd7e:attacker": 1797763349096,
   "inv:6b27fa56988476b3d51f301b:attacker": 1797795635776,
   "inv:6b27fa56988476b3d51f301b:defender": 1797795635776,
-  "circuit:Nova,Saryn,Vauban": 1797839724910
+  "circuit:Nova,Saryn,Vauban": 1797839724910,
+  "inv:6b2a004e7dea1cebbdb9c16c:attacker": 1797940755255,
+  "inv:6b2a004e7dea1cebbdb9c16c:defender": 1797940755255
  },
  "welcomed": [
   "1ef20e625010f46e"
