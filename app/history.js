@@ -174,7 +174,7 @@ window.WFH_HISTORY = function (api) {
     const ups = UPDATES.filter((u) => u.date >= since);
     const fresh = state.items.filter((i) => (i.released || "") >= since).sort((a, b) => (b.released || "").localeCompare(a.released || "") || a.name.localeCompare(b.name));
     const missing = fresh.filter((i) => statusMap[i.id].status === "missing");
-    const tag = (i) => { const s = statusMap[i.id]; return s.status === "done" ? `<span class="tag done">gemeistert</span>` : s.status === "progress" ? `<span class="tag progress">Rang ${s.rank}</span>` : `<span class="tag">fehlt</span>`; };
+    const tag = (i) => { const s = statusMap[i.id]; return s.status === "done" ? `<span class="tag done">gemeistert</span>` : s.status === "progress" ? `<span class="tag progress">Rang ${s.rank}</span>` : s.status === "forge" ? `<span class="tag forge">in der Schmiede</span>` : `<span class="tag">fehlt</span>`; };
     const how = (i) => { const p = api.partsOf(i)[0]; const o = p?.options?.[0]; return o ? api.linkify(o.text) : i.prime ? "Prime: aus Void-Relikten" : ""; };
     const groups = {};
     for (const i of fresh) (groups[i.group] ||= []).push(i);

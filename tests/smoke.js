@@ -42,6 +42,17 @@ parts.res = { ...parts.res, Plastids: 900, Salvage: 3000, "Control Module": 4, "
 const forgedItem = items.slice(400).find((it) => it.frame && !it.prime);
 const formItem = items.slice(400).find((it) => it.frame && !it.prime && it !== forgedItem);
 parts.foundry = [{ id: forgedItem.id, start: new Date(Date.now() - 4 * 864e5).toISOString(), done: new Date(Date.now() - 864e5).toISOString() }];
+// Zwischenzustand: ganzes Item läuft noch, bei einem anderen liegt ein Teil in der Schmiede, dazu eine Ressource
+const farm = read("data/farm.json").farm;
+const later = new Date(Date.now() + 5 * 36e5).toISOString();
+const missingFrames = items.slice(400).filter((it) => it.frame && it !== forgedItem && it !== formItem && farm[it.id]?.parts?.some((p) => p.craft && p.options?.length));
+const runItem = missingFrames[0], partItem = missingFrames[1];
+const [runPart, bpPart] = farm[partItem.id].parts.filter((p) => p.craft && p.part !== "Blueprint");
+const runKey = `${partItem.id}|${runPart.part}`, bpKey = `${partItem.id}|${bpPart.part}`;
+for (const p of farm[partItem.id].parts) parts.have[`${partItem.id}|${p.part}`] = p.count || 1;
+delete parts.have[runKey];
+parts.bp[bpKey] = 1;
+parts.foundry.push({ id: runItem.id, start: now, done: later }, { id: runKey, n: 1, start: now, done: later }, { id: "res|Fieldron", n: 3, start: now, done: later });
 const owned = { updatedAt: new Date().toISOString(), counts: Object.fromEntries(relicNames.map((n, i) => [n, i + 1])) };
 // Weltzustand mit einer Invasion und einem Alarm, deren Belohnungen Teile fehlender Items sind
 const missingItem = items.find((it, n) => n % 3 === 2 && !it.prime && it.group === "Primär") || items[2];
@@ -62,6 +73,7 @@ const ROUTES = [
   "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/bauen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
+  `#/i/${encodeURIComponent(runItem.id)}`, `#/i/${encodeURIComponent(partItem.id)}`, `#/p/${encodeURIComponent(runKey)}`, `#/p/${encodeURIComponent(bpKey)}`,
   "#/ressourcen", "#/res/Orokin%20Cell", "#/res/Neurodes", "#/res/Tellurium", "#/res/Titanium", "#/res/Fish%20Scales", "#/res/Gibtsnicht",
 ];
 
@@ -84,7 +96,8 @@ function serve() {
   const changelogTop = read("data/changelog.json").entries[0].id;
   const browser = await chromium.launch();
   const failures = [];
-  for (const vp of [{ name: "Handy", width: 390, height: 844 }, { name: "PC", width: 1400, height: 900 }]) {
+  // Handy und PC gleichzeitig, das halbiert die Laufzeit
+  await Promise.all([{ name: "Handy", width: 390, height: 844 }, { name: "PC", width: 1400, height: 900 }].map(async (vp) => {
     const ctx = await browser.newContext({ viewport: vp, serviceWorkers: "block" });
     await ctx.addInitScript((id) => localStorage.setItem("wfh.changelog.seen", id), changelogTop);
     await ctx.route(/raw\.githubusercontent\.com/, (r) => {
@@ -134,9 +147,33 @@ function serve() {
       await page.waitForTimeout(400);
       if (!(await page.locator("text=In der Schmiede:").count())) failures.push(`${vp.name} Schmiede: Restzeit nicht eingetragen`);
     }
+    // Zwischenzustand: weder „fehlt“ noch „hast du“, kein Farmziel, Bauteil starten und abholen
+    const view = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(400); return page.evaluate(() => [...document.querySelectorAll("main > .view, #page-view")].find((el) => !el.hidden).innerText); };
+    const must = (ok, what) => { if (!ok) failures.push(`${vp.name} Zwischenzustand: ${what}`); };
+    const label = (it, p) => `${it.name} ${p.de || p.part}`;
+    must(/In der Schmiede/.test(await view(`#/i/${encodeURIComponent(runItem.id)}`)), "laufendes Item");
+    must(/muss nicht mehr gefarmt werden/.test(await view(`#/p/${encodeURIComponent(runKey)}`)), "laufendes Bauteil");
+    must((await view("#/plan")).includes(label(partItem, runPart)), "Bauteil steht nicht im Plan unter Schmiede");
+    must(/3 in der Schmiede/.test(await view("#/bauen")), "Ressource");
+    await view(`#/i/${encodeURIComponent(partItem.id)}`);
+    await page.locator(`[data-startpart="${bpKey}"]:visible`).first().click();
+    await page.waitForTimeout(400);
+    must(/Letzte Bauteile sind in der Schmiede/.test(await view(`#/i/${encodeURIComponent(partItem.id)}`)), "Bauteil starten");
+    await view(`#/p/${encodeURIComponent(bpKey)}`);
+    await page.locator("[data-unforge]:visible").first().click();
+    must(/Davon Blaupause/.test(await view(`#/p/${encodeURIComponent(bpKey)}`)), "Austragen gibt die Blaupause nicht zurück");
+    await view(`#/p/${encodeURIComponent(runKey)}`);
+    await page.locator("[data-collect]:visible").first().click();
+    must(/Hast du \(1×\)/.test(await view(`#/p/${encodeURIComponent(runKey)}`)), "Bauteil abholen");
     if (errors.length) failures.push(`${vp.name} Schmiede: ${errors.join(" | ")}`);
+    if (process.env.SHOTS) {
+      for (const [n, h] of [["plan", "#/plan"], ["item", `#/i/${encodeURIComponent(partItem.id)}`], ["laeuft", `#/i/${encodeURIComponent(runItem.id)}`], ["teil", `#/p/${encodeURIComponent(bpKey)}`], ["mastery", "#/mastery"]]) {
+        await view(h);
+        await page.screenshot({ path: path.join(process.env.SHOTS, `${vp.name}-${n}.png`) });
+      }
+    }
     await ctx.close();
-  }
+  }));
   await browser.close();
   srv.close();
   if (failures.length) { console.error(`\n${failures.length} Problem(e):\n- ${failures.join("\n- ")}`); process.exit(1); }

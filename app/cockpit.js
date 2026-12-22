@@ -28,14 +28,13 @@ window.WFH_COCKPIT = function (api) {
 
   // ---------- Bausteine ----------
   const card = (title, body, cls = "", h = "") => `<section class="ck-c ${cls}"><h2 class="ck-h${h ? " " + h : ""}">${title}</h2>${body}</section>`;
-  const itemName = (id) => api.byId()[id]?.name || "";
 
   function foundry() {
     const list = api.foundryList().slice().sort((a, b) => new Date(a.done) - new Date(b.done));
     if (!list.length) return `<div class="m">Leer. Unter „Plan“ siehst du, was du bauen kannst.</div>`;
     return list.slice(0, 5).map((x) => {
       const left = new Date(x.done) - Date.now();
-      return `<div class="ck-row"><a href="${api.itemHref(x.id)}">${esc(itemName(x.id))}</a>${left <= 0 ? `<b class="ok">fertig</b>` : `<b>${esc(dur(left))}</b>`}</div>`;
+      return `<div class="ck-row">${api.foundry.nameHtml(x)}${left <= 0 ? `<b class="ok">fertig</b>` : `<b>${esc(dur(left))}</b>`}</div>`;
     }).join("") + (list.length > 5 ? `<div class="m">und ${list.length - 5} weitere</div>` : "");
   }
   function dur(ms) {
@@ -50,7 +49,7 @@ window.WFH_COCKPIT = function (api) {
   function steps() {
     const out = [];
     const ready = api.foundryList().filter((x) => new Date(x.done) <= Date.now());
-    if (ready.length) out.push({ t: `Schmiede: ${ready.map((x) => itemName(x.id)).slice(0, 2).join(", ")} abholen`, s: ready.length > 2 ? `und ${ready.length - 2} weitere` : "Fertig gebaut, wartet auf dich", h: "#/plan" });
+    if (ready.length) out.push({ t: `Schmiede: ${ready.map((x) => api.foundry.info(x).name).slice(0, 2).join(", ")} abholen`, s: ready.length > 2 ? `und ${ready.length - 2} weitere` : "Fertig gebaut, wartet auf dich", h: "#/plan" });
     const bn = L().buildNow();
     if (bn.length) out.push({ t: `${bn[0].name} bauen`, s: `${bn.length > 1 ? `und ${bn.length - 1} weitere sofort baubar · ` : ""}+${fmt(bn[0].mastery)} Mastery`, h: api.itemHref(bn[0].id), img: bn[0].i });
     const d = api.planData();

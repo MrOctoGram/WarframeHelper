@@ -61,14 +61,14 @@ window.WFH_LIVE = function (api) {
       if (st.status !== "missing") continue;
       items[i.id] = i.name;
       for (const p of api.partsOf(i)) {
-        if (api.partCount(i.id, p) >= (p.count || 1)) continue;
+        if (api.partHas(i.id, p) >= (p.count || 1)) continue;
         wants[p.part === "Blueprint" ? `${i.name} Blueprint` : `${i.name} ${p.part}`] = { de: `${i.name} ${api.partDe(p)}`, item: i.id, mastery: st.open };
       }
       // Ressourcen, die zum Bauen fehlen (für Invasionen mit Fieldron, Detonit-Injektor, Mutagenmasse …)
       const pr = api.partProgress(i);
       if (pr && !pr.missing.length) {
         for (const r of api.buildCheck(i).missingRes) {
-          const x = (res[r.n] ||= { de: r.de || r.n, need: 0, have: api.resCount(r.n) });
+          const x = (res[r.n] ||= { de: r.de || r.n, need: 0, have: api.resCount(r.n) + api.foundry.resN(r.n) });
           x.need += r.c;
         }
       }
@@ -81,13 +81,12 @@ window.WFH_LIVE = function (api) {
         if (state.owned.counts?.[n]) tiers.add(n.split(" ")[0]);
       }
     }
-    const byId = api.byId();
     return {
       v: 1,
       prefs: prefs(),
       wants, items, relics, relicTiers: [...tiers].sort(),
       res: Object.fromEntries(Object.entries(res).filter(([, x]) => x.need > x.have)),
-      foundry: api.foundryList().map((f) => ({ id: f.id, name: byId[f.id]?.name || "", done: f.done })),
+      foundry: api.foundryList().map((f) => ({ id: f.id, name: api.foundry.info(f).name, done: f.done })),
       buildNow: buildNow().slice(0, 5).map((x) => ({ name: x.name, mastery: x.mastery })),
     };
   }
@@ -219,7 +218,7 @@ window.WFH_LIVE = function (api) {
         const pre = !!i && api.isGone(id) && preFor(id);
         if (!i || (statusMap[id]?.status !== "missing" && !pre)) return null;
         const p = api.partsOf(i).find((x) => x.part === part);
-        if (p && api.partCount(id, p) >= (p.count || 1)) return null;
+        if (p && api.partHas(id, p) >= (p.count || 1)) return null;
         return { v: 3, t: p ? `${i.name} ${api.partDe(p)}` : i.name, h: p ? api.partHref(id, p.part) : api.itemHref(id), why: pre ? `für ${pre}` : "" };
       }
       return null;
@@ -273,7 +272,7 @@ window.WFH_LIVE = function (api) {
         <div class="m">+${fmt(top.mastery)} Mastery${top.unsure ? " · Ressourcen noch nicht eingetragen" : ""}${busy ? ` · in der Schmiede läuft schon ${busy}` : " · Schmiede ist frei"}</div></div></a>` : `<div class="m">Gerade ist nichts komplett. Die Schmiede: ${running.length} Bau${running.length > 1 ? "ten" : ""}.</div>`}
       ${list.length > 1 ? `<div class="linkrow small">${list.slice(1, 7).map((x) => `<a class="pill ready" href="${api.itemHref(x.id)}">${esc(x.name)}<small>+${fmt(x.mastery)}</small></a>`).join("")}</div>` : ""}
       <a class="lv-more" href="#/bauen">Alles, was du bauen kannst und vorbereiten solltest →</a>
-      ${api.foundryHtml()}</section>`;
+      ${api.foundry.html()}</section>`;
   }
 
   // ---------- Seite ----------
