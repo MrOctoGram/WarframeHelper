@@ -7,7 +7,15 @@
   "inv:6b27fa56988476b3d51f301b:defender": 1797795635776,
   "circuit:Nova,Saryn,Vauban": 1797839724910,
   "inv:6b2a004e7dea1cebbdb9c16c:attacker": 1797940755255,
-  "inv:6b2a004e7dea1cebbdb9c16c:defender": 1797940755255
+  "inv:6b2a004e7dea1cebbdb9c16c:defender": 1797940755255,
+  "inv:6b2aaa3bb3254e3a9f16cbe5:attacker": 1797966413914,
+  "inv:6b2aaa3bb3254e3a9f16cbe5:defender": 1797966413914,
+  "foundry:/Lotus/Powersuits/AntiMatter/Anti:2026-12-22T18:48:50.000Z": 1797966413914,
+  "foundry:/Lotus/Powersuits/Cowgirl/Cowgirl:2026-12-22T18:48:47.000Z": 1797966413914,
+  "foundry:/Lotus/Weapons/Tenno/Pistols/1999EntHybridPistolWeapon/1999EntHybridPistolWeapon:2026-12-22T15:54:29.000Z": 1797966413914,
+  "foundry:res|Detonite Injector:2026-12-22T19:03:24.000Z": 1797966413914,
+  "foundry:res|Fieldron:2026-12-22T19:03:29.000Z": 1797966413914,
+  "foundry:res|Mutagen Mass:2026-12-22T19:03:46.000Z": 1797966413914
  },
  "welcomed": [
   "1ef20e625010f46e"
