@@ -26,9 +26,9 @@ window.WFH_FORGE = function (api) {
     for (const p of api.partsOf(i)) {
       // Teile wie „Fieldron ×8“ (Amprex) sind selbst Schmiede-Ressourcen
       const rn = recipeOf(p);
-      if (rn) { const left = Math.max(0, (p.count || 1) - api.partCount(i.id, p)); if (left) add(rn, recipes[rn].de, left); continue; }
+      if (rn) { const left = Math.max(0, (p.count || 1) - api.partHas(i.id, p)); if (left) add(rn, recipes[rn].de, left); continue; }
       if (!p.craft) continue;
-      const open = Math.max(0, (p.count || 1) - api.builtCount(i.id, p));
+      const open = Math.max(0, (p.count || 1) - api.startedCount(i.id, p));
       for (const r of p.craft.res || []) if (open) add(r.n, r.de, r.c * open);
     }
     return Object.values(out);
@@ -51,7 +51,7 @@ window.WFH_FORGE = function (api) {
         const x = (need[r.n] ||= { n: r.n, de: r.de, c: 0, items: [] });
         x.c += r.c; x.items.push({ i, open: st.open, c: r.c, ready: pr.missing.every((p) => recipeOf(p)) && api.partsOf(i).some((p) => !recipeOf(p)) });
       }
-      if (building.has(i.id)) continue;
+      if (building.has(i.id) || pr.waiting) continue; // läuft schon, gerade nichts zu starten
       if (!pr.missing.length) {
         if (pr.toBuild.length) {
           const comps = pr.toBuild.map((p) => ({ p, cn: api.craftNeeds(i, p) })).filter((x) => x.cn);
@@ -68,18 +68,19 @@ window.WFH_FORGE = function (api) {
         continue;
       }
       if (pr.missing.length && pr.missing.every((p) => recipeOf(p))) continue; // fehlt nur Fieldron & Co.: steht unter „Vorbereiten“
-      if (pr.have > 0 && pr.missing.length === 1 && (pr.missing[0].options?.length || pr.missing[0].how === "vaulted") && Math.max(0, (pr.missing[0].count || 1) - api.partCount(i.id, pr.missing[0])) === 1) close.push({ i, st, why: [{ part: pr.missing[0] }], kind: "part" });
+      if (pr.have > 0 && pr.missing.length === 1 && (pr.missing[0].options?.length || pr.missing[0].how === "vaulted") && Math.max(0, (pr.missing[0].count || 1) - api.partHas(i.id, pr.missing[0])) === 1) close.push({ i, st, why: [{ part: pr.missing[0] }], kind: "part" });
     }
     // Vorbereiten: was fehlt an Schmiede-Ressourcen (abzüglich Bestand), Items mit allen Teilen zuerst
     const prep = Object.values(need).map((x) => {
       const have = api.resCount(x.n);
       const r = recipes[x.n];
-      const left = Math.max(0, x.c - have);
+      const forging = api.foundry.resN(x.n);
+      const left = Math.max(0, x.c - have - forging);
       const runs = Math.ceil(left / (r.q || 1));
       const ing = r.res.map((z) => ({ ...z, c: z.c * runs, have: api.resCount(z.n) }));
       const canNow = known && left > 0 && ing.every((z) => z.have >= z.c);
       const soon = x.items.filter((y) => y.ready).length;
-      return { ...x, have, left, runs, r, ing, canNow, soon, mastery: x.items.reduce((s, y) => s + y.open, 0) };
+      return { ...x, have, forging, left, runs, r, ing, canNow, soon, mastery: x.items.reduce((s, y) => s + y.open, 0) };
     }).filter((x) => x.left > 0 || !known).sort((a, b) => b.soon - a.soon || (b.r.bt || 0) - (a.r.bt || 0) || b.mastery - a.mastery);
     now.sort((a, b) => (a.kind === "comp") - (b.kind === "comp") || (a.unsure ? 1 : 0) - (b.unsure ? 1 : 0) || b.st.open - a.st.open);
     close.sort((a, b) => b.st.open - a.st.open);
@@ -99,7 +100,7 @@ window.WFH_FORGE = function (api) {
     const users = x.items.sort((a, b) => b.ready - a.ready || b.open - a.open);
     const missIng = x.ing.filter((z) => z.have < z.c);
     return card(`<div class="fg-head"><div class="fg-ico">${x.r.bt >= 3600 ? "⏳" : "⚙"}</div><div><b>${api.resLink(x.n, x.de)}</b>
-        <div class="m">${x.known === false ? `${fmt(x.c)} nötig` : `${fmt(x.c)} nötig, hast ${fmt(x.have)}`} · ${x.runs > 1 ? `${x.runs}× bauen` : "1× bauen"} · je ${dur(x.r.bt)}${x.r.q > 1 ? ` (gibt ${x.r.q})` : ""}</div></div>
+        <div class="m">${x.known === false ? `${fmt(x.c)} nötig` : `${fmt(x.c)} nötig, hast ${fmt(x.have)}`}${x.forging ? `, ${fmt(x.forging)} in der Schmiede` : ""} · ${x.runs > 1 ? `${x.runs}× bauen` : "1× bauen"} · je ${dur(x.r.bt)}${x.r.q > 1 ? ` (gibt ${x.r.q})` : ""}</div></div>
         ${x.canNow ? `<span class="tag ok">jetzt startbar</span>` : ""}</div>
       <div class="m fg-for">Für ${users.slice(0, 3).map((y) => `<a href="${api.itemHref(y.i.id)}">${esc(y.i.name)}</a>${y.ready ? " (sonst alles da)" : ""}`).join(", ")}${users.length > 3 ? ` und ${users.length - 3} weitere` : ""}</div>
       <div class="fg-res">${x.ing.map((z) => `<span class="${z.have >= z.c ? "ok" : "miss"}">${api.resLink(z.n, resName(z))} <small>${fmt(z.c)}${state.parts.res?.[z.n] != null ? ` / ${fmt(z.have)}` : ""}</small></span>`).join("")}${x.r.bp ? `<span class="bp">+ Blaupause</span>` : ""}</div>
@@ -129,7 +130,7 @@ window.WFH_FORGE = function (api) {
     const resNote = d.known ? "" : `<div class="note">Deine Ressourcen sind noch nicht eingetragen. Ich zeige deshalb alles, wofür die Teile da sind. Nach der nächsten Inventur wird es genauer. <a href="#/parts?res">Ressourcen eintragen</a></div>`;
     const sec = (id, title, sub, list, empty) => `<section class="lv-sec" id="${id}"><h2>${title}</h2>${sub ? `<div class="m sub">${sub}</div>` : ""}${list || `<div class="m">${empty}</div>`}</section>`;
     return head + stats + resNote +
-      (running.length ? `<div class="note">In der Schmiede: ${running.map((f) => esc(api.byId()[f.id]?.name || f.id)).join(", ")}</div>` : "") +
+      (running.length ? `<div class="note">In der Schmiede: ${running.map(api.foundry.nameHtml).join(", ")}</div>` : "") +
       sec("fg-now", "Jetzt starten", "Alles da. Ganze Items zuerst, dann Bauteile, jeweils nach Mastery.", d.now.length ? `<div class="fg-list">${d.now.map(nowHtml).join("")}</div>` : "", "Gerade nichts komplett. Schau bei „Fast fertig“.") +
       sec("fg-prep", "Vorbereiten", "Schmiede-Ressourcen, die deine fehlenden Items später brauchen. Die dauern meist 12 Std., also gern schon starten.", (long.length ? `<div class="fg-list">${long.map((x) => prepHtml({ ...x, known: d.known })).join("")}</div>` : "") +
         (quick.length ? `<details class="fg-quick"><summary>${quick.length} schnelle Rezepte (unter 1 Std., z. B. ${esc(quick.slice(0, 2).map((x) => x.de).join(", "))})</summary><div class="fg-list">${quick.map((x) => prepHtml({ ...x, known: d.known })).join("")}</div></details>` : ""), "Nichts vorzubereiten, du hast alles, was später gebraucht wird.") +

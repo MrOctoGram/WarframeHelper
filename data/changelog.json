@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-22-schmiede-zwischenzustand",
+      "date": "2026-12-22",
+      "title": "In der Schmiede: kein Farmziel mehr",
+      "items": [
+        "Was gerade in der Schmiede liegt, hat jetzt einen eigenen Zustand zwischen „fehlt“ und „hast du“. Es taucht bei Farmspots, Relikten, Live-Hinweisen und Einkaufsliste nicht mehr als fehlend auf.",
+        "Das gilt auch für einzelne Bauteile wie Chassis oder Neuroptik und für Ressourcen wie Fieldron.",
+        "Bauteil gestartet? Auf der Item-Seite „In der Schmiede gestartet“ antippen oder auf der Teil-Seite die Restzeit eintragen. Ab der Fertig-Zeit zählt es von selbst als gebaut.",
+        "In der Mastery-Liste und unter „Finden“ gibt es dafür den neuen Filter „Schmiede“."
+      ]
+    },
+    {
       "id": "2026-12-20-ipad-quer",
       "date": "2026-12-20",
       "title": "iPad im Querformat und Akku-Sparmodus",

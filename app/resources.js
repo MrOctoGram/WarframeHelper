@@ -43,7 +43,7 @@ window.WFH_RES = function (api) {
       for (const p of f.parts || []) {
         const r = (p.craft?.res || []).find((x) => x.n === n);
         if (!r) continue;
-        const open = done ? p.count || 1 : Math.max(0, (p.count || 1) - api.builtCount(i.id, p));
+        const open = done ? p.count || 1 : Math.max(0, (p.count || 1) - api.startedCount(i.id, p));
         if (!open && !done) continue; // Bauteil schon gebaut
         c += r.c * (open || p.count || 1);
         where.push(api.partDe(p));
@@ -62,7 +62,7 @@ window.WFH_RES = function (api) {
       const add = (n, c) => { const x = (need[n] ||= { n, c: 0, items: 0 }); x.c += c; x.items++; };
       for (const r of f.res || []) add(r.n, r.c);
       for (const p of f.parts || []) {
-        const open = Math.max(0, (p.count || 1) - api.builtCount(i.id, p));
+        const open = Math.max(0, (p.count || 1) - api.startedCount(i.id, p));
         for (const r of p.craft?.res || []) if (open) add(r.n, r.c * open);
       }
     }
@@ -112,7 +112,7 @@ window.WFH_RES = function (api) {
   }
   function hasItem(name) {
     const i = state.items.find((x) => x.name === name);
-    return i && api.itemStatusMap()[i.id]?.status !== "missing";
+    return i && !["missing", "forge"].includes(api.itemStatusMap()[i.id]?.status);
   }
   function recommend(r, bestType) {
     const rows = [];
@@ -139,7 +139,7 @@ window.WFH_RES = function (api) {
     if (!r) return `<div class="empty">Ressource nicht gefunden. <a href="#/ressourcen">Alle Ressourcen</a></div>`;
     if (!data[n]) n = enOf(n);
     api.loadMods();
-    const have = api.resCount(n);
+    const have = api.resCount(n), forging = api.foundry.resN(n);
     const list = uses(n);
     const open = list.filter((x) => !x.done).sort((a, b) => b.ready - a.ready || b.c - a.c);
     const done = list.filter((x) => x.done);
@@ -153,7 +153,7 @@ window.WFH_RES = function (api) {
     const tags = [r.r ? `<span class="tag">${RARITY[r.r]}</span>` : "", `<span class="tag">${KIND[r.k] || "Ressource"}</span>`,
       r.plat ? `<span class="tag">im Markt ${r.plat} Platin</span>` : "", open.length ? `<span class="tag ok">für ${open.length} fehlende Item${open.length > 1 ? "s" : ""}</span>` : ""].join("");
     const status = !open.length ? "Für deine fehlenden Items nicht nötig"
-      : known ? (have >= need ? `Reicht für alles, was dir fehlt (${fmt(need)} nötig)` : `Noch ${fmt(need - have)} farmen (${fmt(need)} für alles, was dir fehlt)`)
+      : known ? (have + forging >= need ? `Reicht für alles, was dir fehlt (${fmt(need)} nötig)` : `Noch ${fmt(need - have - forging)} farmen (${fmt(need)} für alles, was dir fehlt)`)
       : `${fmt(need)} für alles, was dir fehlt`;
     // Tabelle: Bild + Item | Menge | wofür genau
     const useRow = (x) => `<tr class="${x.ready ? "best" : ""}"><td class="it"><a class="lk" href="${api.itemHref(x.i.id)}">${api.imgHtml(x.i, "th")}<span>${esc(x.i.name)}</span></a>${x.ready ? ` <span class="tag ok mini">alle Teile da</span>` : ""}</td>
@@ -164,7 +164,7 @@ window.WFH_RES = function (api) {
     const gear = bestNode && window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(api.factions[bestNode.n.f], bestNode.n.t) : "";
     return `<header class="phead"><div class="relicbadge resbadge">${img || esc(r.de.slice(0, 2))}</div>
         <div><div class="m"><a href="#/ressourcen">Alle Ressourcen</a></div><h1>${esc(r.de)}</h1>${r.de !== n ? `<div class="m">Englisch: ${esc(n)}</div>` : ""}<div class="tags">${tags}</div></div></header>
-      <div class="pstat${open.length && known && have >= need ? " ok" : open.length ? " ready" : ""}"><div><b>${status}</b><div class="m">${r.desc ? esc(r.desc) : "Dein Bestand, hier direkt änderbar."}</div></div>${api.resStepper(n, have)}</div>
+      <div class="pstat${open.length && known && have + forging >= need ? " ok" : open.length ? " ready" : ""}"><div><b>${status}</b><div class="m">${r.desc ? esc(r.desc) : "Dein Bestand, hier direkt änderbar."}${forging ? ` ⚒ ${fmt(forging)} in der Schmiede.` : ""}</div></div>${api.resStepper(n, have)}</div>
       <div class="pgrid"><div class="pcol">
         <h2>Wofür du sie brauchst</h2>
         ${open.length ? `<div class="m sub">Deine fehlenden Items, die zuerst, bei denen schon alle Teile da sind.</div>${useTab(open.slice(0, 12))}${open.length > 12 ? `<details class="more"><summary>Alle ${open.length} zeigen</summary>${useTab(open.slice(12))}</details>` : ""}` : `<div class="m">Keins deiner fehlenden Items braucht ${esc(r.de)}.</div>`}
@@ -201,11 +201,11 @@ window.WFH_RES = function (api) {
     const known = api.resKnown();
     const q = query.toLowerCase();
     const hit = (n) => !q || n.toLowerCase().includes(q) || data[n].de.toLowerCase().includes(q);
-    const pill = (n) => { const x = need[n], have = api.resCount(n); const short = x && known && have < x.c;
+    const pill = (n) => { const x = need[n], have = api.resCount(n) + api.foundry.resN(n); const short = x && known && have < x.c;
       return `<a class="pill${short ? " ready" : ""}" href="${href(n)}">${esc(data[n].de)}<small>${x ? `${fmt(x.c)} für ${x.items} Item${x.items > 1 ? "s" : ""}${known ? ` · hast ${fmt(have)}` : ""}` : esc(KIND[data[n].k] || "")}</small></a>`; };
     const names = Object.keys(data).filter(hit).sort((a, b) => (need[b]?.items || 0) - (need[a]?.items || 0) || data[a].de.localeCompare(data[b].de, "de"));
     // Oben die, die am meisten fehlen (nur ohne Suche), darunter alle nach Art, Gebrauchtes zuerst
-    const short = q ? [] : names.filter((n) => need[n] && (!known || api.resCount(n) < need[n].c)).slice(0, 10);
+    const short = q ? [] : names.filter((n) => need[n] && (!known || api.resCount(n) + api.foundry.resN(n) < need[n].c)).slice(0, 10);
     const groups = [["Brauchst du am meisten", short], ...["planet", "drop", "railjack", "gem", "fish", "other"].map((k) => [KIND[k], names.filter((n) => data[n].k === k)])];
     const html = groups.filter(([, l]) => l.length).map(([t, l], gi) => `<h2>${esc(t)}${gi && !q ? ` <span class="muted">${l.length}</span>` : ""}</h2><div class="linkrow small">${l.map(pill).join("")}</div>`).join("");
     return html || `<div class="empty">Keine Ressource passt.</div>`;

@@ -33,6 +33,7 @@ window.WFH_EXTRAS = function (api) {
       if (building.has(i.id)) { cand.push({ i, st, effort: 1.5, how: "in der Schmiede, danach leveln" }); continue; }
       const pr = api.partProgress(i);
       if (!pr || !pr.need) continue;
+      if (pr.waiting) { cand.push({ i, st, effort: 2, how: "Bauteile sind in der Schmiede, danach Item bauen" }); continue; }
       if (!pr.missing.length) { const b = api.buildCheck(i); cand.push({ i, st, effort: b.resOk === false || b.missingItems.length ? 2.5 : 2, how: pr.toBuild.length ? "Bauteile bauen, dann Item bauen" : b.resOk === false ? "bauen (Ressourcen fehlen noch)" : "alles da: bauen und leveln" }); continue; }
       if (pr.missing.length === 1 && pr.have) { const p = pr.missing[0]; if (p.how !== "vaulted") cand.push({ i, st, effort: 3, how: `1 Teil farmen: ${api.partDe(p)}` }); }
     }
@@ -96,9 +97,10 @@ window.WFH_EXTRAS = function (api) {
   // ---------- Finden mit Filtern ----------
   const FILTERS = [
     { k: "fehlt", t: "Fehlt mir", f: (x) => x.st.status === "missing" },
+    { k: "schmiede", t: "In der Schmiede", f: (x) => x.st.status === "forge" || x.pr?.building.length > 0 },
     { k: "inarbeit", t: "In Arbeit", f: (x) => x.st.status === "progress" },
     { k: "gemeistert", t: "Gemeistert", f: (x) => x.st.status === "done" },
-    { k: "baubar", t: "Baubar", f: (x) => x.pr && x.pr.need && !x.pr.missing.length && x.st.status === "missing" },
+    { k: "baubar", t: "Baubar", f: (x) => x.pr && x.pr.need && !x.pr.missing.length && !x.pr.waiting && x.st.status === "missing" },
     { k: "fast", t: "Nur 1 Teil fehlt", f: (x) => x.pr && x.pr.missing.length === 1 && x.pr.have > 0 },
     { k: "prime", t: "Prime", f: (x) => x.i.prime },
     { k: "vault", t: "Im Vault", f: (x) => x.i.vaulted },
@@ -132,7 +134,7 @@ window.WFH_EXTRAS = function (api) {
       <div class="ex-chips">${FILTERS.map(chip).join("")}</div>
       <div class="m">${list.length} Item${list.length === 1 ? "" : "s"}${sumOpen ? ` · zusammen +${fmt(sumOpen)} Mastery offen` : ""}</div>
       <div class="ex-results">${shown.map((x) => `<a class="ex-res" href="${api.itemHref(x.i.id)}">${api.imgHtml(x.i)}<div><b>${esc(x.i.name)}</b> ${markBadges(x.i.id)}
-        <div class="m">${esc(x.i.group)} · ${x.st.status === "done" ? "gemeistert" : x.st.status === "progress" ? `Rang ${x.st.rank}/${x.i.cap}` : x.pr?.need ? `${x.pr.have}/${x.pr.need} Teile` : "fehlt"}${marksOf(x.i.id).n ? ` · „${esc(marksOf(x.i.id).n)}“` : ""}</div></div>
+        <div class="m">${esc(x.i.group)} · ${x.st.status === "done" ? "gemeistert" : x.st.status === "progress" ? `Rang ${x.st.rank}/${x.i.cap}` : x.st.status === "forge" ? "in der Schmiede" : x.pr?.need ? `${x.pr.have}/${x.pr.need} Teile` : "fehlt"}${marksOf(x.i.id).n ? ` · „${esc(marksOf(x.i.id).n)}“` : ""}</div></div>
         <span class="ex-pts">${x.st.open ? `+${fmt(x.st.open)}` : "✓"}</span></a>`).join("") || `<div class="empty">Nichts gefunden.</div>`}</div>
       ${list.length > shown.length ? `<div class="m">und ${list.length - shown.length} weitere, Filter enger stellen.</div>` : ""}`;
   }

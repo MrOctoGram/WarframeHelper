@@ -32,6 +32,7 @@ window.WFH_GOALS = (api) => {
     const pr = api.partProgress(i);
     if (!pr || !pr.need) return { kind: "other", text: "Fundort auf der Item-Seite", html: `${api.linkItem(i)}: Fundort auf der Item-Seite`, pct: 0 };
     const share = pr.have / pr.need;
+    if (pr.waiting) return { kind: "build", text: "Bauteile in der Schmiede", html: `${api.linkItem(i)}: ${pr.building.map(api.partDe).map(esc).join(", ")} in der Schmiede <span class="muted">(danach das Item bauen)</span>`, pct: 0.45 };
     if (!pr.missing.length) {
       const what = pr.toBuild.length ? `erst ${pr.toBuild.map(api.partDe).map(esc).join(", ")} bauen` : "in der Schmiede bauen";
       return { kind: "build", text: pr.toBuild.length ? "Bauteile bauen" : "Alle Teile da: bauen", html: `${api.linkItem(i)}: ${what}`, pct: 0.45 };
@@ -88,7 +89,7 @@ window.WFH_GOALS = (api) => {
       const s = itemStep(i);
       const st = api.itemStatusMap()[i.id];
       const pr = api.partProgress(i);
-      const stage = st.status === "done" ? 3 : st.status === "progress" ? 2 : pr && pr.need && !pr.missing.length ? 1 : 0;
+      const stage = st.status === "done" ? 3 : st.status === "progress" ? 2 : st.status === "forge" || pr && pr.need && !pr.missing.length ? 1 : 0;
       const track = ["Teile", "Bauen", "Leveln"].map((n, k) => `<span class="gt${k < stage ? " ok" : k === stage ? " now" : ""}">${k < stage ? "✓ " : ""}${n}${k === 0 && pr?.need && stage === 0 ? ` ${pr.have}/${pr.need}` : ""}${k === 2 && stage === 2 ? ` ${st.rank}/${i.cap}` : ""}</span>`).join("");
       return { title: itemName(i), href: api.itemHref(i.id), img: api.imgHtml(i), pct: s.pct, reached: st.status === "done", track, steps: s.kind === "done" ? [] : [s] };
     }

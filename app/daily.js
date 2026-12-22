@@ -122,12 +122,12 @@ window.WFH_DAILY = (api) => {
       const inc = (dc.find((c) => c.category === "hard")?.choices || []).map((n) => byNorm[norm(n)] || { name: pretty(n) });
       const st = (x) => x.id && statusMap[x.id]?.status;
       const fMiss = frames.filter((f) => st(f) === "missing");
-      const iHave = inc.filter((x) => st(x) && st(x) !== "missing");
+      const iHave = inc.filter((x) => st(x) && !["missing", "forge"].includes(st(x)));
       const lab = (x, mark) => x.id ? `<a href="${api.itemHref(x.id)}">${esc(x.name)}</a>${mark ? ` <span class="tag ${mark[0]}">${mark[1]}</span>` : ""}` : esc(x.name);
       weekly.push({ id: "circuit", key: `circuit#${wk}`, t: "Circuit (Duviri): Warframe-Teile", icon: "◎", hot: fMiss.length > 0,
         sub: frames.map((f) => lab(f, st(f) === "missing" ? ["missing", "fehlt dir"] : null)).join(", ") + (fMiss.length ? " – lohnt sich für dich" : "") });
       weekly.push({ id: "circuitsp", key: `circuitsp#${wk}`, t: "Stahlpfad-Circuit: Incarnon-Adapter", icon: "◎", hot: iHave.length > 0,
-        sub: inc.map((x) => lab(x, st(x) && st(x) !== "missing" ? ["ok", "hast du"] : null)).join(", ") + (iHave.length ? " – Adapter für deine Waffen" : "") });
+        sub: inc.map((x) => lab(x, st(x) && !["missing", "forge"].includes(st(x)) ? ["ok", "hast du"] : null)).join(", ") + (iHave.length ? " – Adapter für deine Waffen" : "") });
     }
     const sp = w.steelPath;
     if (sp?.currentReward) {

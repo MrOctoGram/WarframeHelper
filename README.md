@@ -31,6 +31,8 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Sternenkarte & Kalender** (`app/chart.js`): `#/sternenkarte` aus `Missions` im Profil (Stahlpfad = `Tier`), `#/kalender` (Resets, Händler, Schiedsgerichte von browse.wf), Rekrutierungs-Text auf Relikt-Seiten.
 - **Was soll ich bauen?** (`#/bauen`, `app/forge.js`): Jetzt starten, Vorbereiten (Schmiede-Ressourcen aus `data/craft-res.json`, erzeugt von `scripts/build_stats.py`), Fast fertig.
 
+- **Schmiede** (`app/foundry.js`): Zwischenzustand „in der Schmiede“ (Status `forge`). `owned-parts.json` → `foundry` kennt ganze Items (`<Item>`), Bauteile (`<Item>|<Teil>`) und Ressourcen (`res|<engl. Name>`), jeweils mit `n`, `start`, `done`. Was dort steht, steht nicht zusätzlich in `have`/`bp`/`res`.
+
 ## Speichern und Offline
 - **Speichern & Geräte** (`#/speichern`): Eigene Daten werden zusammengeführt statt überschrieben (`app/store.js`). Am iPhone einmalig einen eigenen GitHub-Schlüssel (nur dieses Repo, Contents read/write) eintragen.
 - **Offline:** `sw.js` hält App, Spieldaten und Item-Bilder vor. Spieldaten hängen an der App-Version (`?v=` in `index.html`, in JS `window.WFH_V`), damit neuer Code nie alte Daten bekommt.

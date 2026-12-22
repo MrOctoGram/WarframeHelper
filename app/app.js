@@ -73,6 +73,8 @@
     const forged = status === "missing" && !state.parts?.built?.[item.id] && (state.parts?.foundry || []).some((f) => f.id === item.id && new Date(f.done) <= Date.now());
     const built = status === "missing" && (!!state.parts?.built?.[item.id] || forged);
     if (built) status = "progress";
+    // Wird gerade gebaut: Zwischenzustand, muss nicht mehr gefarmt werden, ist aber auch noch nicht da
+    else if (status === "missing" && (state.parts?.foundry || []).some((f) => f.id === item.id)) status = "forge";
     return { rank, max, earned, open: max - earned, status, built, forged };
   }
 
@@ -203,12 +205,13 @@
     const done = all.filter((i) => i.status === "done").length;
     const progress = all.filter((i) => i.status === "progress").length;
     const missing = all.filter((i) => i.status === "missing").length;
+    const forge = all.filter((i) => i.status === "forge").length;
     const open = all.reduce((s, i) => s + i.open, 0);
     const pct = Math.round((done / all.length) * 100);
     $("#stats").innerHTML = `
       <div class="stat wide"><div class="k">Gemeistert</div><div class="v">${done}<span class="s"> / ${all.length} · ${pct} %</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
       <div class="stat"><div class="k">Fehlen</div><div class="v">${missing}</div></div>
-      <div class="stat"><div class="k">In Arbeit</div><div class="v">${progress}</div></div>
+      <div class="stat"><div class="k">In Arbeit</div><div class="v">${progress}</div>${forge ? `<div class="s">⚒ ${forge} in der Schmiede</div>` : ""}</div>
       <div class="stat"><div class="k">Offen</div><div class="v">${open >= 1e6 ? (open / 1e6).toFixed(2).replace(".", ",") + " Mio." : fmt(open)}</div><div class="s">Mastery</div></div>`;
   }
 
@@ -256,14 +259,14 @@
   function itemHtml(i) {
     const pct = Math.round((i.rank / i.cap) * 100);
     const pr = i.status === "missing" ? partProgress(i) : null;
-    const ready = pr && pr.need && !pr.missing.length;
+    const ready = pr && pr.need && !pr.missing.length && !pr.waiting;
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
       i.mr > state.profile.mr ? `<span class="tag lock">ab MR ${i.mr}</span>` : "",
       ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
     ].join("");
-    const statusLine = i.status === "missing" ? "nicht im Besitz" : i.status === "done" ? "gemeistert" : `Rang ${i.rank}/${i.cap}`;
+    const statusLine = i.status === "missing" ? "nicht im Besitz" : i.status === "forge" ? "in der Schmiede" : i.status === "done" ? "gemeistert" : `Rang ${i.rank}/${i.cap}`;
     return `<a class="item${i.prime ? " isprime" : ""}${i.status === "done" ? " isdone" : ""}" href="${itemHref(i.id)}">${imgHtml(i)}
       <div><div class="n">${escapeHtml(i.name)}${X().markBadges(i.id)}</div><div class="m">${statusLine}</div><div class="tags">${tags}</div>
       ${i.status === "progress" ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>
@@ -440,13 +443,14 @@
     const st = rw.i ? statusMap[rw.i] : null;
     const part = st ? rewardPart(rw, st.item) : null;
     if (st && st.status === "missing") {
+      if (part && partCount(st.item.id, part) < (part.count || 1) && partHas(st.item.id, part) >= (part.count || 1)) return { prio: 3, label: `${st.item.name}: ${partDe(part)} ist schon in der Schmiede`, cls: "have" };
       if (part && partCount(st.item.id, part) >= (part.count || 1)) return { prio: 3, label: `${st.item.name}: ${partDe(part)} hast du schon (${partCount(st.item.id, part)}×)`, cls: "have" };
       const pr = partProgress(st.item);
       const extra = pr && pr.have ? `, ${pr.have}/${pr.need} Teile da` : "";
       return { prio: pr && pr.missing.length === 1 ? 0 : 1, label: `Brauchst du: ${st.item.name}${part ? ` ${partDe(part)}` : ""} (+${fmt(st.open)} Mastery${extra})`, cls: "need" };
     }
     if (/Forma/.test(rw.n)) return { prio: 2, label: "Forma (nur 2× lohnt gegen 15 Dukaten)", cls: "forma" };
-    if (st) return { prio: 3, label: st.status === "done" ? `${st.item.name} schon gemeistert` : `${st.item.name} besitzt du schon`, cls: "have" };
+    if (st) return { prio: 3, label: st.status === "done" ? `${st.item.name} schon gemeistert` : st.status === "forge" ? `${st.item.name} ist schon in der Schmiede` : `${st.item.name} besitzt du schon`, cls: "have" };
     return { prio: 3, label: "kein Mastery-Item", cls: "have" };
   }
 
@@ -525,11 +529,16 @@
   const partKey = (id, part) => `${id}|${part}`;
   const partDe = (p) => p.de || PART_DE[p.part] || p.part;
   const partCount = (id, p) => state.parts.have[partKey(id, p.part)] || 0;
+  // Mit dem, was gerade in der Schmiede steckt: So viel muss nicht mehr gefarmt werden
+  const partForge = (id, p) => FY().partN(partKey(id, p.part));
+  const partHas = (id, p) => { const f = partForge(id, p); return partCount(id, p) + f.running + f.ready; };
+  // Wie viele Stück das Item noch aus dem Inventar braucht (für „überzählig“): laufende Bauteile sind schon gedeckt
+  const partNeed = (st, id, p) => (st.status === "missing" ? Math.max(0, (p.count || 1) - partForge(id, p).running) : 0);
   function partsOf(i) { return state.farm?.[i.id]?.parts || []; }
   // Markierung „Nicht mehr da“: Item verkauft oder verbaut. Zählt als Bauzutat dann nicht mehr als vorhanden.
   const isGone = (id) => (state.parts.marks?.[id]?.t || []).includes("gone");
   // Wie viele Stück eines Teils noch fehlen ("2× Klinge")
-  const partLeft = (i, p) => Math.max(0, (p.count || 1) - Math.min(partCount(i.id, p), p.count || 1));
+  const partLeft = (i, p) => Math.max(0, (p.count || 1) - partHas(i.id, p));
   const partLeftDe = (i, p) => { const n = partLeft(i, p); return `${n > 1 ? `${n}× ` : ""}${partDe(p)}`; };
   // Bauteile, die erst als Blaupause kommen und in der Schmiede gebaut werden müssen
   // (Warframe-Teile, Necramech/Archwing, Nicht-Prime-Waffenteile). Prime-Waffenteile sind gleich fertig.
@@ -538,7 +547,7 @@
   // Was kostet es, die noch offenen Bauteil-Blaupausen zu bauen?
   function craftNeeds(i, p) {
     if (!p.craft) return null;
-    const n = Math.min(bpCount(i.id, p), Math.max(0, (p.count || 1) - builtCount(i.id, p)));
+    const n = Math.min(bpCount(i.id, p), Math.max(0, (p.count || 1) - startedCount(i.id, p)));
     if (!n) return null;
     const res = (p.craft.res || []).map((r) => { const c = r.c * n, have = resCount(r.n); return { ...r, c, have, ok: have >= c }; });
     return { n, res, bc: (p.craft.bc || 0) * n, bt: p.craft.bt, missing: res.filter((r) => !r.ok) };
@@ -594,7 +603,9 @@
       <div class="m"><a href="#/parts?res">Bestand ändern</a></div></div>`;
   }
   const bpCount = (id, p) => Math.min(state.parts.bp?.[partKey(id, p.part)] || 0, partCount(id, p));
-  const builtCount = (id, p) => partCount(id, p) - bpCount(id, p);
+  // Gebaut: im Inventar oder fertig in der Schmiede. Gestartet: zusätzlich, was dort noch läuft.
+  const builtCount = (id, p) => partCount(id, p) - bpCount(id, p) + partForge(id, p).ready;
+  const startedCount = (id, p) => builtCount(id, p) + partForge(id, p).running;
   function setBp(key, n) {
     state.parts.bp ||= {};
     const c = Math.max(0, Math.min(state.parts.have[key] || 0, n | 0));
@@ -606,21 +617,24 @@
     const c = partCount(i.id, p);
     if (!c) return "";
     const b = bpCount(i.id, p);
-    return `<div class="bpline" data-bkey="${escapeHtml(partKey(i.id, p.part))}"><span>Davon Blaupause</span><button data-bstep="-1" aria-label="eins gebaut" title="Eins in der Schmiede gebaut">−</button><b>${b}</b><button data-bstep="1" aria-label="eine Blaupause mehr">+</button><span class="m">${c - b} gebaut</span></div>`;
+    return `<div class="bpline" data-bkey="${escapeHtml(partKey(i.id, p.part))}"><span>Davon Blaupause</span><button data-bstep="-1" aria-label="eins gebaut" title="Eins in der Schmiede gebaut">−</button><b>${b}</b><button data-bstep="1" aria-label="eine Blaupause mehr">+</button><span class="m">${c - b} gebaut</span>${b && p.craft && !FY().find(partKey(i.id, p.part)) ? `<button class="mini" data-startpart="${escapeHtml(partKey(i.id, p.part))}">In der Schmiede gestartet</button>` : ""}</div>`;
   }
   // Fortschritt eines Items: wie viele der benötigten Teile sind schon da
   function partProgress(i) {
     const parts = partsOf(i);
     if (!parts.length) return null;
     let need = 0, have = 0;
-    const missing = [], toBuild = [];
+    // missing: farmen. toBuild: Blaupause da, Bauteil noch starten. building: läuft schon in der Schmiede.
+    const missing = [], toBuild = [], building = [];
     for (const p of parts) {
-      const c = Math.min(partCount(i.id, p), p.count || 1);
+      const c = Math.min(partHas(i.id, p), p.count || 1);
       need += p.count || 1; have += c;
       if (c < (p.count || 1)) missing.push(p);
-      else if (builtCount(i.id, p) < (p.count || 1)) toBuild.push(p);
+      else if (startedCount(i.id, p) < (p.count || 1)) toBuild.push(p);
+      else if (builtCount(i.id, p) < (p.count || 1)) building.push(p);
     }
-    return { need, have, missing, toBuild };
+    // waiting: Gerade nichts zu tun, die letzten Bauteile laufen noch
+    return { need, have, missing, toBuild, building, waiting: !missing.length && !toBuild.length && building.length > 0 };
   }
   // Belohnungsname aus Relikten -> Bauteil ("Lex Prime Barrel" -> Barrel, "Mesa Prime Neuroptics Blueprint" -> Neuroptics)
   function rewardPart(rw, item) {
@@ -674,13 +688,13 @@
   function partRow(i, p, opts = {}) {
     const c = partCount(i.id, p);
     const need = opts.needed === false ? 0 : p.count || 1;
-    const ok = need && c >= need;
+    const ok = need && partHas(i.id, p) >= need;
     const best = p.options?.[0];
     const src = p.how === "unknown" ? "Fundort: siehe Wiki-Text" : best ? best.text : "";
     const all = opts.open && p.options?.length > 1
       ? `<ul>${p.options.map((o, idx) => `<li class="${idx ? "alt" : "best"}">${linkify(o.text, i.id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : "";
     return `<div class="prow${ok ? " ok" : ""}" data-pkey="${escapeHtml(partKey(i.id, p.part))}">
-      <div class="pinfo"><a class="pn" href="${partHref(i.id, p.part)}">${ok ? "✓" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
+      <div class="pinfo"><a class="pn" href="${partHref(i.id, p.part)}">${ok ? (c >= need ? "✓" : "⚒") : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>${FY().badge(partKey(i.id, p.part))}
         ${ok || !need ? "" : `<div class="m">${linkify(src, i.id)}${best?.tip && !all ? ` · Tipp: ${linkify(best.tip)}` : ""}</div>`}${ok ? "" : all}${need ? bpLine(i, p) : ""}</div>
       <div class="stepper small"><button data-pstep="-1" aria-label="weniger">−</button><span>${c}</span><button data-pstep="1" aria-label="mehr">+</button></div></div>`;
   }
@@ -736,7 +750,7 @@
         const h = r.rank !== last ? `<h3 class="ch-head">${heads[r.rank]} <span class="muted">(${n[r.rank]})</span></h3>` : "";
         last = r.rank;
         return `${h}<div class="item chainrow">${imgHtml(r.i)}<div><a class="n" href="${partHref(r.i.id, r.p.part)}">${escapeHtml(r.i.name)} ${escapeHtml(partDe(r.p))}</a>
-          <div class="m">+${fmt(r.st.open)} Mastery${(r.p.count || 1) > 1 ? ` · ${r.p.count}× nötig, ${partCount(r.i.id, r.p)} da` : ""}</div></div>
+          <div class="m">+${fmt(r.st.open)} Mastery${(r.p.count || 1) > 1 ? ` · ${r.p.count}× nötig, ${partHas(r.i.id, r.p)} da` : ""}</div></div>
           <div class="chainbox">${chainHtml(r.i, r.p, { relics: 1, missions: 1 })}</div></div>`;
       }).join("") + (rows.length > shown.length ? `<button class="more" id="parts-more">${rows.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
@@ -757,9 +771,10 @@
       // Tabelle: Bild + Ressource | Bedarf | Fehlt | Bestand (änderbar) | für welche Items
       const known = resKnown();
       box.innerHTML = rows.length ? `<table class="dtab restab"><thead><tr><th>Ressource</th><th class="num">Bedarf</th><th class="num">Fehlt</th><th>Dein Bestand</th><th>Für</th></tr></thead><tbody>${rows.map((x) => { const have = resCount(x.n);
-        const miss = Math.max(0, x.total - have);
+        const forging = FY().resN(x.n);
+        const miss = Math.max(0, x.total - have - forging);
         return `<tr class="${have >= x.total ? "ok" : ""}"><td class="it">${imgHtml({ img: window.WFH_RES ? R().img(x.n) : null }, "th")}${resLink(x.n, x.de)}</td><td class="num" data-l="Bedarf">${fmt(x.total)}</td>
-          <td class="num" data-l="Fehlt">${!known ? `<span class="muted">?</span>` : miss ? fmt(miss) : `<span class="okc">✓</span>`}</td><td>${resStepper(x.n, have)}</td>
+          <td class="num" data-l="Fehlt">${!known ? `<span class="muted">?</span>` : miss ? fmt(miss) : `<span class="okc">✓</span>`}${forging ? `<div class="m">⚒ ${fmt(forging)} in der Schmiede</div>` : ""}</td><td>${resStepper(x.n, have)}</td>
           <td class="for"><span class="muted">${x.items.length} Item${x.items.length > 1 ? "s" : ""}:</span> ${x.items.slice(0, 6).map(linkItem).join(", ")}${x.items.length > 6 ? ` <span class="muted">+${x.items.length - 6}</span>` : ""}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Keine Treffer.</div>`;
       const el = $("#parts-sync");
       if (el) el.innerHTML = state.partsSync;
@@ -773,9 +788,9 @@
         for (const p of partsOf(i)) {
           const c = partCount(i.id, p);
           if (!c) continue;
-          const need = st.status === "missing" ? p.count || 1 : 0;
+          const need = partNeed(st, i.id, p);
           const spare = c - need;
-          if (spare > 0) rows.push({ i, p, spare, d: ducats(i, p), why: need ? `${c} da, ${need} nötig` : st.status === "done" ? "Item schon gemeistert" : "Item schon gebaut" });
+          if (spare > 0) rows.push({ i, p, spare, d: ducats(i, p), why: need ? `${c} da, ${need} nötig` : st.status === "done" ? "Item schon gemeistert" : st.status === "missing" ? "Bauteil ist schon in der Schmiede" : st.status === "forge" ? "Item ist schon in der Schmiede" : "Item schon gebaut" });
         }
       }
       state.cleanupRows = rows;
@@ -804,7 +819,7 @@
     else if (mode === "value") list.sort((a, b) => b.st.open - a.st.open);
     else list.sort((a, b) => a.i.name.localeCompare(b.i.name, "de"));
 
-    const readyL = list.filter((x) => x.st.status === "missing" && !x.pr.missing.length);
+    const readyL = list.filter((x) => x.st.status === "missing" && !x.pr.missing.length && !x.pr.waiting);
     const close = list.filter((x) => x.st.status === "missing" && x.pr.have > 0 && x.pr.missing.length).sort((a, b) => a.pr.missing.length - b.pr.missing.length).slice(0, 3);
     $("#parts-summary").innerHTML = readyL.length || close.length
       ? `<div class="pickbox">${readyL.length ? `Bereit zum Bauen: ${readyL.slice(0, 4).map((x) => linkItem(x.i)).join(", ")}${readyL.length > 4 ? ` und ${readyL.length - 4} weitere` : ""}<br>` : ""}${close.length ? `Fast fertig: ${close.map((x) => `${linkItem(x.i)} <span class="muted">(fehlt: ${escapeHtml(x.pr.missing.map(partDe).join(", "))})</span>`).join(" · ")}` : ""}</div>`
@@ -813,11 +828,11 @@
     const shown = list.slice(0, state.partsShown || 40);
     box.innerHTML = shown.map(({ i, st, pr }) => {
       const done = st.status !== "missing";
-      const ready = !done && pr.need && !pr.missing.length;
+      const ready = !done && pr.need && !pr.missing.length && !pr.waiting;
       return `<div class="item pitem${ready ? " ready" : ""}" data-pitem="${escapeHtml(i.id)}">${imgHtml(i)}
-        <div><a class="n" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a><div class="m">${done ? (st.status === "done" ? "gemeistert, Teile nur fürs Aufräumen" : "schon gebaut, Teile nur fürs Aufräumen") : ready ? "Alle Teile da: bauen!" : `${pr.have}/${pr.need} Teile da`}</div>
+        <div><a class="n" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a><div class="m">${done ? (st.status === "done" ? "gemeistert, Teile nur fürs Aufräumen" : st.status === "forge" ? "in der Schmiede, Teile nur fürs Aufräumen" : "schon gebaut, Teile nur fürs Aufräumen") : pr.waiting ? "Letzte Bauteile sind in der Schmiede" : ready ? "Alle Teile da: bauen!" : `${pr.have}/${pr.need} Teile da`}</div>
           ${done ? "" : `<div class="bar"><i style="width:${Math.round((pr.have / pr.need) * 100)}%"></i></div>`}</div>
-        <div class="pts">${done ? "✓" : `<b>+${fmt(st.open)}</b>Mastery`}</div>
+        <div class="pts">${done ? (st.status === "forge" ? "⚒" : "✓") : `<b>+${fmt(st.open)}</b>Mastery`}</div>
         <div class="parts">${partsOf(i).map((p) => partRow(i, p, { needed: !done })).join("")}</div>
         <a class="more-btn" href="${itemHref(i.id)}">Alle Fundorte, Relikte und Wiki-Text ›</a></div>`;
     }).join("") + (list.length > shown.length ? `<button class="more" id="parts-more">${list.length - shown.length} weitere anzeigen</button>` : "") || `<div class="empty">Keine Items für diesen Filter.</div>`;
@@ -1136,7 +1151,7 @@
       const st = statusMap[i.id];
       if (st.status !== "missing" || !keep(i)) continue;
       for (const p of partsOf(i)) {
-        if (partCount(i.id, p) >= (p.count || 1)) continue;
+        if (partHas(i.id, p) >= (p.count || 1)) continue;
         const ch = chainFor(i, p);
         if (!ch.length) continue;
         const top = ch[0];
@@ -1167,8 +1182,8 @@
     const pr = partProgress(i);
     const f = state.farm?.[id];
     const done = st.status !== "missing";
-    const ready = !done && pr && pr.need && !pr.missing.length;
-    const statusText = st.status === "done" ? "Gemeistert" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
+    const ready = !done && pr && pr.need && !pr.missing.length && !pr.waiting;
+    const statusText = st.status === "done" ? "Gemeistert" : st.status === "forge" ? "In der Schmiede" : pr?.waiting && !done ? "Letzte Bauteile sind in der Schmiede" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
@@ -1187,36 +1202,36 @@
     const partsHtml = parts.length ? `<h2>Teile</h2><div class="plist">${parts.map((p) => {
       const c = partCount(id, p);
       const need = done ? 0 : p.count || 1;
-      const ok = need && c >= need;
+      const ok = need && partHas(id, p) >= need;
       const rel = pr2[partKey(id, p.part)] || [];
       const chain = !ok && !done && rel.length ? chainHtml(i, p, { relics: 2, missions: 1 }) : "";
       const opts = ok || done ? "" : chain ? chain : p.how === "unknown" ? `<div class="m">Fundort: siehe Wiki-Text unten</div>`
         : `<ul class="opts">${(p.options || []).slice(0, 3).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}${k ? "" : elemHtml(o.text, true)}</li>`).join("")}</ul>`;
       return `<div class="prow${ok ? " ok" : ""}"><div class="pinfo">
-          <a class="pn" href="${partHref(id, p.part)}">${ok ? "✓" : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>
+          <a class="pn" href="${partHref(id, p.part)}">${ok ? (c >= need ? "✓" : "⚒") : done ? "·" : HOW_ICON[p.how] || "○"} ${escapeHtml(partDe(p))}${need > 1 ? ` <span class="muted">(${need}× nötig)</span>` : ""}</a>${FY().badge(partKey(id, p.part))}
           ${opts}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
     const level = st.status === "progress" ? `<div class="note">Noch ${i.cap - st.rank} Ränge leveln, z. B. in einer Überleben-Mission mit Nekros oder Ember.</div>` : "";
     const fam = family(i);
-    const famHtml = fam.length ? `<h2>Verwandte Items</h2><div class="linkrow">${fam.map((x) => { const s = itemStatusMap()[x.id]; return `<a class="pill ${s.status}" href="${itemHref(x.id)}">${escapeHtml(x.name)}<small>${s.status === "done" ? "✓" : s.status === "progress" ? `Rang ${s.rank}` : "fehlt"}</small></a>`; }).join("")}</div>` : "";
+    const famHtml = fam.length ? `<h2>Verwandte Items</h2><div class="linkrow">${fam.map((x) => { const s = itemStatusMap()[x.id]; return `<a class="pill ${s.status}" href="${itemHref(x.id)}">${escapeHtml(x.name)}<small>${s.status === "done" ? "✓" : s.status === "progress" ? `Rang ${s.rank}` : s.status === "forge" ? "⚒ Schmiede" : "fehlt"}</small></a>`; }).join("")}</div>` : "";
     const wiki = i.wiki ? `<h2>Laut Wiki</h2><div class="wiki-acq page">${wikiAcqHtml(i).replace('<div class="wt">Laut Wiki</div>', "")}</div>` : "";
     const xpKnown = state.profile?.xp?.[id] !== undefined;
-    const builtBtn = xpKnown ? "" : st.forged
+    const builtBtn = xpKnown || st.status === "forge" ? "" : st.forged
       ? `<div class="note">Die Schmiede-Zeit ist um: zählt automatisch als gebaut (Rang 0). Sobald du es levelst, kommt der echte Rang aus dem Profil.</div>`
       : st.built
       ? `<div class="note">Als gebaut markiert (Rang 0). Sobald du es levelst, kommt der echte Rang aus dem Profil. <button class="mini" data-built="${escapeHtml(id)}" data-v="0">Doch nicht gebaut</button></div>`
       : `<div class="builtrow"><button class="mini" data-built="${escapeHtml(id)}" data-v="1">Hab ich schon gebaut (Rang 0)</button><span class="m">Gebaute, nie benutzte Items fehlen im Profil.</span></div>`;
-    const inFoundry = foundryList().find((x) => x.id === id);
-    const foundryBtn = inFoundry ? `<div class="note">In der Schmiede: ${new Date(inFoundry.done) <= Date.now() ? "fertig, abholen" : `fertig ${fmtWhen(inFoundry.done)}`} <button class="mini" data-collect="${escapeHtml(id)}">Abgeholt</button> <button class="mini" data-unforge="${escapeHtml(id)}">Austragen</button></div>`
+    const inFoundry = FY().find(id);
+    const foundryBtn = inFoundry ? FY().note(id)
       : !done && ready && pr.toBuild.length ? `<div class="note">Erst bauen: ${pr.toBuild.map((p) => escapeHtml(partDe(p))).join(", ")} (Bauteil-Blaupausen, je ${fmtDur(pr.toBuild[0].craft?.bt || 43200)} in der Schmiede, was dafür fehlt steht oben beim Teil). Danach das Item selbst.</div>`
-      : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>` : "";
+      : !done && (ready || !parts.length) && buildNeeds(i).bt ? `<button class="btn" data-startbuild="${escapeHtml(id)}">In der Schmiede gestartet</button><div class="m">Zieht Teile und eingetragene Ressourcen ab und merkt sich die Fertig-Zeit.</div>`
+      : !done && pr?.waiting ? `<div class="note">Noch in der Schmiede: ${pr.building.map((p) => escapeHtml(partDe(p))).join(", ")}. Danach kannst du das Item selbst bauen.</div>` : "";
     const buildsHtml = (window.WFHBuilds ? WFHBuilds.itemSection(i) : "") + (window.WFHRiven ? WFHRiven.itemSection(i) : "");
     // Im Spiel schon gestartet: nur Restzeit eintragen, ohne Teile abzuziehen
-    const forgeForm = !inFoundry && !done && !st.built && buildNeeds(i).bt ? `<form class="builtrow" data-forgeform="${escapeHtml(id)}"><span class="m">Läuft schon in der Schmiede? Restzeit:</span>
-      <input name="left" size="12" placeholder="z. B. 2d 22h 10m" aria-label="Restzeit in der Schmiede"><button class="mini">Eintragen</button></form>` : "";
-    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${buildHtml(i)}${foundryBtn}${forgeForm}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
+    const forgeForm = !inFoundry && !done && !st.built && buildNeeds(i).bt ? FY().form(id) : "";
+    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${st.status === "forge" ? "" : buildHtml(i)}${foundryBtn}${forgeForm}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {
@@ -1228,18 +1243,21 @@
     const st = itemStatusMap()[id];
     const c = partCount(id, p);
     const need = st.status === "missing" ? p.count || 1 : 0;
+    const has = partHas(id, p), forged = has > c;
     const d = ducats(i, p);
     const rel = partRelics()[partKey(id, p.part)] || [];
-    const verdict = need ? (c >= need ? `Hast du (${c}×). ${c > need ? `${c - need}× übrig.` : ""}` : `Fehlt dir noch${need > 1 ? ` (${need}× nötig, ${c} da)` : ""}.`)
-      : c ? `Überzählig (${c}×): ${i.name} ist ${st.status === "done" ? "schon gemeistert" : "schon gebaut"}. Kann weg.` : `Brauchst du nicht mehr, ${i.name} ist ${st.status === "done" ? "gemeistert" : "gebaut"}.`;
+    const itemState = st.status === "done" ? "schon gemeistert" : st.status === "forge" ? "schon in der Schmiede" : "schon gebaut";
+    const verdict = need ? (c < need && has >= need ? "In der Schmiede, muss nicht mehr gefarmt werden." : c >= need ? `Hast du (${c}×). ${c > need ? `${c - need}× übrig.` : ""}` : `Fehlt dir noch${need > 1 ? ` (${need}× nötig, ${c} da${forged ? `, ${has - c} in der Schmiede` : ""})` : ""}.`)
+      : c ? `Überzählig (${c}×): ${i.name} ist ${itemState}. Kann weg.` : `Brauchst du nicht mehr, ${i.name} ist ${itemState}.`;
     return `<header class="phead">${imgHtml(i, "big")}<div><div class="m"><a href="${itemHref(id)}">${escapeHtml(i.name)}</a></div><h1>${escapeHtml(partDe(p))}</h1>
         <div class="tags"><span class="tag">${escapeHtml(i.group)}</span>${d ? `<span class="tag prime">${d} Dukaten</span>` : ""}</div></div></header>
-      <div class="pstat${need && c < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
-      ${need && c < need ? H().triesHtml(i, p) : ""}
+      <div class="pstat${need && has < need ? "" : " ok"}"><div><b>${escapeHtml(verdict)}</b><div class="m">Bestand im Spiel</div></div>${stepperHtml(partKey(id, p.part), c)}</div>
+      ${FY().find(partKey(id, p.part)) ? FY().note(partKey(id, p.part)) : need && canBp(i, p) ? bpLine(i, p) + FY().form(partKey(id, p.part)) : ""}
+      ${need && has < need ? H().triesHtml(i, p) : ""}
       ${rel.length ? `<h2>Farm-Kette</h2><div class="m sub">Teil → Relikt → Mission und Rotation → im passenden Void-Riss öffnen.</div>${chainHtml(i, p, { relics: 6, missions: 3 })}`
         : p.how === "unknown" ? `<div class="note">Fundort steht im Wiki-Text auf der Seite von <a href="${itemHref(id)}">${escapeHtml(i.name)}</a>.</div>`
         : `<h2>So bekommst du es</h2><ul class="opts">${(p.options || []).map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text, id)}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip, id)}</span>` : ""}</li>`).join("")}</ul>`}
-      <h2>Andere Teile von ${escapeHtml(i.name)}</h2><div class="linkrow">${partsOf(i).filter((x) => x !== p).map((x) => `<a class="pill${partCount(id, x) >= (x.count || 1) ? " done" : ""}" href="${partHref(id, x.part)}">${escapeHtml(partDe(x))}<small>${partCount(id, x)}× da</small></a>`).join("")}</div>`;
+      <h2>Andere Teile von ${escapeHtml(i.name)}</h2><div class="linkrow">${partsOf(i).filter((x) => x !== p).map((x) => `<a class="pill${partHas(id, x) >= (x.count || 1) ? " done" : ""}" href="${partHref(id, x.part)}">${escapeHtml(partDe(x))}<small>${partHas(id, x) > partCount(id, x) ? "⚒ Schmiede" : `${partCount(id, x)}× da`}</small></a>`).join("")}</div>`;
   }
 
   function relicPage(name) {
@@ -1339,13 +1357,13 @@
         const p = partsOf(i).find((x) => x.part === part);
         const done = st?.status !== "missing";
         if (p) {
-          const have = partCount(id, p), need = done ? 0 : p.count || 1;
+          const have = partHas(id, p), need = done ? 0 : p.count || 1;
           label = `<a class="lk" href="${partHref(id, p.part)}">${escapeHtml(i.name)} ${escapeHtml(partDe(p))}</a>`;
-          note = done ? (st.status === "done" ? "Item gemeistert" : "Item gebaut") : have >= need ? `hast du (${have}×)` : "fehlt dir";
+          note = done ? (st.status === "done" ? "Item gemeistert" : st.status === "forge" ? "Item in der Schmiede" : "Item gebaut") : have >= need ? (partCount(id, p) >= need ? `hast du (${have}×)` : "in der Schmiede") : "fehlt dir";
           if (need && have < need) cls = "hot";
         } else {
           label = `<a class="lk" href="${itemHref(id)}">${escapeHtml(name)}</a>`;
-          note = done ? "Item gemeistert" : "Item fehlt dir";
+          note = st?.status === "forge" ? "Item in der Schmiede" : done ? "Item gemeistert" : "Item fehlt dir";
           if (!done) cls = "hot";
         }
       }
@@ -1540,6 +1558,7 @@
       const pr = partProgress(i);
       if (!pr || !pr.need) continue;
       if (pr.have) checkPre(i);
+      if (pr.waiting) continue; // Bauteile laufen noch: steht im Plan unter „In der Schmiede“
       if (!pr.missing.length) { ready.push({ i, st: statusMap[i.id] }); continue; }
       if (pr.have && pr.missing.length === 1) close.push({ i, st: statusMap[i.id], p: pr.missing[0] });
       for (const p of pr.missing) addMission(i, p, statusMap[i.id].open);
@@ -1555,7 +1574,7 @@
     for (const i of state.items) for (const p of partsOf(i)) {
       const c = partCount(i.id, p);
       if (!c) continue;
-      const s = c - (statusMap[i.id].status === "missing" ? p.count || 1 : 0);
+      const s = c - partNeed(statusMap[i.id], i.id, p);
       if (s > 0) { spare += s; spareD += (ducats(i, p) || 0) * s; }
     }
     pre.sort((a, b) => a.pr.missing.length - b.pr.missing.length || b.st.open - a.st.open);
@@ -1617,7 +1636,7 @@
     const d = planData();
     const statusMap = itemStatusMap();
     const steps = [];
-    const fh = foundryHtml();
+    const fh = FY().html();
     if (fh) steps.push({ t: "In der Schmiede", sub: "Läuft gerade oder wartet aufs Abholen", body: fh });
     const building = new Set(foundryList().map((x) => x.id));
     const readyAll0 = d.ready.filter((x) => !building.has(x.i.id)).map((x) => ({ ...x, b: buildCheck(x.i), tb: partProgress(x.i).toBuild }));
@@ -1637,7 +1656,7 @@
         });
         return `<div class="pline">${linkItem(x.i)} <span class="muted">+${fmt(x.st.open)}</span><div class="m">${bits.join(" · ")}</div></div>`;
       });
-      const farm = Object.values(farmNeed).filter((f) => resCount(f.n) < f.c).sort((a, b) => b.items.size - a.items.size || a.de.localeCompare(b.de));
+      const farm = Object.values(farmNeed).filter((f) => resCount(f.n) + FY().resN(f.n) < f.c).sort((a, b) => b.items.size - a.items.size || a.de.localeCompare(b.de));
       // Nach Gebiet bündeln: ein Ausflug, mehrere Ressourcen
       const zones = {};
       for (const f of farm) (zones[zoneOf(f.n)] ||= []).push(f);
@@ -1645,7 +1664,7 @@
       const farmHtml = farm.length ? `<div class="pline"><b>Dafür farmen</b> <span class="muted">nach Gebiet</span>${zoneList.map(([z, list]) => `<div class="zone"><div class="zh"><b>${escapeHtml(z)}</b> <span class="muted">${list.length} Ressource${list.length > 1 ? "n" : ""}</span></div>${elemHtml(z)}
         <div class="reslist">${list.map((f) => `<div class="resrow small miss"><div><b>${resLink(f.n, f.de)}</b> <span class="muted">${fmt(f.c)} nötig, hast ${fmt(resCount(f.n))} · ${[...f.items].slice(0, 3).map(escapeHtml).join(", ")}</span><div class="m">${resWhereHtml(f.n, 1)}</div></div></div>`).join("")}</div></div>`).join("")}</div>` : "";
       steps.push({ t: "Erst die Bauteile bauen", sub: `Alle Blaupausen sind da · ${canNow ? `${canNow} Bauteil${canNow > 1 ? "e" : ""} sofort baubar (✓)` : "noch keins sofort baubar"} · danach +${fmt(comps.reduce((s, x) => s + x.st.open, 0))} Mastery`, body:
-        rows.slice(0, 8).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + farmHtml + `<div class="m">Wenn ein Bauteil fertig ist: auf der Item-Seite bei „Davon Blaupause“ auf − tippen.</div>` });
+        rows.slice(0, 8).join("") + (comps.length > 8 ? `<div class="m">und ${comps.length - 8} weitere</div>` : "") + farmHtml + `<div class="m">Bauteil gestartet? Auf der Item-Seite „In der Schmiede gestartet“ antippen, dann zählt es ab der Fertig-Zeit von selbst.</div>` });
     }
     if (readyAll.length) {
       const pill = (x) => `<a class="pill pimg${x.b.resOk === false || x.b.missingItems.length ? "" : " ready"}" href="${itemHref(x.i.id)}">${imgHtml(x.i)}${escapeHtml(x.i.name)}<small>+${fmt(x.st.open)}</small></a>`;
@@ -1681,7 +1700,7 @@
       if (!it) return "";
       const s = statusMap[it.id];
       const pr = s.status === "missing" ? partProgress(it) : null;
-      const badge = s.status === "done" ? "gemeistert" : s.status === "progress" ? `Rang ${s.rank}` : pr && pr.have ? `${pr.have}/${pr.need} Teile` : "fehlt";
+      const badge = s.status === "done" ? "gemeistert" : s.status === "progress" ? `Rang ${s.rank}` : s.status === "forge" ? "in der Schmiede" : pr && pr.have ? `${pr.have}/${pr.need} Teile` : "fehlt";
       return `<a class="meta" href="${itemHref(it.id)}">${imgHtml(it)}<div><div class="n">${escapeHtml(x.name)}${x.like ? ` <span class="muted">${escapeHtml(x.like)}</span>` : ""}</div><div class="m">${escapeHtml(x.why)}</div></div><span class="tag ${s.status}">${badge}</span></a>`;
     }).join("");
     const inv = inventurBanner() + D().strip();
@@ -1909,7 +1928,7 @@
     const b = buildNeeds(i);
     const missingRes = b.res.filter((r) => resCount(r.n) < r.c);
     const statusMap = itemStatusMap();
-    const missingItems = b.needs.filter((n) => statusMap[n.id]?.status === "missing" || isGone(n.id));
+    const missingItems = b.needs.filter((n) => ["missing", "forge"].includes(statusMap[n.id]?.status) || isGone(n.id));
     return { ...b, missingRes, missingItems, resOk: !b.res.length ? true : resKnown() ? !missingRes.length : null };
   }
   const fmtDur = (s) => { if (!s) return ""; const h = Math.round(s / 3600); return h >= 24 && h % 24 === 0 ? `${h / 24} Tag${h > 24 ? "e" : ""}` : `${h} Std.`; };
@@ -1937,60 +1956,17 @@
     const statusMap = itemStatusMap();
     const rows = b.res.map((r) => { const have = resCount(r.n); const ok = have >= r.c;
       return `<div class="resrow${ok ? " ok" : resKnown() ? " miss" : ""}"><div><b>${resLink(r.n, r.de)}</b> <span class="muted">${fmt(r.c)} nötig</span>${!ok && resKnown() ? `<div class="m">${resWhereHtml(r.n)}</div>` : ""}</div>${resStepper(r.n, have)}</div>`; }).join("");
-    const needs = b.needs.map((n) => { const it = items[n.id]; const st = statusMap[n.id]; return it ? `<div class="resrow${st.status !== "missing" ? " ok" : " miss"}"><div><b>${n.c}× <a href="${itemHref(n.id)}">${escapeHtml(it.name)}</a></b> <span class="muted">${st.status !== "missing" ? "hast du" : "fehlt noch"}</span></div></div>` : ""; }).join("");
+    const needs = b.needs.map((n) => { const it = items[n.id]; const st = statusMap[n.id]; const own = !["missing", "forge"].includes(st?.status); return it ? `<div class="resrow${own ? " ok" : " miss"}"><div><b>${n.c}× <a href="${itemHref(n.id)}">${escapeHtml(it.name)}</a></b> <span class="muted">${own ? "hast du" : st?.status === "forge" ? "ist noch in der Schmiede" : "fehlt noch"}</span></div></div>` : ""; }).join("");
     return `<h2>Bauen in der Schmiede</h2><div class="note">${b.bc ? `${fmt(b.bc)} Credits` : ""}${b.bt ? ` · Bauzeit ${fmtDur(b.bt)}` : ""}${b.res.length && !resKnown() ? `<div class="m">Deinen Ressourcen-Bestand hast du noch nicht eingetragen. Trag die Zahlen hier ein oder lass sie bei der nächsten Inventur ablesen.</div>` : ""}</div>
       <div class="reslist">${rows}${needs}</div>`;
   }
 
   // ---------- Schmiede-Merkzettel ----------
-  function foundryList() { return state.parts.foundry || []; }
-  function startBuild(id) {
-    const i = byId()[id];
-    if (!i) return;
-    const b = buildNeeds(i);
-    // Bauen verbraucht Teile und Ressourcen
-    for (const p of partsOf(i)) { const k = partKey(id, p.part); const c = (state.parts.have[k] || 0) - (p.count || 1); if (c > 0) state.parts.have[k] = c; else delete state.parts.have[k];
-      if (state.parts.bp?.[k] > Math.max(c, 0)) { if (c > 0) state.parts.bp[k] = c; else delete state.parts.bp[k]; } }
-    for (const r of b.res) { if (state.parts.res?.[r.n] != null) { const c = state.parts.res[r.n] - r.c; if (c > 0) state.parts.res[r.n] = c; else delete state.parts.res[r.n]; } }
-    const start = new Date().toISOString();
-    state.parts.foundry = [...foundryList().filter((x) => x.id !== id), { id, start, done: new Date(Date.now() + (b.bt || 0) * 1000).toISOString() }];
-    touchParts();
-  }
-  // "2d 22h 10m 6s", "70h", "3 Tage", "1:30" -> Sekunden (ohne Einheit = Stunden)
-  function parseLeft(txt) {
-    const t = String(txt || "").toLowerCase().replace(",", ".").trim();
-    if (!t) return null;
-    const hm = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
-    if (hm) return (+hm[1]) * 3600 + (+hm[2]) * 60 + (+(hm[3] || 0));
-    let sec = 0, hit = false;
-    for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(d|t|tag|tage|h|std|stunden?|m|min|minuten?|s|sek|sekunden?)?(?![a-zäöü])/g)) {
-      const n = parseFloat(m[1]); const u = m[2] || "h"; hit = true;
-      sec += n * (/^[dt]/.test(u) ? 86400 : /^(h|std|stu)/.test(u) ? 3600 : /^m/.test(u) ? 60 : 1);
-    }
-    return hit ? Math.round(sec) : null;
-  }
-  function forgeRunning(id, leftSec) {
-    const now = Date.now();
-    state.parts.foundry = [...foundryList().filter((x) => x.id !== id), { id, start: new Date(now).toISOString(), done: new Date(now + leftSec * 1000).toISOString() }];
-    touchParts();
-  }
-  function unforge(id) {
-    state.parts.foundry = foundryList().filter((x) => x.id !== id);
-    touchParts();
-  }
-  function collectBuild(id) {
-    state.parts.foundry = foundryList().filter((x) => x.id !== id);
-    (state.parts.built ||= {})[id] = true;
-    touchParts();
-  }
-  function foundryHtml() {
-    const list = foundryList();
-    if (!list.length) return "";
-    const items = byId();
-    return list.map((x) => { const i = items[x.id]; const left = new Date(x.done) - Date.now(); const ready = left <= 0;
-      return `<div class="pline frow"><div>${i ? linkItem(i) : escapeHtml(x.id)} <span class="tag ${ready ? "ready" : "progress"}">${ready ? "fertig, zählt als gebaut" : `fertig ${fmtWhen(x.done)}`}</span></div>
-        <div class="invbtns">${ready ? `<button class="mini" data-collect="${escapeHtml(x.id)}">Abgeholt</button>` : `<button class="mini" data-remind="${escapeHtml(x.id)}">Erinnern</button>`}</div></div>`; }).join("");
-  }
+  // Logik und Anzeige in app/foundry.js
+  let foundryApi = null;
+  const FY = () => foundryApi ||= window.WFH_FOUNDRY({ state, esc: escapeHtml, touchParts, byId, partsOf, partKey, partDe, partHref, itemHref, buildNeeds, fmtWhen, icsFile, icsTime,
+    resName: (n) => (window.WFH_RES && R().names()?.[n]) || glossCell(n), resHref: (n) => (window.WFH_RES && R().names()?.[n] ? R().href(n) : "#/bauen") });
+  const foundryList = () => FY().list();
   const fmtWhen = (iso) => { const d = new Date(iso); const today = new Date(); const tm = new Date(Date.now() + 86400000);
     const t = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     return d.toDateString() === today.toDateString() ? `heute ${t}` : d.toDateString() === tm.toDateString() ? `morgen ${t}` : `${d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} ${t}`; };
@@ -2001,14 +1977,6 @@
     a.click();
   }
   const icsTime = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  function remindBuild(id) {
-    const x = foundryList().find((f) => f.id === id);
-    const i = byId()[id];
-    if (!x || !i) return;
-    icsFile(`schmiede-${i.name.replace(/\W+/g, "-").toLowerCase()}.ics`, ["BEGIN:VEVENT", `UID:wfh-build-${icsTime(x.start)}-${i.name.replace(/\W+/g, "")}@warframehelper`, `DTSTAMP:${icsTime(Date.now())}`,
-      `DTSTART:${icsTime(x.done)}`, `DTEND:${icsTime(new Date(x.done).getTime() + 15 * 60000)}`, `SUMMARY:Warframe: ${i.name} in der Schmiede fertig`,
-      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${i.name} abholen`, "TRIGGER:-PT0M", "END:VALARM", "END:VEVENT"]);
-  }
 
   // ---------- Live-Weltzustand (api.warframestat.us): Varzia, Baro, Void-Risse ----------
   const WS_KEY = "wfh.world.v4";
@@ -2417,13 +2385,13 @@
       for (const p of partsOf(i)) {
         const c = partCount(i.id, p);
         if (!c) continue;
-        const need = st.status === "missing" ? p.count || 1 : 0;
+        const need = partNeed(st, i.id, p);
         const spare = c - need;
         if (spare <= 0) continue;
         (spareBy[i.id] ||= {})[p.part] = spare;
         rows.push({ kind: "part", i, p, name: `${i.de || i.name} ${partDe(p)}`, img: i, href: partHref(i.id, p.part), spare, d: ducats(i, p),
           slug: i.prime ? slugOf(marketName(i, p)) : null, trade: !!i.prime,
-          why: need ? `${c} da, ${need} brauchst du noch` : st.status === "done" ? `${c} da · Item schon gemeistert` : `${c} da · Item schon gebaut` });
+          why: need ? `${c} da, ${need} brauchst du noch` : st.status === "done" ? `${c} da · Item schon gemeistert` : st.status === "missing" ? `${c} da · Bauteil ist schon in der Schmiede` : st.status === "forge" ? `${c} da · Item ist schon in der Schmiede` : `${c} da · Item schon gebaut` });
       }
     }
     // Komplette Sets aus überzähligen Teilen: bringen oft mehr als die Teile einzeln
@@ -2572,18 +2540,18 @@
   const C = () => chartApi ||= window.WFH_CHART({ state, esc: escapeHtml, fmt, render, missionHref, arbys: () => L().arbys(), loadArbys: () => L().loadArbys() });
   // Ressourcen-Seiten (#/res/<Name>, #/ressourcen): app/resources.js
   let resApi = null;
-  const R = () => resApi ||= window.WFH_RES({ state, esc: escapeHtml, fmt, render, linkify, itemStatusMap, builtCount, partDe, partProgress, missionHref, nodeTypeDe, itemHref,
+  const R = () => resApi ||= window.WFH_RES({ state, esc: escapeHtml, fmt, render, linkify, itemStatusMap, builtCount, partDe, partProgress, startedCount, foundry: FY(), missionHref, nodeTypeDe, itemHref,
     loadMods, resCount, resKnown, resStepper, imgHtml, elemHtml, factions: FACTIONS });
   const resLink = (n, de) => (window.WFH_RES ? R().link(n, de) : escapeHtml(de));
   // „Was soll ich bauen?“: app/forge.js
   let forgeApi = null;
-  const FG = () => forgeApi ||= window.WFH_FORGE({ state, esc: escapeHtml, fmt, render, linkify, itemStatusMap, partsOf, partProgress, partCount, builtCount, partDe, buildCheck, craftNeeds,
+  const FG = () => forgeApi ||= window.WFH_FORGE({ state, esc: escapeHtml, fmt, render, linkify, itemStatusMap, partsOf, partProgress, partHas, startedCount, partDe, buildCheck, craftNeeds, foundry: FY(),
     resCount, resKnown, foundryList, byId, itemHref, partHref, imgHtml, resLink, resWhereHtml });
   let liveApi = null, cockpitApi = null;
-  const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, itemHref, partHref, relicHref, missionHref, nodeTypeDe,
+  const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, foundry: FY(), itemHref, partHref, relicHref, missionHref, nodeTypeDe,
     planData, partDe, partLeftDe, imgHtml, itemStatusMap, relicWorth, modHref, L, D, G });
-  const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partCount, partProgress, partDe,
-    planData, buildCheck, craftNeeds, resCount, foundryList, foundryHtml, byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
+  const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partHas, partProgress, partDe,
+    planData, buildCheck, craftNeeds, resCount, foundryList, foundry: FY(), byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
     worldHtml, fmtWhen, modById, modCount, loadWorld, isGone, partLeftDe, modHref });
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
@@ -2718,9 +2686,9 @@
       if (!f) return;
       e.preventDefault();
       const inp = f.querySelector("[name=left]");
-      const sec = parseLeft(inp.value);
+      const sec = FY().parseLeft(inp.value);
       if (sec == null) { inp.setCustomValidity("Zum Beispiel 2d 22h 10m oder 70h"); inp.reportValidity(); inp.setCustomValidity(""); return; }
-      forgeRunning(f.dataset.forgeform, sec);
+      FY().running(f.dataset.forgeform, sec);
     });
     $("#back").addEventListener("click", () => (history.length > 1 ? history.back() : (location.hash = "#/plan")));
     $("#search").addEventListener("input", (e) => { state.search = e.target.value; state.shown = PAGE_SIZE; render(); });
@@ -2860,13 +2828,15 @@
       const xs = e.target.closest("button[data-xstep]");
       if (xs) { const name = xs.closest("[data-xkey]").dataset.xkey; setRes(name, resCount(name) + Number(xs.dataset.xstep)); return; }
       const sb = e.target.closest("[data-startbuild]");
-      if (sb) { startBuild(sb.dataset.startbuild); return; }
+      if (sb) { FY().startItem(sb.dataset.startbuild); return; }
+      const sp = e.target.closest("[data-startpart]");
+      if (sp) { FY().startPart(sp.dataset.startpart); return; }
       const cb = e.target.closest("[data-collect]");
-      if (cb) { collectBuild(cb.dataset.collect); return; }
+      if (cb) { FY().collect(cb.dataset.collect); return; }
       const uf = e.target.closest("[data-unforge]");
-      if (uf) { unforge(uf.dataset.unforge); return; }
+      if (uf) { FY().remove(uf.dataset.unforge); return; }
       const rb = e.target.closest("[data-remind]");
-      if (rb) { remindBuild(rb.dataset.remind); return; }
+      if (rb) { FY().remind(rb.dataset.remind); return; }
       if (e.target.id === "load-buy-prices") { loadPrices(buyCandidates().slice(0, 150)); return; }
       const bt = e.target.closest("[data-built]");
       if (bt) { const id = bt.dataset.built; state.parts.built ||= {}; if (bt.dataset.v === "1") state.parts.built[id] = true; else delete state.parts.built[id]; touchParts(); return; }
