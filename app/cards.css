@@ -1,0 +1,92 @@
+/* Mod-Karten aus den Original-Grafiken des Spiels (app/cards/, erzeugt von scripts/build_card_assets.py).
+   Alle Maße in --u: 1 Einheit = 1/256 der Kartenbreite, so wie die Grafiken im Spiel gezeichnet sind. */
+.r-common { --rc: #dba993; }
+:is(.mcard, .mslot).r-common { --glow: rgba(224,150,104, .3); --bg: url(cards/common-bg.webp); --top: url(cards/common-top.webp); --bot: url(cards/common-bottom.webp); --spark: url(cards/common-spark.webp); --side: url(cards/common-side.webp); --tab: url(cards/common-tab.webp); --drain: url(cards/common-drain.webp); }
+.r-uncommon { --rc: #e4e4e4; }
+:is(.mcard, .mslot).r-uncommon { --glow: rgba(200,214,230, .3); --bg: url(cards/uncommon-bg.webp); --top: url(cards/uncommon-top.webp); --bot: url(cards/uncommon-bottom.webp); --spark: url(cards/uncommon-spark.webp); --side: url(cards/uncommon-side.webp); --tab: url(cards/uncommon-tab.webp); --drain: url(cards/uncommon-drain.webp); }
+.r-rare { --rc: #feebc1; }
+:is(.mcard, .mslot).r-rare { --glow: rgba(235,190,90, .3); --bg: url(cards/rare-bg.webp); --top: url(cards/rare-top.webp); --bot: url(cards/rare-bottom.webp); --spark: url(cards/rare-spark.webp); --side: url(cards/rare-side.webp); --tab: url(cards/rare-tab.webp); --drain: url(cards/rare-drain.webp); }
+.r-legendary { --rc: #ffffff; }
+:is(.mcard, .mslot).r-legendary { --glow: rgba(130,225,235, .3); --bg: url(cards/legendary-bg.webp); --top: url(cards/legendary-top.webp); --bot: url(cards/legendary-bottom.webp); --spark: url(cards/legendary-spark.webp); --side: url(cards/legendary-side.webp); --tab: url(cards/legendary-tab.webp); --drain: url(cards/legendary-drain.webp); }
+:is(.mcard, .mslot).f-galv { --top: url(cards/galv-top.webp); --bot: url(cards/galv-bottom.webp); --bg: url(cards/galv-bg.webp); --side: url(cards/galv-side.webp); --glow: rgba(90, 150, 255, .4); }
+:is(.mcard, .mslot).f-amal { --top: url(cards/amal-top.webp); --bot: url(cards/amal-bottom.webp); --bg: url(cards/amal-bg.webp); }
+
+.mcard, .mslot { position: relative; container-type: inline-size; width: 100%; color: var(--rc); }
+.mc-box { --u: calc(100cqw / 256); position: relative; }
+.mc-box > i { position: absolute; pointer-events: none; background: center / 100% 100% no-repeat; }
+.mart img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; background: none; }
+.mcell:hover .mcard, .bslot:hover .mslot { filter: brightness(1.12) drop-shadow(0 0 8px var(--glow)); }
+.mcell:not(.has) .mcard { filter: saturate(.5) brightness(.72); }
+
+/* Rahmen */
+.mc-box > .mc-top { left: 0; right: 0; top: calc(-6 * var(--u)); height: calc(64 * var(--u)); background-image: var(--top); }
+.mc-box > .mc-bot { left: 0; right: 0; bottom: calc(-11 * var(--u)); height: calc(128 * var(--u)); background-image: var(--bot); }
+.mc-box > .mc-spark { width: calc(64 * var(--u)); height: calc(64 * var(--u)); left: calc(-2 * var(--u)); bottom: calc(23 * var(--u)); background-image: var(--spark); transform: scaleX(-1); }
+.mc-box > .mc-spark.r { left: auto; right: calc(-2 * var(--u)); transform: none; }
+.mc-box > .mc-side { left: calc(2 * var(--u)); top: calc(20 * var(--u)); bottom: calc(80 * var(--u)); width: calc(16 * var(--u)); background-image: var(--side); transform: scaleX(-1); }
+.mc-box > .mc-side.r { left: auto; right: calc(2 * var(--u)); transform: none; }
+.mc-box > .mc-set { left: calc(77 * var(--u)); top: calc(-13 * var(--u)); width: calc(102 * var(--u)); height: calc(51 * var(--u)); background-image: var(--set); }
+.f-galv .mc-box > .mc-top, .f-amal .mc-box > .mc-top { left: -50%; right: -50%; height: calc(128 * var(--u)); top: calc(-5 * var(--u)); }
+.f-galv .mc-box > .mc-bot, .f-amal .mc-box > .mc-bot { left: -50%; right: -50%; height: calc(256 * var(--u)); bottom: calc(-53 * var(--u)); }
+:is(.f-galv, .f-amal) .mc-spark { display: none; }
+.mc-set.s-ashen { --set: url(cards/set-ashen.webp); }
+.mc-set.s-augur { --set: url(cards/set-augur.webp); }
+.mc-set.s-boneblade { --set: url(cards/set-boneblade.webp); }
+.mc-set.s-femur { --set: url(cards/set-femur.webp); }
+.mc-set.s-gladiator { --set: url(cards/set-gladiator.webp); }
+.mc-set.s-hawk { --set: url(cards/set-hawk.webp); }
+.mc-set.s-hunter { --set: url(cards/set-hunter.webp); }
+.mc-set.s-mecha { --set: url(cards/set-mecha.webp); }
+.mc-set.s-raptor { --set: url(cards/set-raptor.webp); }
+.mc-set.s-spider { --set: url(cards/set-spider.webp); }
+.mc-set.s-strain { --set: url(cards/set-strain.webp); }
+.mc-set.s-synth { --set: url(cards/set-synth.webp); }
+.mc-set.s-tek { --set: url(cards/set-tek.webp); }
+.mc-set.s-umbra { --set: url(cards/set-umbra.webp); }
+.mc-set.s-vigilante { --set: url(cards/set-vigilante.webp); }
+
+/* Ganze Karte */
+.mcard .mc-box { min-height: calc(372 * var(--u)); height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: calc(8 * var(--u)) calc(8 * var(--u)) calc(47 * var(--u)); }
+.mc-bg { position: absolute; inset: calc(7 * var(--u)) calc(7 * var(--u)) calc(23 * var(--u)); background: var(--bg) center / 100% 100% no-repeat, #0c1014; border-radius: 0 0 calc(16 * var(--u)) calc(16 * var(--u)); }
+.mcard .mart { position: relative; flex: 1 0 calc(150 * var(--u)); width: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(#000 94%, transparent); mask-image: linear-gradient(#000 94%, transparent); }
+/* farbiger Schein am Bildrand wie im Spiel */
+.mcard .mart::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 calc(34 * var(--u)) calc(4 * var(--u)) var(--glow); }
+.mc-body { position: relative; width: 100%; padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(9 * var(--u)); }
+.mname { font-size: max(13.5px, calc(20 * var(--u))); line-height: 1.15; font-weight: 500; text-shadow: 0 1px 3px #000; }
+.mstat { padding-top: 3px; font-size: max(11px, calc(15 * var(--u))); line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mtype { position: relative; width: calc(210 * var(--u)); height: calc(26 * var(--u)); display: grid; place-items: center; background: var(--tab) center / 100% 100% no-repeat; }
+.mtype span { max-width: 88%; font-size: max(9.5px, calc(14 * var(--u))); line-height: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcard.big { max-width: 256px; margin: 0 auto 8px; }
+.mcard.big .mstat { -webkit-line-clamp: 9; }
+
+/* Kapazität + Polarität */
+.mdrain { position: absolute; top: calc(14 * var(--u)); right: calc(6 * var(--u)); min-width: max(38px, calc(50 * var(--u))); height: max(20px, calc(28 * var(--u))); padding: 0 calc(4 * var(--u)) 0 calc(11 * var(--u));
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; background: var(--drain) center / 100% 100% no-repeat; font-size: max(12px, calc(17 * var(--u))); font-weight: 700; line-height: 1; }
+.mdrain .polico { width: max(12px, calc(16 * var(--u))); height: max(12px, calc(16 * var(--u))); }
+.mdrain.match, .mdrain.plus { color: #6ee59a; } .mdrain.mis { color: #ff7a6e; }
+
+/* Rang-Punkte */
+.mc-pips { display: flex; justify-content: center; }
+.mc-pips i { width: 9px; height: 9px; background: url(cards/rank-off.webp) center / 100% 100%; }
+.mc-pips i.on { background-image: url(cards/rank-on.webp); }
+.mc-foot { position: absolute; left: 0; right: 0; bottom: calc(13 * var(--u)); }
+.r-legendary .mc-foot { bottom: 0; }
+.mc-foot .mc-pips i { width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin-right: calc(-1 * var(--u)); }
+.mc-foot .mc-pips.full { background: url(cards/rank-line.webp) center / 100% calc(8 * var(--u)) no-repeat; }
+
+/* Eingeklappt im Slot */
+.mslot .mc-box { height: calc(138 * var(--u)); }
+.mslot .mart { position: absolute; inset: calc(6 * var(--u)) calc(8 * var(--u)) calc(33 * var(--u)); overflow: hidden; background: #0a0d12; }
+.mslot .mart img { filter: brightness(.42); object-position: center 30%; }
+.mslot .mname { position: absolute; left: calc(18 * var(--u)); right: calc(18 * var(--u)); top: calc(38 * var(--u)); bottom: calc(38 * var(--u)); display: grid; place-items: center; text-align: center; font-size: max(12px, calc(19 * var(--u))); }
+.mslot .mname span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mslot .mdrain { top: calc(10 * var(--u)); }
+.mslot .mc-box > .mc-top { top: calc(-8 * var(--u)); }
+.mslot .mc-box > .mc-bot { bottom: auto; top: calc(24 * var(--u)); }
+.mslot .mc-box > .mc-spark { bottom: calc(18 * var(--u)); }
+.mslot .mc-box > .mc-set { top: calc(-15 * var(--u)); }
+.mslot .mc-foot, .mslot.r-legendary .mc-foot { bottom: auto; top: calc(116 * var(--u)); }
+.mslot.r-legendary .mc-foot { top: calc(129 * var(--u)); }
+:is(.f-galv, .f-amal).mslot .mc-box > .mc-top { top: calc(-7 * var(--u)); }
+:is(.f-galv, .f-amal).mslot .mc-box > .mc-bot { bottom: auto; top: calc(-62 * var(--u)); }

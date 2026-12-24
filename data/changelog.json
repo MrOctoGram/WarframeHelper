@@ -1,6 +1,7 @@
 {
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
+    {"id": "2026-12-25-build-anleitung", "date": "2026-12-25", "title": "Builds zum Loslegen: Nekros macht den Anfang, dazu echte Mod-Karten", "items": ["Der Nekros-Build hat eine neue Seite im Stil des Arsenals: großer Frame, die Original-Symbole der Fähigkeiten zum Antippen und eine kurze Anleitung, wie du ihn spielst.", "„Mit deinen Mods“ zeigt den Build so, wie du ihn heute bauen kannst. Fehlt dir eine Mod, setzt der Helper einen Ersatz aus deinem Bestand ein. „Endausbau“ zeigt das Ziel.", "Dazu: Werte ohne Mods, jetzt und im Endausbau, ein Satz zu jeder Mod und was du als Nächstes farmen solltest.", "Alle Mod-Karten in der App bestehen jetzt aus den Original-Grafiken des Spiels: Hintergrund und Rahmen je Seltenheit, Set-Symbole, die besonderen Rahmen von Galvanisierten und Amalgam-Mods und die blauen Rang-Punkte.","Die Fähigkeiten-Liste aller anderen Warframes hat jetzt ebenfalls die Original-Symbole.", "Zu finden unter Builds, Nekros, „Ansehen“."]},
     {
       "id": "2026-12-22-schmiede-zwischenzustand",
       "date": "2026-12-22",
