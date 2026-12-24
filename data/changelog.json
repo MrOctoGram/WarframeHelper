@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-gegner-requiem",
+      "date": "2026-12-25",
+      "title": "Nachträge: Requiem-Mods und Zariman-Gegner",
+      "items": [
+        "Requiem-Mods stehen jetzt richtig als handelbar da, und Parazon-Mods zeigen keine Kapazität mehr an, denn sie kosten keine.",
+        "Auf den Zariman-Missionen steht jetzt, wogegen Thrax schwach sind. Bisher war dort nur „Grineer“ angegeben, obwohl sich Grineer und Corpus abwechseln."
+      ]
+    },
+    {
       "id": "2026-12-25-geschichte",
       "date": "2026-12-25",
       "title": "Neu: Geschichte und Fragmente",

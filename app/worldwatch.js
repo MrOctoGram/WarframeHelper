@@ -153,7 +153,7 @@
   }
 
   // Aktuelles Schiedsgericht aus dem Zeitplan [[Sekunden, Knoten], …]
-  const FACTION_DE = { FC_GRINEER: "Grineer", FC_GRINEER_KUVA: "Kuva-Grineer", FC_CORPUS: "Corpus", FC_INFESTATION: "Befallene", FC_OROKIN: "Korrumpierte", FC_MITW: "Das Raunen", FC_SCALDRA: "Scaldra", FC_TECHROT: "Techrot", FC_SENTIENT: "Sentients" };
+  const FACTION_DE = { FC_GRINEER: "Grineer", FC_GRINEER_KUVA: "Kuva-Grineer", FC_CORPUS: "Corpus", FC_INFESTATION: "Befallene", FC_OROKIN: "Korrumpierte", FC_MITW: "Das Raunen", FC_SCALDRA: "Scaldra", FC_TECHROT: "Techrot", FC_SENTIENT: "Sentients", FC_ZARIMAN: "Zariman" };
   function currentArbitration(arbys, nodes, now = Date.now()) {
     if (!arbys?.length) return null;
     const t = now / 1000;
