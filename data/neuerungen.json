@@ -1,0 +1,514 @@
+{
+ "_hinweis": "Große Neuerungen je Update, von Hand gepflegt (app/history.js zeigt sie auf #/wiedereinstieg). Quelle: offizielle Patch Notes, gespiegelt im Warframe-Wiki. k = frame | waffe | ort | mechanik | komfort. items = zeigt deinen Stand, own = zeigt nur, was du davon hast, first = Reihenfolge unter „Damit anfangen“. fristen verschwinden nach until von selbst.",
+ "stand": "2026-12-25",
+ "fristen": [
+  {
+   "id": "gotl-26-1",
+   "t": "Geschenk-Alarm: fertige Umbra Forma",
+   "s": "Dazu ein Primärer Arkana-Adapter. Zu finden bei den Alarmen im normalen Sonnensystem, die Tau-Quest brauchst du dafür nicht.",
+   "von": "2026-12-18T16:00:00Z",
+   "until": "2026-12-26T16:00:00Z",
+   "url": "https://forums.warframe.com/topic/1539370-holiday-break-gift-of-the-lotus-alerts/"
+  },
+  {
+   "id": "gotl-26-1t",
+   "t": "Tau-Alarm: Ass-Karte und 20.000 Chips",
+   "s": "Nur mit abgeschlossener Tau-Quest. Aus dem Orbiter starten, nicht bei Laika auf Fornax (dort gibt es laut DE einen Fehler).",
+   "von": "2026-12-18T16:00:00Z",
+   "until": "2026-12-26T16:00:00Z",
+   "url": "https://forums.warframe.com/topic/1539370-holiday-break-gift-of-the-lotus-alerts/"
+  },
+  {
+   "id": "login-44",
+   "t": "Einloggen: 2 fertige Forma und 100.000 Kuva",
+   "s": "Kommt einmalig in den Posteingang. Hast du dich seit dem 22. Oktober eingeloggt, liegt es schon dort.",
+   "von": "2026-10-22T19:30:00Z",
+   "until": "2027-01-01T04:59:00Z",
+   "url": "https://forums.warframe.com/topic/1529796-iceblade-of-narin-the-icebind-hotfix-4413/"
+  },
+  {
+   "id": "gotl-26-2",
+   "t": "Geschenk-Alarm: Forma, Orokin Reaktor und Orokin Beschleuniger",
+   "s": "Im normalen Sonnensystem, ohne Tau-Quest.",
+   "von": "2026-12-26T16:00:00Z",
+   "until": "2027-01-03T16:00:00Z",
+   "url": "https://forums.warframe.com/topic/1539370-holiday-break-gift-of-the-lotus-alerts/"
+  },
+  {
+   "id": "gotl-26-2t",
+   "t": "Tau-Alarm: Vespidae-Dufter und 150 Destilliertes Lashali",
+   "s": "Nur mit abgeschlossener Tau-Quest. Der Dufter bringt 5.000 Ansehen bei Cleaving Glaive.",
+   "von": "2026-12-26T16:00:00Z",
+   "until": "2027-01-03T16:00:00Z",
+   "url": "https://forums.warframe.com/topic/1539370-holiday-break-gift-of-the-lotus-alerts/"
+  }
+ ],
+ "updates": [
+  {
+   "id": "u45",
+   "date": "2026-12-09",
+   "name": "Update 45: Tau",
+   "kurz": "Ein neues Sternensystem mit zwei Orten, zehn dauerhaft farmbare Prime-Sets und neue Schadensarten.",
+   "url": "https://wiki.warframe.com/w/Update_45:_Tau",
+   "themen": [
+    {
+     "id": "tau-quest",
+     "k": "ort",
+     "t": "Quest „Tau“ schaltet alles Neue frei",
+     "s": "Rund 2 Stunden Hauptquest. Danach öffnet sich das Tau-System mit Fornax und Perita.",
+     "d": [
+      "Voraussetzung: alle Hauptquests bis einschließlich „Prolog zu Tau“ (Kapitel Lua, Vessel und Eris Mortem) und zusätzlich „Steigende Flut“, die Railjack-Quest.",
+      "Vorher Operator, Drifter und Warframe ordentlich ausrüsten, alle drei kommen im Kampf vor.",
+      "Danach in der Navigation „Tau“ wählen.",
+      "Belohnung unter anderem: die Blaupause von Brysko."
+     ],
+     "first": 1
+    },
+    {
+     "id": "prime-legends",
+     "k": "ort",
+     "t": "Prime Legends: zehn alte Prime-Sets dauerhaft farmbar",
+     "s": "Ash, Ember, Frost, Loki, Mag, Mesa, Nova, Nyx, Rhino und Volt Prime samt Waffen kommen nicht mehr in den Vault.",
+     "d": [
+      "Die neuen Relikte droppen in den Missionen auf Perita. Bei Catulast in der Oase gibt es sie auch gegen Ansehen.",
+      "Die Knoten öffnen sich der Reihe nach: Olivine (Auslöschung), Ooid (Sandsturm-Überleben), Coral (Harvest), Silica (Verteidigung), Basalt (Convoy), Garnet (Attentat).",
+      "Ooid passt zu dir: Überleben, bei dem du wie bei Verteidigung nach jeder Runde gehen oder bleiben kannst."
+     ],
+     "items": [
+      "Ash Prime",
+      "Ember Prime",
+      "Frost Prime",
+      "Loki Prime",
+      "Mag Prime",
+      "Mesa Prime",
+      "Nova Prime",
+      "Nyx Prime",
+      "Rhino Prime",
+      "Volt Prime",
+      "Boar Prime",
+      "Boltor Prime",
+      "Latron Prime",
+      "Soma Prime",
+      "Vectis Prime",
+      "Akbronco Prime",
+      "Akjagara Prime",
+      "Bronco Prime",
+      "Hikou Prime",
+      "Sicarus Prime",
+      "Vasto Prime",
+      "Ankyros Prime",
+      "Bo Prime",
+      "Dakra Prime",
+      "Glaive Prime",
+      "Reaper Prime",
+      "Redeemer Prime",
+      "Scindo Prime",
+      "Wyrm Prime",
+      "Carrier Prime",
+      "Odonata Prime"
+     ],
+     "fav": "Überleben",
+     "first": 3
+    },
+    {
+     "id": "brysko",
+     "k": "frame",
+     "t": "Neuer Warframe Brysko",
+     "s": "Detektiv mit Revolver und eigenem Hund Laika, der ihn wiederbeleben kann.",
+     "d": [
+      "Blaupause aus der Tau-Quest.",
+      "Die Bauteile kommen aus Fornax-Kopfgeldern, jedes an einem anderen Ort: Neuroptik in der Lastbloom Lounge, Systeme bei Manifold 90-BF, Chassis im Elder Rustgarden.",
+      "Kein Glück? Takkatamma in der Lastbloom Lounge verkauft alle Teile gegen Ansehen."
+     ],
+     "items": [
+      "Brysko"
+     ]
+    },
+    {
+     "id": "tau-waffen",
+     "k": "waffe",
+     "t": "Drei neue Tau-Waffen",
+     "s": "Schrotflinte Vondar, Fäuste Rain & Shine und Tonfas Dabormu.",
+     "d": [
+      "Bauteile aller drei Waffen gibt es im Überleben auf Fornax.",
+      "Die Haupt-Blaupausen: Vondar aus dem Attentat, Rain & Shine aus Mayhem, Dabormu aus der Spionage.",
+      "Alternativ alles bei Vyathan (Manifold 90-BF) gegen Ansehen kaufen."
+     ],
+     "items": [
+      "Vondar",
+      "Rain & Shine",
+      "Dabormu"
+     ],
+     "fav": "Überleben"
+    },
+    {
+     "id": "kullervo-prime",
+     "k": "frame",
+     "t": "Kullervo Prime ist da, Lavos Prime im Vault",
+     "s": "Neu aus Relikten: Kullervo Prime, Rauta Prime und Vitrica Prime.",
+     "d": [
+      "Lavos Prime, Cedo Prime und Dual Zoren Prime sind in den Vault gewandert. Relikte, die du noch hast, behalten ihren Inhalt."
+     ],
+     "items": [
+      "Kullervo Prime",
+      "Rauta Prime",
+      "Vitrica Prime"
+     ]
+    },
+    {
+     "id": "tau-mastery",
+     "k": "ort",
+     "t": "Bis zu 4.000 Mastery nur für die Knoten",
+     "s": "Fornax und Perita komplett abschließen gibt je 1.000 Mastery, auf dem Stahlpfad jeweils noch einmal.",
+     "d": [
+      "Gegner haben Level 70 bis 75, auf dem Stahlpfad 170 bis 175.",
+      "Für den Stahlpfad in Tau musst du ihn im Sonnensystem nur freigeschaltet haben, nicht fertig.",
+      "In endlosen Missionen werden Gegner so schnell stärker wie in der Void-Kaskade auf der Zariman."
+     ]
+    },
+    {
+     "id": "tau-schaden",
+     "k": "mechanik",
+     "t": "Tau-Schaden und drei Kombinationen: Bind, Marrow, Rend",
+     "s": "Tau-Mod plus ein Mod für Einschlag, Durchschlag oder Schnitt ergibt eine neue Schadensart.",
+     "d": [
+      "Bind (Tau + Einschlag): Sterbende Gegner ziehen andere zu sich heran.",
+      "Marrow (Tau + Durchschlag): Ein Teil des Schadens, den du bekommst, geht an markierte Gegner.",
+      "Rend (Tau + Schnitt): Gegner lassen öfter Gesundheits- und Energiekugeln fallen.",
+      "Du brauchst wirklich beide Mods. Eine Waffe mit viel eigenem Schnitt-Schaden reicht nicht."
+     ]
+    },
+    {
+     "id": "ips-mods",
+     "k": "mechanik",
+     "t": "Mods für Einschlag, Durchschlag und Schnitt sind viel stärker",
+     "s": "Viele einfache Mods geben jetzt 150 statt 90 Prozent, die besseren 180 Prozent plus einen Zusatzeffekt.",
+     "d": [
+      "Werte dieser Art auf Riven-Mods wurden ebenfalls um die Hälfte erhöht.",
+      "Lohnt einen Blick auf alte Builds für Waffen mit hohem physischem Schaden."
+     ]
+    },
+    {
+     "id": "tau-mods",
+     "k": "mechanik",
+     "t": "Neue Mods für Schwachpunkte, Gesundheit und Status",
+     "s": "Zum Beispiel Regenerating Vitality (Gesundheit plus 25 Gesundheit je Sekunde) und die Aura Elemental Focus (Statuschance für alle).",
+     "d": [
+      "Dazu Mods mit 180 Prozent Schwachpunktschaden und Mods, die direkt Korrosion geben.",
+      "Zwei starke Pistolen-Mods, Kinbound Hornet Strike und Kinbound Gunslinger, bekommst du geschenkt, wenn du „Jade-Schatten: Konstellationen“ abgeschlossen hast.",
+      "Umbra Forma passt dadurch jetzt auch auf Sekundärwaffen."
+     ],
+     "link": [
+      "#/mods",
+      "Mods"
+     ]
+    },
+    {
+     "id": "kuva-aya",
+     "k": "komfort",
+     "t": "Mehr Kuva und eine neue Quelle für Aya",
+     "s": "Kuva Siphons geben doppelt so viel, Kuva Überleben 500 statt 200 je Kapsel.",
+     "d": [
+      "Siphon: 1.100 bis 1.400 Kuva. Mit Kuva-Flut: 2.000 bis 2.800.",
+      "Catulast auf Perita tauscht Destilliertes Lashali gegen Aya, jede Woche 5, 10 und 15 Stück."
+     ],
+     "fav": "Überleben"
+    },
+    {
+     "id": "fornax",
+     "k": "ort",
+     "t": "Fornax: Stadt mit Kartenspiel, Rennstrecke und eigenen Upgrades",
+     "s": "Drei Treffpunkte, neue Modi Racket und Mayhem und das Syndikat Fornax Alliance.",
+     "d": [
+      "Bei den Zeitungsständen gibt es „The Fornax Ante“: Herausforderungen schalten dauerhafte Vorteile für Fornax-Missionen frei.",
+      "Chips verdienst du beim Kartenspiel Portau, auf der Ringway-Fahrt und in Missionen.",
+      "Achtung: Wer auf Fornax in den Abgrund fällt, stirbt."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u441",
+   "date": "2026-10-07",
+   "name": "Update 44.1: The Icebind",
+   "kurz": "Schwerer 6-Spieler-Modus und ein großer Umbau bei Rivens und Munition.",
+   "url": "https://wiki.warframe.com/w/Update_44:_Iceblade_of_Narin",
+   "themen": [
+    {
+     "id": "rivens",
+     "k": "mechanik",
+     "t": "Rivens: Werte sperren, verschmelzen und keine Disposition mehr",
+     "s": "Alle Waffen bekommen gleich starke Rivens. Für Ignis Wraith (vorher 0,65) und Amprex (vorher 0,85) ist das ein großes Plus.",
+     "d": [
+      "Beim Neurollen kannst du einen Wert sperren. Das kostet doppelt so viel Kuva.",
+      "Mit einem Riven-Spleißer werden aus zwei Werten ein neuer, zum Beispiel aus Gift und Kälte wird Virus.",
+      "Riven-Spleißer gibt es nur in The Icebind."
+     ],
+     "own": [
+      "Ignis Wraith",
+      "Amprex"
+     ],
+     "fav": "deine Lieblingswaffen",
+     "link": [
+      "#/riven",
+      "Riven-Hilfe"
+     ],
+     "first": 4
+    },
+    {
+     "id": "munition",
+     "k": "mechanik",
+     "t": "Unendlich Munition ist kaum noch möglich",
+     "s": "Munitionseffizienz ist jetzt bei 75 Prozent gedeckelt, nur noch jeder vierte Schuss kostet also Munition.",
+     "d": [
+      "Ausnahme: Einige Effekte wie der Bonus nach dem Relikt-Öffnen geben weiterhin echte unendliche Munition.",
+      "Auch Builds, bei denen Explosionen endlos neue Explosionen auslösen (Säure-Patronen), sind abgeschwächt."
+     ]
+    },
+    {
+     "id": "icebind",
+     "k": "ort",
+     "t": "The Icebind: Missionen zu sechst ab Level 999",
+     "s": "Dreimal pro Woche, 10 bis 15 Minuten. Belohnung: garantiert ein Riven-Spleißer und viel Kuva.",
+     "d": [
+      "Start am Yuvan-Gipfel auf der Erde. Du brauchst einen eigenen Trupp, es gibt keine offene Spielersuche.",
+      "Jeder Warframe darf nur einmal dabei sein, Selbst-Wiederbelebung gibt es nicht.",
+      "Vorher musst du die Elite-Variante der Tiefen oder Temporalen Archimedea freigeschaltet haben."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u44",
+   "date": "2026-09-23",
+   "name": "Update 44: Iceblade of Narin",
+   "kurz": "Banshee wurde komplett überarbeitet, dazu kommt der Eis-Warframe Narin.",
+   "url": "https://wiki.warframe.com/w/Update_44:_Iceblade_of_Narin",
+   "themen": [
+    {
+     "id": "banshee",
+     "k": "frame",
+     "t": "Banshee spielt sich komplett anders",
+     "s": "Ihr altes Dauer-Beben gibt es so nicht mehr. Dafür kann sie sich beim Zaubern jetzt frei bewegen.",
+     "d": [
+      "Schallbeben: einmal zaubern, 25 Sekunden wirkt ein Feld mit Explosions-Status. Du musst nicht mehr stehen bleiben.",
+      "Das alte Stehenbleiben und Kanalisieren steckt jetzt im Augment Gas-Beben (früher Resonating Quake), nun mit Gas-Schaden.",
+      "Schallexplosion: entfernt von Haus aus 70 Prozent Rüstung, mit genug Fähigkeitsstärke alles.",
+      "Sonar: Die markierten Stellen zählen als echte Schwachpunkte und lösen passende Mods und Arkanas aus.",
+      "Stille: lässt sich jederzeit neu zaubern und betäubt dann wieder."
+     ],
+     "own": [
+      "Banshee",
+      "Banshee Prime"
+     ],
+     "fav": "Banshee",
+     "first": 2
+    },
+    {
+     "id": "narin",
+     "k": "frame",
+     "t": "Neuer Warframe Narin mit Bogen und Pistolen",
+     "s": "Eis-Warframe mit Rapier. Dazu Bogen Nunchasa und Pistolen Aksondol.",
+     "d": [
+      "Alle Blaupausen tauscht Cephalon Melica gegen Entropisches Kuva, am Yuvan-Gipfel oder im Chrysalith.",
+      "Entropisches Kuva lassen besondere Eximus-Gegner auf der Zariman fallen.",
+      "Narins Teile droppen auch direkt in Zariman-Missionen."
+     ],
+     "items": [
+      "Narin",
+      "Nunchasa",
+      "Aksondol"
+     ],
+     "link": [
+      "#/res/Entropic%20Kuva",
+      "Entropisches Kuva"
+     ]
+    },
+    {
+     "id": "citrine-prime",
+     "k": "frame",
+     "t": "Citrine Prime ist da, Xaku Prime im Vault",
+     "s": "Neu aus Relikten: Citrine Prime, Steflos Prime und Corufell Prime.",
+     "d": [
+      "Xaku Prime, Quassus Prime und Trumna Prime sind in den Vault gewandert."
+     ],
+     "items": [
+      "Citrine Prime",
+      "Steflos Prime",
+      "Corufell Prime"
+     ]
+    },
+    {
+     "id": "schwachpunkt",
+     "k": "mechanik",
+     "t": "„Bei Kopfschuss“ heißt jetzt oft „bei Schwachpunkt“",
+     "s": "Viele Mods und Arkanas lösen nun bei jedem Schwachpunkt aus, nicht nur am Kopf.",
+     "d": [
+      "Umgestellt sind unter anderem Argon Fernrohr, Galvanisiertes Zielfernrohr, Arkana: Primärer Deadhead und Arkana: Präzision.",
+      "Zusammen mit Banshees Sonar oder Helios wird fast jeder Körperteil zum Auslöser."
+     ],
+     "fav": "Banshee"
+    },
+    {
+     "id": "zariman-drops",
+     "k": "komfort",
+     "t": "Zariman: Waffenteile in jeder Rotation",
+     "s": "Aeolak und Hespar droppen nicht mehr nur in Rotation C.",
+     "items": [
+      "Aeolak",
+      "Hespar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u435",
+   "date": "2026-08-12",
+   "name": "Update 43.5: Amir's Shockwave",
+   "kurz": "Zwischen-Update rund um Nightwave.",
+   "url": "https://wiki.warframe.com/w/Update_43:_Jade_Shadows:_Constellations",
+   "themen": [
+    {
+     "id": "nightwave",
+     "k": "komfort",
+     "t": "Nightwave-Laden: Auren und Waffen jederzeit",
+     "s": "Viele Aura-Mods und Waffen-Blaupausen warten nicht mehr auf die Wochenrotation.",
+     "d": [
+      "Dauerhaft im Laden sind zum Beispiel Ätzende Projektion und Energie-Regeneration.",
+      "Dazu alte Nahkampfwaffen für die Mastery und das Nightwave-Landungsschiff.",
+      "Mehrere Nightwave-Aufgaben sind kürzer geworden."
+     ],
+     "items": [
+      "Ceramic Dagger",
+      "Dark Dagger",
+      "Dark Sword",
+      "Glaive",
+      "Heat Dagger",
+      "Heat Sword",
+      "Jaw Sword",
+      "Pangolin Sword",
+      "Plasma Sword"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u43",
+   "date": "2026-06-17",
+   "name": "Update 43: Jade-Schatten: Konstellationen",
+   "kurz": "Zwei Warframes in einem, Stahlpfad für Railjack und neue Incarnon-Waffen.",
+   "url": "https://wiki.warframe.com/w/Update_43:_Jade_Shadows:_Constellations",
+   "themen": [
+    {
+     "id": "incarnon-43",
+     "k": "waffe",
+     "t": "Fünf neue Incarnon-Genesis",
+     "s": "Für Vectis, Stug, Ballistica, Destreza und Obex.",
+     "d": [
+      "Die Adapter gibt es im Rundkurs auf dem Stahlpfad, immer in Woche 9 der Rotation.",
+      "Einbauen lässt du sie bei Cavalero im Chrysalith."
+     ],
+     "own": [
+      "Vectis",
+      "Vectis Prime",
+      "Stug",
+      "Ballistica",
+      "Ballistica Prime",
+      "Rakta Ballistica",
+      "Destreza",
+      "Destreza Prime",
+      "Obex",
+      "Prisma Obex"
+     ],
+     "link": [
+      "#/heute",
+      "Rundkurs diese Woche"
+     ]
+    },
+    {
+     "id": "sirius-orion",
+     "k": "frame",
+     "t": "Neuer Warframe Sirius & Orion",
+     "s": "Zwei Brüder in einem Warframe, zwischen denen du im Kampf wechselst.",
+     "d": [
+      "Quest „Jade-Schatten: Konstellationen“ (30 bis 40 Minuten) gibt die Blaupause. Vorher brauchst du die Quest „Jade-Schatten“.",
+      "Bauteile aus den zwei neuen Railjack-Missionen in Uranus Proxima oder im Tausch gegen Talente im Pontis-Turm.",
+      "Dort gibt es auch die schweren Sensen Pride und Wrath und, für 12 Smaragd- und 12 Purpur-Talente, War Prime."
+     ],
+     "items": [
+      "Sirius & Orion",
+      "Pride",
+      "Wrath",
+      "War Prime"
+     ]
+    },
+    {
+     "id": "railjack-sp",
+     "k": "ort",
+     "t": "Railjack auf dem Stahlpfad",
+     "s": "Jede Railjack-Mission gibt es jetzt auch schwer, mit Stahlessenz und stärkeren Geschützen als Beute.",
+     "d": [
+      "Freigeschaltet, sobald du den Stahlpfad hast und die Mission einmal normal geschafft ist.",
+      "Die Zielhilfe für Geschütze ist jetzt von Anfang an dabei."
+     ],
+     "link": [
+      "#/fokus",
+      "Intrinsics"
+     ]
+    },
+    {
+     "id": "styanax-prime",
+     "k": "frame",
+     "t": "Styanax Prime",
+     "s": "Neu aus Relikten: Styanax Prime, Afentis Prime und Athodai Prime.",
+     "d": [
+      "Sevagoth Prime, Epitaph Prime und Nautilus Prime sind in den Vault gewandert."
+     ],
+     "items": [
+      "Styanax Prime",
+      "Afentis Prime",
+      "Athodai Prime"
+     ]
+    },
+    {
+     "id": "nidus",
+     "k": "frame",
+     "t": "Nidus ist angenehmer zu spielen",
+     "s": "Mehr Gesundheit, Stapel bauen sich leichter auf, Parasitäre Verbindung kostet nur noch Energie.",
+     "d": [
+      "Larve lässt sich neu setzen, Ausgehungert wächst mit Reichweite und heilt stärker."
+     ],
+     "own": [
+      "Nidus",
+      "Nidus Prime"
+     ]
+    },
+    {
+     "id": "anzeige-43",
+     "k": "komfort",
+     "t": "Bessere Anzeige und Kamera",
+     "s": "In den Einstellungen kannst du die Kamera seitlicher oder weiter weg stellen.",
+     "d": [
+      "Lebensbalken zeigen vorab, wie viel Schaden Blutung, Brand und Gift noch machen.",
+      "Nach einem Sturz hast du viel mehr Zeit, dich mit Sprung oder Rolle abzufangen."
+     ]
+    },
+    {
+     "id": "xp-teilen",
+     "k": "komfort",
+     "t": "Volle Erfahrung für dich und deinen Begleiter",
+     "s": "Trefft ihr beide denselben Gegner, bekommt ihr beide die ganze Erfahrung, egal wer ihn tötet."
+    },
+    {
+     "id": "haalvu",
+     "k": "waffe",
+     "t": "Haalvu: gerade nicht zu bekommen",
+     "s": "Das Gewehr gab es zur TennoCon im Juli und beim Taubound-Event im Herbst. Du hast also nichts zu tun, bis es zurückkommt.",
+     "items": [
+      "Haalvu"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -105,7 +105,7 @@ window.WFH_DAILY = (api) => {
     const nw = (w.nightwave?.activeChallenges || []).filter(live);
     for (const c of nw.filter((c) => c.isDaily)) daily.push({ id: "nw", key: `nw#${c.id}`, t: nwText(c) || nwTitle(c), icon: "☾", sub: `Nightwave · ${fmt(c.reputation)} Ansehen`, ends: c.expiry, nw: true });
     daily.push({ id: "standing", key: `standing#${dk}`, t: "Syndikats-Ansehen ausschöpfen", icon: "✦", sub: "Tageslimit Ansehen: Syndikats-Missionen oder Kopfgelder (Cetus, Fortuna, Necralisk)" });
-    daily.push({ id: "incursions", key: `incursions#${dk}`, t: "Stahlpfad-Vorstöße", icon: "⛨", sub: "5 markierte Stahlpfad-Missionen, je 5 Stahlessenz" });
+    daily.push({ id: "incursions", key: `incursions#${dk}`, t: "Stahlpfad-Vorstöße", icon: "⛨", sub: "6 markierte Stahlpfad-Missionen, je 5 Stahlessenz" });
     daily.push({ id: "foundry", key: `foundry#${dk}`, t: "Schmiede: abholen und Neues starten", icon: "⚒", sub: "Forma, Bauteile, fertige Items", href: "#/plan" });
 
     // Wöchentlich
@@ -187,6 +187,7 @@ window.WFH_DAILY = (api) => {
     }).join("");
     return `<div class="today${editing ? " editing" : ""}"><div class="hero"><div class="kicker">Täglich und wöchentlich</div><h1 class="ptitle">Heute im Spiel</h1>
       <div class="m sub">Abhaken, was erledigt ist. Die Liste setzt sich zum Reset von selbst zurück. Zeiten in deiner Ortszeit.</div></div>
+      ${api.deadlines?.() || ""}${api.tipCard?.() || ""}
       <div class="dgrid">${card("Täglich", t.daily, cd, nextDay(), "heute")}${card("Wöchentlich", t.weekly, cw, nextWeek(), "Woche")}</div>
       ${darvo ? `<section class="side-card">${darvo}</section>` : ""}
       <section class="dedit${editing ? " on" : ""}">
