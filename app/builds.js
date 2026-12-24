@@ -740,7 +740,7 @@ window.WFHBuilds = (() => {
         ${row("Kritische Chance", (x) => x.cc, p)}${row("Kritischer Schaden", (x) => x.cd, (v) => `${t(v)}×`)}${row("Statuschance", (x) => x.sc, p)}
         ${row(fin.melee ? "Angriffstempo" : "Feuerrate", (x) => x.fr, t)}
         ${fin.melee ? "" : row("Mehrfachschuss", (x) => x.ms, (v) => `${t(v)}×`) + row("Magazin", (x) => x.mag, (v) => v ?? "–") + row("Nachladen", (x) => x.rl, (v) => (v ? `${t(v)} s` : "–"))}</div>
-        ${els.length ? `<p class="bg-els">Elemente im Endausbau: ${els.map((e) => (window.WFElem ? WFElem.chip(e) : esc(e))).join(" ")}${facs.length ? ` stark gegen ${facs.map((o) => `<b>${esc(o.f.n)}</b>`).join(", ")}` : ""}</p>` : ""}
+        ${els.length ? `<p class="bg-els">Elemente im Endausbau: ${els.map((e) => (window.WFElem ? WFElem.chip(e) : esc(e))).join(" ")}${facs.length ? `. Stark gegen ${facs.map((o) => `<b>${esc(o.f.n)}</b>`).join(", ")}` : ""}</p>` : ""}
         <p class="m">${txt(g.statNote || "")} Grob gerechnet, ohne Arkana, Statusschaden und Effekte, die erst mit Kills oder Combo wachsen.</p>`;
     };
     const stats = `<section class="bg-box"><h2>Werte vorher und nachher</h2>
