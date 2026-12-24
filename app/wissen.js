@@ -58,6 +58,8 @@
   let mech = null;
   const M = (api) => mech ||= window.WFH_MECH(api);
   window.WFHWissen.mech = M;
-  window.WFHWissen.register({ path: "mechaniken", title: "Mechaniken erklärt", sub: "Bosse, Missionstypen, Parazon", page: (api) => M(api).indexPage() });
+  window.WFHWissen.register({ path: "mechaniken", title: "Mechaniken erklärt", sub: "Bosse, Missionstypen, Parazon", keys: "mechanik anleitung boss missionstyp parazon erklärung hilfe",
+    icon: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 16.8v.2"/>', page: (api) => M(api).indexPage(),
+    hits: (api, q) => Object.entries(window.WFH_MECH.raw.GUIDES).filter(([, g]) => `${g.n} ${g.k}`.toLowerCase().includes(q)).map(([id, g]) => ({ h: g.href || `#/mech/${id}`, t: g.n, s: "Anleitung" })) });
   window.WFHWissen.register({ path: "mech", title: "Anleitung", tile: false, page: (api, arg) => M(api).guidePage(arg) });
 })();

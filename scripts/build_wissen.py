@@ -1,6 +1,6 @@
 """Daten der Themenseiten Arkanas, Gegner und Bosse (app/themen-*.js).
 
-Schreibt zwei Dateien (kompakt, werden erst beim Öffnen einer Themenseite geladen):
+Schreibt vier Dateien, zwei davon beschreibt scripts/wissen_sammeln.py (kompakt, werden erst beim Öffnen einer Themenseite geladen):
   data/wissen-arkana.json   {"source", "packs": [[Name, [gewöhnlich, ungewöhnlich, selten, legendär]]],
                              "arc": {Arkana-ID wie in arcanes.json: {"s0": [Wirkung Rang 0], "s": [Wirkung max. Rang], "v": Vosfor,
                                "p": [[Paket-Nr., Chance je Zug in %]], "src": [Quelle ...]}}}
@@ -20,6 +20,8 @@ import re
 import sys
 import tarfile
 import urllib.request
+
+import wissen_sammeln
 
 DROPS = "https://raw.githubusercontent.com/WFCD/warframe-drop-data/main/data/all.json"
 EXPORT = "https://registry.npmjs.org/warframe-public-export-plus/latest"
@@ -139,7 +141,7 @@ def qty(n):
 def main(out="data"):
     print("Lade Spieldaten …")
     ver, X = package(EXPORT, lambda n: "/supplementals/" not in n and (n.rsplit("/", 1)[-1].startswith("Export") or n.endswith(("dict.de.json", "dict.en.json"))))
-    iver, W = package(ITEMS, lambda n: n.endswith(("/Enemy.json", "/Arcanes.json")))
+    iver, W = package(ITEMS, lambda n: n.endswith(("/Enemy.json", "/Arcanes.json", "/Fish.json", "/Misc.json", "/Resources.json")))
     A = json.loads(get(DROPS))
     de, en = X["dict.de"], X["dict.en"]
     mods = json.load(open(f"{out}/mods.json", encoding="utf-8"))["mods"]
@@ -156,6 +158,10 @@ def main(out="data"):
             if r.get("g") and r["g"] not in geg["en"]:
                 del r["g"]
     dump("wissen-arkana", arc)
+    images = {i["uniqueName"]: i["imageName"] for n in ("Misc", "Resources", "Fish") for i in W.get(n, []) if i.get("imageName")}
+    dump("wissen-natur", wissen_sammeln.natur(ctx, images))
+    dump("wissen-syndikate", wissen_sammeln.syndikate(ctx, {i["name"].lower(): i["id"] for i in json.load(open(f"{out}/items.json", encoding="utf-8"))["items"]},
+                                                        json.load(open(f"{out}/resources.json", encoding="utf-8"))["res"]))
     print(f"{len(arc['arc'])} Arkanas, {len(geg['en'])} Gegner")
 
 

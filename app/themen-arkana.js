@@ -41,7 +41,7 @@
     CetusSyndicate: ["Hok in Cetus", "Kopfgelder bei Konzu in Cetus, dazu Fische bei Hai-Luk eintauschen"],
     QuillsSyndicate: ["Die Quill in Cetus", "Sentient-Kerne aus der Eidolon-Jagd abgeben"],
     SolarisSyndicate: ["Rude Zuud in Fortuna", "Kopfgelder in Fortuna, dazu Schuldscheine eintauschen"],
-    VoxSyndicate: ["Little Duck in Fortuna", "Toroide aus dem Orbis-Tal abgeben, am schnellsten über die Profit-Taker"],
+    VoxSyndicate: ["Little Duck in Fortuna", "Toroide aus dem Orbis-Tal abgeben, am schnellsten über den Profiteintreiber"],
     EntratiLabSyndicate: ["Vogel 3 im Sanctum Anatomica", "Kopfgelder in Albrechts Laboratorien, dazu Voca abgeben"],
     ZarimanSyndicate: ["Cavalero im Chrysalith", "Kopfgelder auf der Zariman, dazu Void-Federn abgeben"],
     HexSyndicate: ["Eleanor in der Höllvania Central Mall", "Kopfgelder in Höllvania"],

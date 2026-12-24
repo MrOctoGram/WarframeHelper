@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-sammeln-syndikate",
+      "date": "2026-12-25",
+      "title": "Neu im Wiki: Fische, Bergbau, Tiere, Syndikate und Farm-Leitfäden",
+      "items": [
+        "Fische, Bergbau und Tiere: Was es in den offenen Welten gibt, wo und wann, mit welchem Köder und was es bringt. Was gerade beißt, steht oben.",
+        "Syndikate: Ein Tipp auf ein Syndikat zeigt jetzt, wie du am schnellsten aufsteigst, was dein nächster Rang kostet und welche Angebote dir noch fehlen.",
+        "Farm-Leitfäden: der einfachste Weg zu Endo, Credits, Kuva, Stahlessenz, Void-Spuren, Fokus, Erfahrung, Forma, Vosfor, Dukaten und Ansehen.",
+        "Archon-Scherben: alle Farben und Boni, woher du sie bekommst und wie du sie verschmilzt."
+      ]
+    },
+    {
       "id": "2026-12-25-arkana-gegner",
       "date": "2026-12-25",
       "title": "Neu im Wiki: Arkanas, Gegner, Bosse und Schadensarten",

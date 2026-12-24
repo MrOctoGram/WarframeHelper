@@ -162,9 +162,14 @@ window.WFH_EXTRAS = function (api) {
     ConclaveSyndicate: ["Conclave", "DailyAffiliationPvp", "Weitere"],
   };
   const RANK_DE = { "-2": "Feind", "-1": "Misstrauen", 0: "Neutral", 1: "Rang 1", 2: "Rang 2", 3: "Rang 3", 4: "Rang 4", 5: "Rang 5 (max)" };
+  // Syndikate, zu denen im Profil noch nichts steht, dazu Nightcap (hat kein Ansehen)
+  const others = (aff) => {
+    const rest = Object.entries({ ...SYN, NightcapJournalSyndicate: ["Nightcap (Fortuna)"] }).filter(([t]) => !aff.some((a) => a.Tag === t));
+    return rest.length ? `<section class="lv-sec"><h2>${aff.length ? "Noch nicht begonnen" : "Alle Syndikate"}</h2><div class="linkrow small">${rest.map(([t, s]) => `<a class="pill" href="#/syndikat/${t}">${esc(s[0])}</a>`).join("")}</div></section>` : "";
+  };
   function synPage() {
     const p = state.profile;
-    if (!p?.aff) return `<div class="hero"><div class="kicker">Syndikate</div><h1 class="ptitle">Ansehen</h1></div><div class="note">Dein Profil-Stand ist noch vom alten Format. Einmal am PC aktualisieren (↻), dann stehen hier deine Syndikate.</div>`;
+    if (!p?.aff) return `<div class="hero"><div class="kicker">Syndikate</div><h1 class="ptitle">Ansehen</h1></div><div class="note">Dein Profil-Stand ist noch vom alten Format. Einmal am PC aktualisieren (↻), dann stehen hier deine Syndikate.</div>${others([])}`;
     const cap = 16000 + 500 * p.mr;
     const byGroup = {};
     for (const a of p.aff) {
@@ -179,15 +184,15 @@ window.WFH_EXTRAS = function (api) {
       const l = left(a.daily);
       const max = a.Title >= 5;
       const enemy = a.Title < 0;
-      return `<div class="ex-syn${max ? " max" : ""}${enemy ? " enemy" : ""}"><div><b>${esc(a.name)}</b><div class="m">${esc(RANK_DE[a.Title] ?? `Rang ${a.Title}`)} · ${fmt(a.Standing)} Ansehen</div></div>
-        ${l != null && a.daily !== "DailyAffiliation" ? `<div class="ex-day"><div class="ex-bar sm"><span style="width:${Math.round((l / cap) * 100)}%"></span></div><small>${l ? `heute noch ${fmt(l)}` : "heute voll"}</small></div>` : ""}</div>`;
+      return `<a class="ex-syn${max ? " max" : ""}${enemy ? " enemy" : ""}" href="#/syndikat/${esc(a.Tag)}"><div><b>${esc(a.name)}</b><div class="m">${esc(RANK_DE[a.Title] ?? `Rang ${a.Title}`)} · ${fmt(a.Standing)} Ansehen</div></div>
+        ${l != null && a.daily !== "DailyAffiliation" ? `<div class="ex-day"><div class="ex-bar sm"><span style="width:${Math.round((l / cap) * 100)}%"></span></div><small>${l ? `heute noch ${fmt(l)}` : "heute voll"}</small></div>` : ""}</a>`;
     };
     const order = ["Fraktion", "Offene Welt", "Weitere"];
     return `<div class="hero"><div class="kicker">Syndikate</div><h1 class="ptitle">Ansehen und Ränge</h1>
-        <div class="m sub">Aus deinem Profil. Tageslimit je Gruppe: ${fmt(cap)} Ansehen (16.000 + 500 × MR ${p.mr}).</div></div>
+        <div class="m sub">Tippe auf ein Syndikat für Angebote und den schnellsten Weg nach oben. Tageslimit je Gruppe: ${fmt(cap)} Ansehen (16.000 + 500 × MR ${p.mr}).</div></div>
       ${dailyFaction != null ? `<div class="note">Fraktions-Syndikate teilen sich ein Limit: ${dailyFaction ? `heute noch <b>${fmt(dailyFaction)}</b> Ansehen.` : "heute schon <b>voll</b>, morgen wieder."}</div>` : ""}
       ${order.filter((g) => byGroup[g]).map((g) => `<section class="lv-sec"><h2>${g}</h2><div class="ex-syns">${byGroup[g].sort((a, b) => b.Title - a.Title || b.Standing - a.Standing).map(card).join("")}</div></section>`).join("")}
-      <div class="m">Was es bei welchem Rang gibt, steht im Wiki auf der Seite des Syndikats.</div>`;
+      ${others(p.aff)}`;
   }
 
   // ---------- Klicks ----------
