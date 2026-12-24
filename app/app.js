@@ -2291,9 +2291,15 @@
     if (!max) return `<div class="mc-pips none"></div>`;
     return `<div class="mc-pips${rank >= max ? " full" : ""}"${title ? ` title="${title}"` : ""}>${Array.from({ length: max }, (_, i) => `<i class="${i < rank ? "on" : ""}"></i>`).join("")}</div>`;
   }
-  // Karte im Stil des Spiels (eigener Nachbau): Metallrahmen je Seltenheit mit abgeschrägten Ecken,
-  // Motiv oben, Kapazität + Polarität oben rechts, Name und Wirkung, Art-Leiste, Rang-Punkte im Fuß.
+  // Karte aus den Original-Grafiken des Spiels (app/cards/, zusammengesetzt in app/cards.css): Hintergrund und Rahmen
+  // je Seltenheit, eigene Rahmen für Galvanized und Amalgam, Set-Symbol oben, Kapazität + Polarität, Rang-Punkte im Fuß.
   // opts.rank: Rang erzwingen (Builds), opts.drain/opts.drainCls: Kapazität im Slot, opts.flags: false = keine Markierungen
+  const CARD_SETS = new Set("Ashen,Augur,Boneblade,Femur,Gladiator,Hawk,Hunter,Mecha,Raptor,Spider,Strain,Synth,Tek,Umbra,Vigilante".split(","));
+  const cardCls = (m) => `r-${m.r.toLowerCase()}${/^Galvanized /.test(m.n) ? " f-galv" : /^Amalgam /.test(m.n) ? " f-amal" : ""}`;
+  const cardFrame = (m) => {
+    const set = m.set === "Sacrifice" ? "Umbra" : m.set;
+    return `<i class="mc-top"></i><i class="mc-bot"></i><i class="mc-spark"></i><i class="mc-spark r"></i>${CARD_SETS.has(set) ? `<i class="mc-set s-${set.toLowerCase()}"></i>` : ""}`;
+  };
   function modCardHtml(m, big = false, opts = {}) {
     const top = opts.rank ?? modTop(m.id);
     // Werte gibt es nur für Rang 0 und max.: unaufgewertete Kopie -> Rang 0, sonst max.
@@ -2301,29 +2307,27 @@
     const drain = opts.drain ?? (m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr);
     const flags = opts.flags === false ? "" : `${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}`;
     const stat = shownSt.join(" · ") || (m.stance ? "Haltung" : "");
-    return `<div class="mcard r-${m.r.toLowerCase()}${big ? " big" : ""}${top >= 0 ? " has" : ""}">
-        <div class="mc-frame"><div class="mc-in">
-          <div class="mart">${imgHtml(m)}</div>
-          <span class="mdrain${opts.drainCls ? " " + opts.drainCls : ""}" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span>
-          ${flags ? `<span class="mflags">${flags}</span>` : ""}
-          <div class="mc-body"><div class="mname">${escapeHtml(m.de)}</div><div class="mstat">${elemText(stat)}</div></div>
-          <div class="mtype"><span>${escapeHtml((m.c || m.k).toUpperCase())}</span></div>
-        </div></div>
-        <i class="mc-crown"></i>
+    return `<div class="mcard ${cardCls(m)}${big ? " big" : ""}${top >= 0 ? " has" : ""}"><div class="mc-box">
+        <div class="mc-bg"></div>
+        <div class="mart">${imgHtml(m)}</div>
+        <div class="mc-body"><div class="mname">${escapeHtml(m.de)}</div><div class="mstat">${elemText(stat)}</div></div>
+        <div class="mtype"><span>${escapeHtml((m.c || m.k).toUpperCase())}</span></div>
+        <i class="mc-side"></i><i class="mc-side r"></i>
+        <span class="mdrain${opts.drainCls ? " " + opts.drainCls : ""}" title="Kapazität${top > 0 ? ` auf Rang ${top}` : ""} · Polarität ${escapeHtml(m.p || "keine")}">${drain}${polIcon(m.p)}</span>
+        ${flags ? `<span class="mflags">${flags}</span>` : ""}
+        ${cardFrame(m)}
         <div class="mc-foot">${pipsHtml(m.max, Math.max(0, top), top >= 0 ? `Rang ${top} von ${m.max}` : `Max. Rang ${m.max}`)}</div>
-      </div>`;
+      </div></div>`;
   }
-  // Kompakte Karte im Slot (wie ausgerüstete Mods im Arsenal): Motiv als Hintergrund, Name, Kapazität, Rang-Punkte
+  // Eingeklappte Karte im Slot (wie ausgerüstete Mods im Arsenal): Motiv abgedunkelt, Name, Kapazität, Rang-Punkte
   function modSlotCardHtml(m, rank, drain, drainCls = "") {
-    return `<div class="mslot r-${m.r.toLowerCase()}">
-        <div class="mc-frame"><div class="mc-in">
-          <div class="mart">${imgHtml(m)}</div>
-          <span class="mdrain${drainCls ? " " + drainCls : ""}">${drain}${polIcon(m.p)}</span>
-          <div class="mname">${escapeHtml(m.de)}</div>
-        </div></div>
-        <i class="mc-crown"></i>
+    return `<div class="mslot ${cardCls(m)}"><div class="mc-box">
+        <div class="mart">${imgHtml(m)}</div>
+        <div class="mname"><span>${escapeHtml(m.de)}</span></div>
+        <span class="mdrain${drainCls ? " " + drainCls : ""}">${drain}${polIcon(m.p)}</span>
+        ${cardFrame(m)}
         <div class="mc-foot">${pipsHtml(m.max, rank)}</div>
-      </div>`;
+      </div></div>`;
   }
   function modHtml(m) {
     const c = modCount(m.id);
@@ -3138,7 +3142,7 @@
 
   // Schnittstelle für app/builds.js (Build-Sammlung)
   window.WFHRiven?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId });
-  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText, factions: FACTIONS });
+  window.WFHBuilds?.init({ state, render, touchParts, escapeHtml, imgHtml, itemHref, byId, modCount, modMaxed, loadMods, polIcon, KERN_MODS, modCardHtml, modSlotCardHtml, pipsHtml, elemText, linkify, factions: FACTIONS });
 
   init().catch((err) => renderSource(err.message));
 

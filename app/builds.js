@@ -41,10 +41,10 @@ window.WFHBuilds = (() => {
       arcs: ["Arcane Energize", "Molt Augmented"],
     },
     {
-      key: "nekros-desecrate", item: "Nekros", name: "Entweihen: Beute-Farmer",
-      note: "Entweihen an lassen: kostet Energie pro Leiche und lässt Leichen ein zweites Mal Beute fallen. Ideal für Überleben. Gleichgewicht macht aus Gesundheitskugeln Energie.",
-      mods: { aura: "Energy Siphon", ex: "Power Drift", 0: "Primed Flow", 1: "Streamline", 2: "Fleeting Expertise", 3: "Stretch", 4: "Augur Reach", 5: "Vitality", 6: "Adaptation", 7: "Equilibrium" },
-      arcs: ["Arcane Energize", "Molt Augmented"],
+      key: "nekros-desecrate", item: "Nekros", name: "Entweihen: Beute-Farmer", // Anleitung dazu: data/build-guides.json
+      note: "Entweihen einschalten und anlassen. Mit Ausrauben kostet es Gesundheit statt Energie, die Gesundheitskugeln der Leichen geben beides zurück (Gleichgewicht). Ideal für Überleben.",
+      mods: { aura: "Rejuvenation", ex: "Cunning Drift", 0: "Despoil", 1: "Equilibrium", 2: "Primed Flow", 3: "Stretch", 4: "Augur Reach", 5: "Vitality", 6: "Adaptation", 7: "Health Conversion" },
+      arcs: ["Arcane Blessing", "Molt Augmented"],
     },
     {
       key: "octavia-afk", item: "Octavia", name: "Mallet: hinstellen, unsichtbar bleiben",
@@ -62,12 +62,13 @@ window.WFHBuilds = (() => {
     fetch(`data/arcanes.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { arcanes = d.arcanes; rerender(); }).catch(() => { arcLoading = false; });
   }
   // Top-Builds von Overframe (data/top-builds.json, Texte auf Deutsch) + offizielle DE-Fähigkeitsnamen (data/abilities.json)
-  let tops = null, abil = null, topLoading = false;
+  let tops = null, abil = null, guides = null, topLoading = false;
   function loadTops() {
     if (topLoading) return;
     topLoading = true;
     fetch(`data/top-builds.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { tops = d.builds || []; rerender(); }).catch(() => { tops = []; });
     fetch(`data/abilities.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { abil = d.frames || {}; rerender(); }).catch(() => { abil = {}; });
+    fetch(`data/build-guides.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { guides = d.guides || {}; rerender(); }).catch(() => { guides = {}; rerender(); });
   }
   const allStarters = () => [...(tops || []), ...STARTERS];
   const builds = () => (S().parts.builds ||= {});
@@ -383,7 +384,7 @@ window.WFHBuilds = (() => {
       return `<div class="item bcard starter">${A.imgHtml(it)}<div><div class="n"><a href="${A.itemHref(it.id)}">${esc(it.name)}</a>: ${esc(s.name)}</div>
         <div class="m">${esc(s.note.split(". ")[0])}.</div>${src ? `<div class="tags">${src}</div>` : ""}
         <div class="tags">${Object.values(s.mods).slice(0, 4).map(modTag).join("")}<span class="tag">…</span></div></div>
-        <button class="btn small" data-bstart="${s.key}">Übernehmen</button></div>`;
+        ${guides?.[s.key] ? `<a class="btn small" href="${buildHref("start:" + s.key)}">Ansehen</a>` : `<button class="btn small" data-bstart="${s.key}">Übernehmen</button>`}</div>`;
     }).join("");
   }
   // Grundversion bevorzugen, außer Tom hat die Prime-Version (dann die). Waffen: exakter Name.
@@ -399,11 +400,17 @@ window.WFHBuilds = (() => {
     if (!xp) return true;
     return S().items.some((i) => i.group === it.group && baseName(i.name) === baseName(it.name) && xp[i.id] !== undefined);
   }
-  function takeStarter(key) {
+  function takeStarter(key, stage) {
     const s = allStarters().find((x) => x.key === key);
     const it = s && findItem(s.item);
     const idx = modIdx();
     if (!it || !idx) return;
+    if (guides?.[key] && arcanes) {
+      const g = guideBuilds(s, guides[key], it);
+      const v = stage === "now" ? g.now : g.final;
+      location.hash = buildHref(createBuild(it.id, { name: s.name, note: s.note, url: s.url || "", mods: v.mods, pol: v.pol, arcs: v.arcs.map((a) => ({ id: a.id, r: a.r ?? 0 })), from: "start:" + key }));
+      return;
+    }
     const mods = {};
     for (const [k, n] of Object.entries(s.mods)) { const m = idx.byName[n]; if (m) mods[k] = { id: m.id, r: Math.min(m.max, s.ranks?.[k] ?? m.max) }; }
     const arcs = s.arcs.map((n) => arcanes?.find((a) => a.n === n)).filter(Boolean).map((a) => ({ id: a.id, r: a.max || ARC_RANK_MAX }));
@@ -448,11 +455,13 @@ window.WFHBuilds = (() => {
     if (!item || !abil || !["Warframes", "Archwing", "Necramechs"].includes(item.group)) return null;
     return abil[item.name] || abil[baseName(item.name)] || null;
   }
+  // Originales Symbol aus dem Spiel, vom gleichen Bild-Server wie die Item-Bilder
+  const abilIcon = (a, cls = "") => (a?.i ? A.imgHtml({ img: a.i }, `abico ${cls}`.trim()) : "");
   function abilitiesHtml(item, open) {
     const f = abilitiesFor(item);
     if (!f) return "";
     return `<details class="babil"${open ? " open" : ""}><summary>Fähigkeiten (deutsche Namen wie im Spiel)</summary><ol>
-      ${f.ab.map((a) => `<li><b>${esc(a.de)}</b>${a.en && a.en !== a.de ? ` <small class="m">(${esc(a.en)})</small>` : ""}<div class="m">${esc(a.d)}</div></li>`).join("")}</ol>
+      ${f.ab.map((a) => `<li>${abilIcon(a)}<b>${esc(a.de)}</b>${a.en && a.en !== a.de ? ` <small class="m">(${esc(a.en)})</small>` : ""}<div class="m">${esc(a.d)}</div></li>`).join("")}</ol>
       ${f.passive ? `<div class="m"><b>Passiv:</b> ${esc(f.passive)}</div>` : ""}</details>`;
   }
 
@@ -487,14 +496,21 @@ window.WFHBuilds = (() => {
   function page(id) {
     A.loadMods(); loadArcanes(); loadTops();
     const b = builds()[id];
+    const key = (b ? b.from || "" : id).replace(/^start:/, "");
+    if (!b && id.startsWith("start:")) {
+      if (!modIdx() || !guides || !arcanes) return `<div class="empty">Lade Build …</div>`;
+      const s = STARTERS.find((x) => x.key === key), it = s && findItem(s.item);
+      if (it && guides[key]) return guideHtml(s, guides[key], it, null, null);
+    }
+    if (b && guides?.[key] && b.from.startsWith("start:") && modIdx() && arcanes) {
+      const s = STARTERS.find((x) => x.key === key), it = itemOf(b);
+      if (s && it && baseName(it.name) === baseName(s.item)) return guideHtml(s, guides[key], it, b, id);
+    }
     if (!b) return `<div class="empty">Build nicht gefunden. <a href="#/builds">Zur Sammlung</a></div>`;
     return editorHtml(b, id, false);
   }
-  function editorHtml(b, id, preview) {
-    const it = itemOf(b);
-    if (!modIdx()) return `<div class="empty">Lade Mods …</div>`;
-    const c = calc(b);
-    const { miss, notMax } = missing(b);
+  // Mod-Raster + Arkana wie im Arsenal
+  function arsenalHtml(b, c, preview) {
     const inv = hasInventory();
     // Slot wie im Arsenal: leer = dunkler Rahmen mit Polarität, belegt = kompakte Mod-Karte
     const slot = (k) => {
@@ -520,8 +536,20 @@ window.WFHBuilds = (() => {
       return `<div class="barc${x ? ` r-${(x.r || "rare").toLowerCase()}` : " empty"}" data-barc="${k}" title="Arkana ${c.L.arcs > 1 ? k + 1 : ""}">
         <div class="barc-ring">${x ? A.imgHtml(x) : `<span>+</span>`}</div>
         <div class="barc-n">${x ? esc(x.de) : preview ? "leer" : "Arkana"}</div>
-        ${x ? A.pipsHtml(x.max || ARC_RANK_MAX, a.r) : ""}</div>`;
+        ${x && a.r != null ? A.pipsHtml(x.max || ARC_RANK_MAX, a.r) : ""}</div>`;
     }).join("");
+    return `<div class="arsenal">
+          ${top.length ? `<div class="bgrid top">${top.map(slot).join("")}</div>` : ""}
+          ${rest.length ? `<div class="bgrid">${rest.map(slot).join("")}</div>` : ""}
+          ${c.L.arcs ? `<div class="barcs">${arcSlots}</div>` : ""}
+        </div>`;
+  }
+  function editorHtml(b, id, preview) {
+    const it = itemOf(b);
+    if (!modIdx()) return `<div class="empty">Lade Mods …</div>`;
+    const c = calc(b);
+    const { miss, notMax } = missing(b);
+    const inv = hasInventory();
     const missHtml = !inv ? `<div class="note">Dein Mod-Bestand ist noch nicht eingetragen, deshalb kann ich nicht sagen, welche Mods dir fehlen. <a href="#/mods">Im Mods-Bereich eintragen</a></div>`
       : miss.length ? `<div class="pickbox bmiss"><b>Dir fehlen ${miss.length} Mod${miss.length > 1 ? "s" : ""}</b><ul>${miss.map((m) => `<li><a href="#/mods?q=${encodeURIComponent(m.de)}">${esc(m.de)}</a>${m.src?.[0] ? ` <span class="m">· ${esc(m.src[0].text)}</span>` : ""}${subst(m)}</li>`).join("")}</ul></div>`
       : Object.keys(b.mods).length ? `<div class="note ok">Du hast alle Mods für diesen Build.${notMax.length ? ` Noch nicht voll aufgewertet: ${notMax.map((m) => esc(m.de)).join(", ")}.` : ""}</div>` : "";
@@ -542,11 +570,7 @@ window.WFHBuilds = (() => {
          <label class="check"><input type="checkbox" id="b-reactor" ${(b.cap ?? 60) === 60 ? "checked" : ""}> Orokin-Reaktor bzw. -Katalysator eingebaut (doppelte Kapazität)</label>`;
     return head + actions + capBar(c) + capNote +
       `<div class="pgrid"><div class="pcol">${abilitiesHtml(it)}
-        <div class="arsenal">
-          ${top.length ? `<div class="bgrid top">${top.map(slot).join("")}</div>` : ""}
-          ${rest.length ? `<div class="bgrid">${rest.map(slot).join("")}</div>` : ""}
-          ${c.L.arcs ? `<div class="barcs">${arcSlots}</div>` : ""}
-        </div>
+        ${arsenalHtml(b, c, preview)}
         ${preview ? "" : `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den kleinen Kreis oben links: Slot-Polarität setzen (gedrückt halten: rückwärts). Grüne Kapazität = Polarität passt, rot = passt nicht.</div>`}
       </div><div class="pcol">${statsHtml(b)}${missHtml}${of}${meta}<div class="m" id="b-sync">${preview ? "" : (S().partsSync || "")}</div></div></div>`;
   }
@@ -555,6 +579,159 @@ window.WFHBuilds = (() => {
     if (!m.n.startsWith("Primed ")) return "";
     const alt = modIdx().byName[m.n.slice(7)];
     return alt && A.modCount(alt.id) ? `<div class="m">Bis dahin geht ${esc(alt.de)}, die hast du.</div>` : "";
+  }
+
+  // ---------- Build-Anleitung (data/build-guides.json) ----------
+  // Zeigt einen Vorschlag als Anleitung: Kurzprofil, Fähigkeiten, Spielweise, Werte ohne/mit Mods, Gründe je Mod, Ausbaustufen.
+  // "Jetzt" wird aus Toms Mod-Bestand berechnet: fehlt eine Mod, rückt der beste vorhandene Ersatz aus der Anleitung nach.
+  let gStage = "now", gAbil = null;
+  const STEP_SVG = {
+    place: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>`,
+    orb: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>`,
+  };
+  const ownRank = (id) => Math.max(-1, ...Object.entries(S().parts.mods?.[id] || {}).filter(([r, n]) => n > 0 && !isNaN(r)).map(([r]) => Number(r)));
+  const arcCount = (id) => Number(S().parts.arcanes?.[id.replace(/^~\//, "/Lotus/Upgrades/CosmeticEnhancers/")]) || 0;
+  const innatePols = (it) => (baseStats?.[it.id]?.pol || []).map((p) => p[0].toUpperCase() + p.slice(1));
+
+  // Polaritäten so setzen, dass möglichst wenig Forma nötig ist: erst die angeborenen, dann die mit dem größten Gewinn.
+  function planPolarity(b, it) {
+    const idx = modIdx();
+    b.pol = {};
+    const cost = (k, p) => { const s = b.mods[k], m = s && idx.byId[s.id]; return m ? modCost(m, s.r, k, p) : 0; };
+    const pOf = (k) => idx.byId[b.mods[k]?.id]?.p;
+    const best = (keys) => keys.map((k) => [k, cost(k, "") - cost(k, pOf(k))]).filter(([k, g]) => pOf(k) && g > 0).sort((x, y) => y[1] - x[1])[0];
+    const keys = slotKeys(layout(it)).filter((k) => b.mods[k]);
+    for (const p of innatePols(it)) {
+      const x = best(keys.filter((k) => /^\d+$/.test(k) && !b.pol[k] && pOf(k) === p));
+      if (x) b.pol[x[0]] = p;
+    }
+    let forma = 0;
+    while (calc(b).free < 0) {
+      const x = best(keys.filter((k) => !b.pol[k]));
+      if (!x) break;
+      b.pol[x[0]] = pOf(x[0]); forma++;
+    }
+    b.forma = forma;
+    return b;
+  }
+  function guideBuilds(s, g, it) {
+    const idx = modIdx(), inv = hasInventory();
+    const mk = () => ({ item: it.id, name: s.name, mods: {}, pol: {}, arcs: [], cap: 60 });
+    const final = mk(), now = mk(), swaps = [];
+    for (const [k, n] of Object.entries(s.mods)) { const m = idx.byName[n]; if (m) final.mods[k] = { id: m.id, r: m.max }; }
+    const used = new Set(Object.values(final.mods).filter((x) => A.modCount(x.id)).map((x) => x.id));
+    for (const [k, f] of Object.entries(final.mods)) {
+      const want = idx.byId[f.id];
+      if (!inv || A.modCount(want.id)) { const r = ownRank(want.id); now.mods[k] = { id: want.id, r: !inv ? want.max : r < 0 ? 0 : Math.min(r, want.max) }; continue; }
+      const alt = (g.alts?.[want.n] || []).map((n) => idx.byName[n]).find((m) => m && A.modCount(m.id) && !used.has(m.id));
+      if (alt) { used.add(alt.id); now.mods[k] = { id: alt.id, r: Math.max(0, ownRank(alt.id)) }; }
+      swaps.push({ k, want, alt });
+    }
+    const arcMiss = [], usedArc = new Set();
+    for (const n of s.arcs) {
+      const want = arcanes.find((a) => a.n === n);
+      if (!want) continue;
+      final.arcs.push({ id: want.id, r: want.max || ARC_RANK_MAX });
+      const have = [n, ...(g.alts?.[n] || [])].map((x) => arcanes.find((a) => a.n === x)).find((a) => a && arcCount(a.id) && !usedArc.has(a.id));
+      if (have) { usedArc.add(have.id); now.arcs.push({ id: have.id, r: null }); }
+      if (have !== want) arcMiss.push({ want, alt: have });
+    }
+    planPolarity(final, it); planPolarity(now, it);
+    return { final, now, swaps, arcMiss };
+  }
+
+  function guideHtml(s, g, it, own, id) {
+    loadStats();
+    if (!baseStats || !abil) return `<div class="empty">Lade Build …</div>`;
+    const idx = modIdx(), inv = hasInventory();
+    const G = guideBuilds(s, g, it);
+    const stage = !inv ? "final" : gStage;
+    const b = own || (stage === "now" ? G.now : G.final);
+    const c = calc(b);
+    const ab = abilitiesFor(it)?.ab || [];
+    const sel = ab[gAbil ?? (g.key || 1) - 1] || ab[0];
+    const modLink = (m) => `<a href="#/mod/${encodeURIComponent(m.id)}" data-modtip="${esc(m.id)}">${esc(m.de)}</a>`;
+    const base = buildStats({ item: it.id, mods: {} }), cur = buildStats(own || G.now), fin = buildStats(G.final);
+    // {range:25} in Texten: Grundreichweite 25 m mit der Reichweite des gezeigten Builds
+    const shown = buildStats(b);
+    const txt = (t) => esc(t).replace(/\{range:(\d+)\}/g, (_, n) => `<b>${numTxt(n * shown.abil.rng)} m</b>`);
+
+    // Kopf: Frame, Kurzprofil, Fähigkeiten-Leiste
+    const nMods = Object.keys(G.final.mods).length, nHave = nMods - G.swaps.length;
+    const facts = [
+      ["Bedienung", `<span class="bg-ease" role="img" aria-label="${g.ease} von 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < g.ease ? "on" : ""}"></i>`).join("")}</span> ${esc(g.easeText)}`],
+      ["Forma für den Endausbau", G.final.forma ? `höchstens ${G.final.forma}` : "keine"],
+      ...(inv ? [["Deine Mods", `${nHave} von ${nMods} da`]] : []),
+    ];
+    const hero = `<section class="bg-hero">
+      <div class="bg-frame" aria-hidden="true">${A.imgHtml(it, "big")}</div>
+      <div class="bg-info">
+        <a class="bg-item" href="${A.itemHref(it.id)}">${esc(it.name)}</a>
+        ${own ? `<input class="bname" id="b-name" value="${esc(own.name)}" aria-label="Name des Builds" maxlength="80">` : `<h1>${esc(s.name)}</h1>`}
+        <p class="bg-lead">${esc(g.lead)}</p>
+        <div class="tags">${g.good.map((x) => `<span class="tag ok">${esc(x)}</span>`).join("")}</div>
+        <dl class="bg-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+      </div>
+      ${ab.length ? `<div class="bg-abils" role="group" aria-label="Fähigkeiten">${ab.map((a, i) => `<button type="button" class="bg-ab${a === sel ? " on" : ""}" data-bgabil="${i}" aria-pressed="${a === sel}">
+          <span class="bg-abi">${abilIcon(a)}<kbd>${i + 1}</kbd></span><span class="bg-abn">${esc(a.de)}</span></button>`).join("")}</div>
+        <div class="bg-abd"><b>${esc(sel.de)}</b><span class="m">${sel.c ? `${sel.c} Energie${g.perCorpse === sel.en ? " pro Leiche" : ""}` : ""}</span><p>${esc(sel.d)}</p></div>` : ""}
+    </section>`;
+
+    const steps = `<section class="bg-box"><h2>So spielst du ihn</h2><ol class="bg-steps">${g.steps.map((x) => {
+      const a = x.ab ? ab[x.ab - 1] : null;
+      return `<li><span class="bg-si">${a ? abilIcon(a) : STEP_SVG[x.icon] || ""}</span><div><b>${esc(x.t)}</b><p>${txt(x.d)}</p></div></li>`; }).join("")}</ol></section>`;
+
+    // Werte ohne Mods, jetzt, Endausbau
+    const ROWS = [["str", "Stärke"], ["rng", "Reichweite"], ["dur", "Dauer"], ["eff", "Effizienz"]];
+    const curName = own ? "Dein Build" : "Jetzt";
+    const vals = (f0, f1, f2, fmt) => `<span>${fmt(f0)}</span>${inv || own ? `<span class="v-now">${fmt(f1)}</span>` : ""}<span class="v-fin">${fmt(f2)}</span>`;
+    const w = (v) => `${Math.min(100, v * 40).toFixed(1)}%`;
+    const VIT = [["h", "Gesundheit"], ["a", "Rüstung"], ["e", "Energie"]];
+    const n0 = (v) => v.toLocaleString("de-DE");
+    const stats = `<section class="bg-box"><h2>Werte vorher und nachher</h2>
+      <div class="bg-vals${inv || own ? "" : " two"}"><div class="bg-vh"><span></span><span>Ohne Mods</span>${inv || own ? `<span class="v-now">${curName}</span>` : ""}<span class="v-fin">Endausbau</span></div>
+      ${ROWS.map(([k, n]) => `<div class="bg-vr"><span>${n}</span>${vals(base.abil[k], cur.abil[k], fin.abil[k], pctTxt)}
+        <div class="bg-bar">${inv || own ? `<i class="now" style="width:${w(cur.abil[k])}"></i>` : ""}<i class="fin" style="width:${w(fin.abil[k])}"></i><s></s></div></div>`).join("")}
+      ${base.vit ? VIT.map(([k, n]) => `<div class="bg-vr"><span>${n}</span>${vals(base.vit[k], cur.vit[k], fin.vit[k], n0)}</div>`).join("") : ""}</div>
+      <p class="m">Der Strich markiert 100 %. ${esc(g.statNote || "")} Ohne Arkana und Effekte, die erst im Kampf auslösen.</p></section>`;
+
+    // Ausrüstung
+    const seg = own || !inv ? "" : `<div class="seg bg-seg"><button type="button" data-bgstage="now" class="${stage === "now" ? "on" : ""}" aria-pressed="${stage === "now"}">Mit deinen Mods</button><button type="button" data-bgstage="final" class="${stage === "final" ? "on" : ""}" aria-pressed="${stage === "final"}">Endausbau</button></div>`;
+    const formaTxt = own ? `${c.free < 0 ? `${-c.free} Kapazität zu viel. <button class="mini" data-bpolsug="${esc(id)}">Polaritäten vorschlagen</button>` : `${c.free} frei`}`
+      : `${b.forma ? `Dafür ${b.forma} Forma einbauen` : "Passt ohne Forma"}, Orokin-Reaktor vorausgesetzt.${b.forma ? " Forma, die schon drin sind, sieht der Helper nicht, dann brauchst du weniger." : ""}`;
+    const gear = `<section class="bg-box"><h2>Ausrüstung</h2>${seg}${capBar(c)}<div class="m">${formaTxt}</div>
+      ${arsenalHtml(b, c, !own)}
+      ${own ? `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den kleinen Kreis oben links: Slot-Polarität setzen.</div>`
+        : `<div class="bactions"><button class="btn" data-bstart="${esc(s.key)}" data-bstage="${stage}">${stage === "now" ? "Diesen Stand übernehmen" : "Endausbau übernehmen"}</button></div>`}</section>`;
+
+    // Warum dieser Mod
+    const why = `<section class="bg-box"><h2>Warum diese Mods</h2><ul class="bg-why">${slotKeys(c.L).filter((k) => c.rows[k].m).map((k) => {
+      const m = c.rows[k].m, sw = G.swaps.find((x) => x.alt?.id === m.id && x.k === k);
+      const have = !inv || A.modCount(m.id);
+      const f = !own && stage === "final" && G.swaps.find((x) => x.k === k);
+      return `<li class="r-${(m.r || "common").toLowerCase()}">${A.imgHtml(m, "bg-wi")}<div><b>${modLink(m)}</b>${have ? "" : ` <span class="tag missing">fehlt dir</span>`}
+        <p>${esc(g.why[m.n] || "") || A.elemText((m.st || []).join(" · "))}</p>
+        ${sw ? `<p class="m">Vertritt ${modLink(sw.want)}, bis du sie hast.</p>` : f ? `<p class="m">${f.alt ? `Bis dahin geht ${modLink(f.alt)}, die hast du.` : "Bis dahin den Slot frei lassen."}</p>` : ""}</div></li>`;
+    }).join("")}${b.arcs.map((a) => arcById(a.id)).filter(Boolean).map((a) => `<li class="r-${(a.r || "rare").toLowerCase()}">${A.imgHtml(a, "bg-wi arc")}<div><b>${esc(a.de)}</b> <span class="m">Arkana</span><p>${esc(g.why[a.n] || "") || A.elemText((a.st || []).join(" · "))}</p></div></li>`).join("")}</ul></section>`;
+
+    // Ausbaustufen
+    const order = (x) => { const i = (g.order || []).indexOf(x.want.n); return i < 0 ? 99 : i; };
+    const todo = [...G.swaps].sort((x, y) => order(x) - order(y));
+    const src = (m) => { const o = g.where?.[m.n] || m.src?.[0]?.text || (typeof m.src === "string" ? m.src : ""); return o ? `<p class="m">${A.linkify(o)}</p>` : ""; };
+    const goal = (x) => `<li>${A.imgHtml(x.want, "bg-wi")}<div><b>${x.want.k && x.want.p !== undefined ? modLink(x.want) : esc(x.want.de)}</b>${x.alt ? ` <span class="m">statt ${esc(x.alt.de)}</span>` : ""}${src(x.want)}</div></li>`;
+    const ranks = Object.values(G.final.mods).map((x) => idx.byId[x.id]).filter((m) => A.modCount(m.id) && !A.modMaxed(m.id));
+    const last = [...todo.slice(2).map(goal), ...G.arcMiss.map(goal)];
+    const levels = !inv ? "" : `<section class="bg-box"><h2>Ausbaustufen</h2><ol class="bg-lv">
+      <li class="done"><h3>Geht sofort mit deinen Mods</h3><p>${G.swaps.length ? `${nHave} von ${nMods} Mods hast du, ${G.swaps.filter((x) => x.alt).length} ersetzt der Helper durch welche aus deinem Bestand.` : "Du hast alle Mods für den Endausbau."}</p></li>
+      ${todo.length ? `<li><h3>Nächster Schritt</h3><ul>${todo.slice(0, 2).map(goal).join("")}</ul></li>` : ""}
+      <li><h3>Endausbau</h3>${last.length ? `<ul>${last.join("")}</ul>` : ""}
+        ${ranks.length ? `<p>Voll aufwerten: ${ranks.map(modLink).join(", ")}.</p>` : ""}${G.final.forma ? `<p>${G.final.forma} Forma einbauen, damit alles auf Maximalrang passt.</p>` : ""}</li></ol></section>`;
+
+    const tools = own ? `<div class="bactions"><button class="btn" data-bshare="${esc(id)}">Teilen</button><button class="mini" data-btext="${esc(id)}">Als Text kopieren</button><button class="mini" data-bdup="${esc(id)}">Kopie</button><button class="mini danger" data-bdel="${esc(id)}">Löschen</button></div>
+      <label class="bfield"><span>Notiz</span><textarea id="b-note" rows="3">${esc(own.note)}</textarea></label>
+      <label class="bfield"><span>Overframe-Link (optional)</span><input id="b-url" type="url" inputmode="url" placeholder="https://overframe.gg/build/…" value="${esc(own.url)}"></label>
+      <label class="check"><input type="checkbox" id="b-reactor" ${(own.cap ?? 60) === 60 ? "checked" : ""}> Orokin-Reaktor eingebaut (doppelte Kapazität)</label><div class="m" id="b-sync">${S().partsSync || ""}</div>` : "";
+    return `<div class="bguide">${hero}<div class="pgrid"><div class="pcol">${steps}${gear}</div><div class="pcol">${stats}${levels}${tools}</div></div>${why}</div>`;
   }
 
   // Geteilter Build (#/bi/<code>)
@@ -677,13 +854,16 @@ window.WFHBuilds = (() => {
   function bind() {
     document.addEventListener("click", async (e) => {
       const t = e.target;
-      const curId = S().page?.kind === "b" ? S().page.arg : null;
+      const pageId = S().page?.kind === "b" ? S().page.arg : null;
+      const curId = pageId && builds()[pageId] ? pageId : null;
+      const gs = t.closest("[data-bgstage]"); if (gs) { gStage = gs.dataset.bgstage; return A.render(); }
+      const ga = t.closest("[data-bgabil]"); if (ga) { gAbil = Number(ga.dataset.bgabil); return A.render(); }
       if (t.closest("[data-bclose]")) return closePick();
       const bp = t.closest("[data-bpick]"); if (bp && pick) return pickChoose(bp.dataset.bpick);
       const br = t.closest("[data-brank]"); if (br && pick) return pickRank(br.dataset.brank);
       if (t.closest("[data-bremove]") && pick) return pickRemove();
       if (t.closest("#bpick")) return;
-      const st = t.closest("[data-bstart]"); if (st) return takeStarter(st.dataset.bstart);
+      const st = t.closest("[data-bstart]"); if (st) return takeStarter(st.dataset.bstart, st.dataset.bstage);
       const nw = t.closest("[data-bnew]");
       if (nw) { const it = A.byId()[nw.dataset.bnew]; location.hash = buildHref(createBuild(nw.dataset.bnew, { name: `Mein ${baseName(it?.name || "")}-Build` })); return; }
       if (t.id === "b-create") return createFromInput();
@@ -699,7 +879,12 @@ window.WFHBuilds = (() => {
         location.hash = buildHref(id);
         return;
       }
-      if (!curId) return;
+      if (!curId) {
+        // Anleitung (noch nicht übernommen): Tipp auf eine Mod öffnet deren Seite
+        const tm = pageId && t.closest("[data-bslot][data-tipmod]");
+        if (tm) location.hash = `#/mod/${encodeURIComponent(tm.dataset.tipmod)}`;
+        return;
+      }
       const pol = t.closest("[data-bpol]");
       if (pol) { e.stopPropagation(); return cyclePol(curId, pol.dataset.bpol); }
       const sl = t.closest("[data-bslot]"); if (sl) return openPick(curId, sl.dataset.bslot, "mod");
@@ -722,7 +907,7 @@ window.WFHBuilds = (() => {
     // Rechtsklick/langes Drücken auf die Polarität: rückwärts
     document.addEventListener("contextmenu", (e) => {
       const pol = e.target.closest("[data-bpol]");
-      if (pol && S().page?.kind === "b") { e.preventDefault(); cyclePol(S().page.arg, pol.dataset.bpol, true); }
+      if (pol && S().page?.kind === "b" && builds()[S().page.arg]) { e.preventDefault(); cyclePol(S().page.arg, pol.dataset.bpol, true); }
     });
     document.addEventListener("input", (e) => {
       if (e.target.id === "bpick-q" && pick) { pick.q = e.target.value; renderPick(); }
@@ -760,6 +945,6 @@ window.WFHBuilds = (() => {
     init, renderList, itemSection, loadArcanes, usingMod, statsHtml, loadoutHtml, loadout,
     page: (kind, arg) => (kind === "bi" ? previewPage(arg) : page(arg)),
     // Für Tests
-    _encode: encode, _decode: decode, _calc: calc,
+    _encode: encode, _decode: decode, _calc: calc, _guide: (key) => { const s = STARTERS.find((x) => x.key === key), it = findItem(s.item); return guideBuilds(s, guides[key], it); },
   };
 })();

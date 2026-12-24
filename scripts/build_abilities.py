@@ -50,7 +50,9 @@ def main(out="data"):
             "de": re.sub(r"^<ARCHWING> | Prime$", "", de.get(s.get("name"), name)),
             "passive": clean(de.get(s.get("passiveDescription"), "")),
             "ab": [{"en": en.get(a["name"], ""), "de": de.get(a["name"], en.get(a["name"], "")),
-                    "d": clean(de.get(a.get("description"), ""))} for a in s["abilities"]],
+                    "d": clean(de.get(a.get("description"), "")),
+                    # Original-Symbol (Dateiname auf cdn.warframestat.us/img/) und Energiekosten
+                    "i": (a.get("icon") or "").split("/")[-1], "c": a.get("energyRequiredToActivate") or 0} for a in s["abilities"]],
         }
     for f in frames.values():
         f.pop("prime")

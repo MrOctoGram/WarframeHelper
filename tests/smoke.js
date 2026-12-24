@@ -72,7 +72,7 @@ const ROUTES = [
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
   "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/bauen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
-  `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
+  `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/start%3Anekros-desecrate", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
   `#/i/${encodeURIComponent(runItem.id)}`, `#/i/${encodeURIComponent(partItem.id)}`, `#/p/${encodeURIComponent(runKey)}`, `#/p/${encodeURIComponent(bpKey)}`,
   `#/r/${encodeURIComponent("Requiem Eterna")}`, ...["pl", "v"].map((k) => `#/r/${encodeURIComponent(Object.keys(relics).find((n) => relics[n][k]))}`),
   "#/ressourcen", "#/res/Orokin%20Cell", "#/res/Neurodes", "#/res/Tellurium", "#/res/Titanium", "#/res/Fish%20Scales", "#/res/Gibtsnicht",
@@ -173,6 +173,16 @@ function serve() {
     await page.locator("[data-collect]:visible").first().click();
     must(/Hast du \(1×\)/.test(await view(`#/p/${encodeURIComponent(runKey)}`)), "Bauteil abholen");
     if (errors.length) failures.push(`${vp.name} Schmiede: ${errors.join(" | ")}`);
+    // Build-Anleitung: umschalten, übernehmen, danach bearbeitbar
+    errors = [];
+    must(/So spielst du ihn/i.test(await view("#/b/start%3Anekros-desecrate")), "Build-Anleitung fehlt");
+    must((await page.locator(".bg-ab").count()) === 4, "Fähigkeiten-Leiste");
+    await page.locator('[data-bgstage="final"]').click();
+    must((await page.locator('.arsenal [data-tipmod]').count()) === 10, "Endausbau unvollständig");
+    await page.locator(".bguide [data-bstart]").click();
+    await page.waitForTimeout(400);
+    must((await page.locator("#b-name").count()) === 1 && /Dein Build/.test(await page.locator(".bguide").innerText()), "Anleitung übernehmen");
+    if (errors.length) failures.push(`${vp.name} Build-Anleitung: ${errors.join(" | ")}`);
     if (process.env.SHOTS) {
       for (const [n, h] of [["plan", "#/plan"], ["item", `#/i/${encodeURIComponent(partItem.id)}`], ["laeuft", `#/i/${encodeURIComponent(runItem.id)}`], ["teil", `#/p/${encodeURIComponent(bpKey)}`], ["mastery", "#/mastery"]]) {
         await view(h);

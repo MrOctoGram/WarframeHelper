@@ -1,0 +1,101 @@
+/* Build-Anleitung (app/builds.js guideHtml): Arsenal-Ansicht mit Frame, Fähigkeiten-Leiste und Ausbaustufen */
+.bguide { --hair: rgba(217, 180, 106, .32); }
+.bguide h2 { margin: 0 0 12px; font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: .02em; color: var(--gold-2);
+  display: flex; align-items: center; gap: 12px; }
+.bguide h2::after { content: ""; flex: 1; height: 5px; border-top: 1px solid var(--hair); border-right: 1px solid var(--hair); transform: skewX(45deg); transform-origin: top; }
+.bguide p { margin: 0; }
+.bg-box { margin: 26px 0 0; }
+
+/* Kopf: Frame groß vor Void-Licht, darunter die Fähigkeiten-Leiste */
+.bg-hero { position: relative; isolation: isolate; overflow: hidden; padding: 18px 16px 14px; display: grid; gap: 14px;
+  background: radial-gradient(60% 75% at 82% 30%, rgba(95, 211, 208, .2), transparent 70%), radial-gradient(45% 55% at 82% 30%, rgba(243, 215, 154, .16), transparent 70%), linear-gradient(180deg, #0d1522, #080c13);
+  border: 1px solid var(--hair); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+/* Eckschnitte nachzeichnen, clip-path schneidet den Rahmen dort ab */
+.bg-hero::before, .bg-hero::after { content: ""; position: absolute; width: 26px; height: 1px; background: var(--gold); opacity: .6; }
+.bg-hero::before { top: 8.5px; right: -4px; transform: rotate(45deg); }
+.bg-hero::after { bottom: 8.5px; left: -4px; transform: rotate(45deg); }
+.bg-frame { position: absolute; z-index: -1; top: 0; right: -14px; width: 56%; height: 270px; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.bg-frame img { width: 100%; height: 100%; object-fit: contain; object-position: right top; background: none; border-radius: 0; opacity: .5; }
+.bg-info { max-width: 620px; display: grid; gap: 8px; align-content: start; }
+.bg-item { font-family: var(--display); font-size: 15px; color: var(--teal); justify-self: start; }
+.bg-info h1, .bg-info .bname { font-family: var(--display); font-size: clamp(25px, 6.4vw, 38px); line-height: 1.08; font-weight: 700; letter-spacing: 0; margin: 0; color: var(--text); text-wrap: balance; }
+.bg-lead { max-width: 46ch; color: #d3d8df; }
+.bg-facts { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 4px 0 0; }
+.bg-facts dt { font-size: 12.5px; color: var(--muted); }
+.bg-facts dd { margin: 0; font-weight: 600; }
+.bg-ease { display: inline-flex; gap: 3px; margin-right: 4px; }
+.bg-ease i { width: 9px; height: 9px; transform: rotate(45deg) scale(.8); border: 1px solid var(--gold); }
+.bg-ease i.on { background: var(--gold); }
+
+.bg-abils { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bg-ab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font-size: 12.5px; line-height: 1.2; cursor: pointer; }
+.bg-abi { position: relative; width: 58px; height: 58px; display: grid; place-items: center; background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)), #0a0f17; box-shadow: inset 0 0 0 1px var(--line-2); }
+.bg-abi::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line-2); }
+.bg-abi .abico { width: 46px; height: 46px; }
+.bg-abi kbd { position: absolute; top: 2px; left: 5px; font: 600 11px/1.3 var(--display); color: var(--muted); }
+.bg-ab:hover, .bg-ab.on { color: var(--text); }
+.bg-ab.on .bg-abi { box-shadow: inset 0 0 0 1px var(--gold), 0 0 18px rgba(217, 180, 106, .28); background: linear-gradient(180deg, rgba(217, 180, 106, .24), rgba(217, 180, 106, .05)), #0a0f17; }
+.bg-ab.on .bg-abi::after { background: var(--gold-2); }
+.bg-abd { min-height: 88px; font-size: 14px; }
+.bg-abd b { font-size: 15.5px; margin-right: 10px; }
+.bg-abd p { margin-top: 3px; color: #c5ccd6; max-width: 72ch; }
+.abico { object-fit: contain; background: none; border-radius: 0; }
+.babil li .abico { width: 26px; height: 26px; vertical-align: middle; margin-right: 6px; }
+
+/* Schritte mit dem Symbol der Fähigkeit */
+.bg-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.bg-steps li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 14px; position: relative; }
+.bg-steps li:not(:last-child)::before { content: ""; position: absolute; left: 22.5px; top: 46px; bottom: -16px; width: 1px; background: var(--line-2); }
+.bg-si { position: relative; width: 46px; height: 46px; display: grid; place-items: center; background: #0d1420; box-shadow: inset 0 0 0 1px var(--line-2); }
+.bg-si .abico { width: 38px; height: 38px; }
+.bg-si svg { width: 28px; height: 28px; fill: none; stroke: var(--gold-2); stroke-width: 1.5; }
+.bg-steps p { color: #c5ccd6; margin-top: 2px; max-width: 62ch; }
+.bg-steps p b { color: var(--teal); }
+
+/* Werte */
+.bg-vals { display: grid; gap: 9px; margin-bottom: 10px; }
+.bg-vr, .bg-vh { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 2px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.two .bg-vr, .two .bg-vh { grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
+.bg-vh { font-size: 12.5px; color: var(--muted); }
+.bg-vr > span:not(:first-child), .bg-vh > span:not(:first-child) { text-align: right; }
+.bg-vr > span:nth-child(2) { color: var(--muted); }
+.bg-vals .v-now { color: var(--gold-2); } .bg-vals .v-fin { color: var(--teal); }
+.bg-vr .v-now, .bg-vr .v-fin { font-weight: 600; }
+.bg-bar { position: relative; grid-column: 1 / -1; height: 10px; }
+.bg-bar i { position: absolute; left: 0; height: 4px; }
+.bg-bar .now { top: 0; background: var(--gold); } .bg-bar .fin { top: 5px; background: var(--teal); }
+.bg-bar s { position: absolute; left: 40%; top: -2px; bottom: -1px; width: 1px; background: rgba(255, 255, 255, .6); }
+
+.bg-seg { grid-template-columns: 1fr 1fr; }
+.bg-seg button { min-height: 40px; font-size: 14px; }
+.bg-box .arsenal { margin-top: 12px; }
+.bg-box .bactions { margin: 14px 0 0; }
+
+/* Ausbaustufen */
+.bg-lv { list-style: none; margin: 0; padding: 0 0 0 26px; position: relative; display: grid; gap: 20px; }
+.bg-lv::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 1px; background: var(--line-2); }
+.bg-lv > li { position: relative; }
+.bg-lv > li::before { content: ""; position: absolute; left: -25px; top: 5px; width: 10px; height: 10px; transform: rotate(45deg); background: var(--bg); border: 1px solid var(--gold); }
+.bg-lv > li.done::before { background: var(--gold); }
+.bg-lv h3 { margin: 0 0 6px; font-size: 16px; }
+.bg-lv ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.bg-lv ul li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: start; }
+
+/* Warum diese Mods */
+.bg-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.bg-why li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
+.bg-why p { color: #c5ccd6; font-size: 14px; }
+.bg-why p.m { color: var(--muted); }
+.bg-wi { width: 40px; height: 48px; object-fit: cover; background: #0d1420; border-radius: 0; border-top: 2px solid var(--rc, var(--gold)); }
+.bg-why .bg-wi { width: 52px; height: 62px; }
+.bg-wi.arc { object-fit: contain; }
+
+@media (min-width: 820px) {
+  .bg-hero { padding: 28px 30px 20px; min-height: 420px; grid-template-rows: 1fr auto auto; }
+  .bg-info { max-width: 54%; align-content: center; }
+  .bg-frame { width: 46%; height: 100%; right: 0; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 92%); mask-image: linear-gradient(180deg, #000 60%, transparent 92%); }
+  .bg-frame img { opacity: 1; object-position: center top; }
+  .bg-abils { justify-content: start; grid-template-columns: repeat(4, 128px); }
+  .bg-abi { width: 68px; height: 68px; } .bg-abi .abico { width: 54px; height: 54px; }
+  .bg-abd { min-height: 70px; }
+}
