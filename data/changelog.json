@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-mechaniken",
+      "date": "2026-12-25",
+      "title": "Bosse, Missionen und Parazon-Mods erklärt",
+      "items": [
+        "Auf jeder Attentat-Seite steht jetzt Schritt für Schritt, wie der Boss funktioniert: Schwachstellen, Phasen, Zugang und Tipps.",
+        "Auch alle anderen Missionstypen haben eine Erklärung direkt auf der Missionsseite, zum Beispiel Störung, Void-Kaskade oder Netrazelle.",
+        "Jede Parazon-Mod sagt dir, was sie bringt, wofür sie sich lohnt und wie du sie benutzt. Requiem-, Antivirus- und Potenz-Mods sind ausführlich erklärt.",
+        "Neu unter Mehr: „Mechaniken erklärt“ mit Anleitungen zu Gnadenstoß, Kuva Lich, Schwester, Coda, Eidolons, Void-Rissen und dem Stählernen Pfad."
+      ]
+    },
+    {
       "id": "2026-12-25-relikte-geprueft",
       "date": "2026-12-25",
       "title": "Relikt-Infos geprüft und korrigiert",
