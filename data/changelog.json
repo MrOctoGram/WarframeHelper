@@ -2,6 +2,26 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-arkana-gegner",
+      "date": "2026-12-25",
+      "title": "Neu im Wiki: Arkanas, Gegner, Bosse und Schadensarten",
+      "items": [
+        "Arkanas: Zu allen Arkanas steht jetzt die Wirkung, jeder Fundort mit Chance und oben gleich der einfachste Weg. Du siehst auch, wie viele Stück du noch brauchst und in welchen Top-Builds das Arkanum steckt.",
+        "Gegner: Über 800 Gegner mit Schwächen, Planeten und Beute. Mods, die dir fehlen, sind markiert. Gegner mit einem besonderen Trick, zum Beispiel Nullfeld Personal oder die Kuva Garde, sind einfach erklärt.",
+        "Bosse: Alle Attentate auf einen Blick. Oben stehen die, bei denen dir noch Teile fehlen, ein Klick zeigt den ganzen Kampf erklärt.",
+        "Schadensarten: Welches Element gegen welche Gegner hilft, wie man Elemente mischt und was die Statuseffekte bewirken."
+      ]
+    },
+    {
+      "id": "2026-12-25-gegner-requiem",
+      "date": "2026-12-25",
+      "title": "Nachträge: Requiem-Mods und Zariman-Gegner",
+      "items": [
+        "Requiem-Mods stehen jetzt richtig als handelbar da, und Parazon-Mods zeigen keine Kapazität mehr an, denn sie kosten keine.",
+        "Auf den Zariman-Missionen steht jetzt, wogegen Thrax schwach sind. Bisher war dort nur „Grineer“ angegeben, obwohl sich Grineer und Corpus abwechseln."
+      ]
+    },
+    {
       "id": "2026-12-25-geschichte",
       "date": "2026-12-25",
       "title": "Neu: Geschichte und Fragmente",

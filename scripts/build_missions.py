@@ -203,7 +203,7 @@ def main():
         if any(t[0] for t in tables):
             n["dn"] = [t[0] for t in tables]  # Art je Tabelle: "" Mission, "Extra", "Caches"
         if r.get("faction"):
-            n["f"] = "FC_GRINEER_KUVA" if r["faction"] == "FC_GRINEER" and en.get(r.get("systemName")) == "Kuva Fortress" else r["faction"]
+            n["f"] = "FC_ZARIMAN" if en.get(r.get("systemName")) == "Zariman" else "FC_GRINEER_KUVA" if r["faction"] == "FC_GRINEER" and en.get(r.get("systemName")) == "Kuva Fortress" else r["faction"]
         if r.get("minEnemyLevel"):
             n["lv"] = [r["minEnemyLevel"], r.get("maxEnemyLevel") or r["minEnemyLevel"]]
         if r.get("masteryReq"):
