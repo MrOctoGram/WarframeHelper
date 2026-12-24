@@ -32,17 +32,21 @@ def main(out):
         raw = json.load(tar.extractfile("package/data/json/Arcanes.json"))
         de = json.load(tar.extractfile("package/data/json/i18n/de.json"))
     seen, out_list = set(), []
+    # Manche Arkana stehen mehrfach drin, das erste ohne Werte (interne Zähler). Die ID bleibt die des ersten,
+    # weil Toms Bestand darauf zeigt; die Werte kommen vom Eintrag, der welche hat.
+    full = {x["name"]: x for x in raw if x.get("levelStats")}
     for x in raw:
         kind = KIND.get(x.get("type"))
         if not kind or not x.get("rarity") or x["name"] in seen or x["name"].startswith("Arcane Helmet"):
             continue
         seen.add(x["name"])
         d = de.get(x["uniqueName"]) or {}
-        stats = d.get("levelStats") or x.get("levelStats") or []
+        f = x if x.get("levelStats") else full.get(x["name"], x)
+        stats = (de.get(f["uniqueName"]) or {}).get("levelStats") or f.get("levelStats") or []
         e = {"id": x["uniqueName"].replace("/Lotus/Upgrades/CosmeticEnhancers/", "~/"), "n": x["name"],
              "de": d.get("name") or x["name"], "k": kind, "r": x["rarity"], "max": max(len(stats) - 1, 0),
              "st": [text(t) for t in (stats[-1]["stats"][:1] if stats else [])], "img": x.get("imageName")}
-        drops = sorted(x.get("drops") or [], key=lambda dd: -(dd.get("chance") or 0))
+        drops = sorted(f.get("drops") or [], key=lambda dd: -(dd.get("chance") or 0))
         if drops:
             e["src"] = drops[0]["location"]
         out_list.append(e)

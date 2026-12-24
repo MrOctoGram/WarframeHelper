@@ -38,7 +38,7 @@
     get: (path) => topics.get(path) || null,
     list: () => [...topics.values()],
     makeLoad,
-    page(path, api, arg) { const t = topics.get(path); return t ? t.page(api, arg || "") : ""; },
+    page(path, api, arg) { lastApi = api; const t = topics.get(path); return t ? t.page(api, arg || "") : ""; },
     // Beim Tippen im Suchfeld nur die Liste erneuern, sonst springt der Cursor weg
     typing(path, api) {
       const t = topics.get(path), el = document.activeElement;
@@ -47,6 +47,12 @@
       return true;
     },
   };
+
+  let lastApi = null; // von der zuletzt gezeigten Seite
+  document.addEventListener("input", (e) => {
+    const t = lastApi && e.target.id && [...topics.values()].find((x) => x.search === e.target.id);
+    if (t) t.onSearch(lastApi, e.target.value);
+  });
 
   // Mechaniken: Übersicht und Anleitungen (Inhalte in app/mechanik.js)
   let mech = null;
