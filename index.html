@@ -13,26 +13,27 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app/icon-180.png">
-  <link rel="stylesheet" href="app/style.css?v=68">
-  <link rel="stylesheet" href="app/cards.css?v=68">
-  <link rel="stylesheet" href="app/builds.css?v=68">
-  <link rel="stylesheet" href="app/changelog.css?v=68">
-  <link rel="stylesheet" href="app/goals.css?v=68">
-  <link rel="stylesheet" href="app/riven.css?v=68">
-  <link rel="stylesheet" href="app/pc.css?v=68">
-  <link rel="stylesheet" href="app/polish.css?v=68">
-  <link rel="stylesheet" href="app/cockpit.css?v=68">
-  <link rel="stylesheet" href="app/live.css?v=68">
-  <link rel="stylesheet" href="app/history.css?v=68">
-  <link rel="stylesheet" href="app/extras.css?v=68">
-  <link rel="stylesheet" href="app/tables.css?v=68">
-  <link rel="stylesheet" href="app/wissen.css?v=68">
-  <link rel="stylesheet" href="app/guide.css?v=68">
+  <link rel="stylesheet" href="app/style.css?v=69">
+  <link rel="stylesheet" href="app/cards.css?v=69">
+  <link rel="stylesheet" href="app/builds.css?v=69">
+  <link rel="stylesheet" href="app/changelog.css?v=69">
+  <link rel="stylesheet" href="app/goals.css?v=69">
+  <link rel="stylesheet" href="app/riven.css?v=69">
+  <link rel="stylesheet" href="app/pc.css?v=69">
+  <link rel="stylesheet" href="app/polish.css?v=69">
+  <link rel="stylesheet" href="app/cockpit.css?v=69">
+  <link rel="stylesheet" href="app/live.css?v=69">
+  <link rel="stylesheet" href="app/history.css?v=69">
+  <link rel="stylesheet" href="app/extras.css?v=69">
+  <link rel="stylesheet" href="app/tables.css?v=69">
+  <link rel="stylesheet" href="app/wissen.css?v=69">
+  <link rel="stylesheet" href="app/guide.css?v=69">
+  <link rel="stylesheet" href="app/nav.css?v=69">
 </head>
 <body>
   <aside class="side">
   <header class="top">
-    <a class="brand" href="#/plan" aria-label="Startseite"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l5 9-5 19-5-19z"/><path d="M4 12l7-1-1 6zM28 12l-7-1 1 6z"/><circle cx="16" cy="11" r="2.2"/></svg><span class="wordmark">Warframe<b>Helper</b></span></a>
+    <a class="brand" href="#/wiki" aria-label="Startseite"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l5 9-5 19-5-19z"/><path d="M4 12l7-1-1 6zM28 12l-7-1 1 6z"/><circle cx="16" cy="11" r="2.2"/></svg><span class="wordmark">Warframe<b>Helper</b></span></a>
     <div class="who">
       <div id="player" class="player">Lade …</div>
       <div id="source" class="source"></div>
@@ -41,22 +42,20 @@
   </header>
 
   <nav class="tabs" id="tabs" aria-label="Bereiche">
-    <a href="#/plan" data-view="plan" data-key="1" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h7" /><circle cx="18" cy="17" r="3" /></svg><span>Plan</span></a>
-    <a href="#/heute" data-view="today" data-key="2" class="tx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z" /><path d="M8 12.2l2.8 2.8L16 9.6" /></svg><span>Heute</span></a>
-    <a href="#/mastery" data-view="mastery" data-key="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg><span>Mastery</span></a>
-    <a href="#/parts" data-view="parts" data-key="4"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg><span>Teile</span></a>
-    <a href="#/relics" data-view="relics" data-key="5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 2 6.5 5.6 6.5 9.5S15.6 20.5 12 21.5C8.4 20.5 5.5 16 5.5 12S8 4.5 12 2.5z" /><path d="M12 7v10M9 10l3-3 3 3" /></svg><span>Relikte</span></a>
-    <a href="#/mods" data-view="mods" data-key="6" class="tx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l2 3v12l-2 3H6l-2-3V6z" /><path d="M8 8h8M8 12h8M10 16h4" /></svg><span>Mods</span></a>
-    <a href="#/builds" data-view="builds" data-key="7" class="tx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l7.5 4.3v9.8L12 21.2l-7.5-4.3V7.1z" /><path d="M12 7.5l3.6 2.1v4.8L12 16.5l-3.6-2.1V9.6z" /></svg><span>Builds</span></a>
+    <a href="#/wiki" data-view="wiki" data-key="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.3 3.5 4.5v14c3.5-.2 6.5.3 8.5 2 2-1.7 5-2.2 8.5-2v-14C17 4.3 14 4.8 12 6.5z" /><path d="M12 6.5v14" /></svg><span>Wiki</span></a>
+    <a href="#/builds" data-view="builds" data-key="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l7.5 4.3v9.8L12 21.2l-7.5-4.3V7.1z" /><path d="M12 7.5l3.6 2.1v4.8L12 16.5l-3.6-2.1V9.6z" /></svg><span>Builds</span></a>
     <a href="#/cockpit" data-view="cockpit" data-key="C" class="pc-only"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5" /><path d="M9 21h6M12 17v4M9 7.5v6M13 7.5v6M17 7.5v6" /></svg><span>Cockpit</span></a>
-    <a href="#/mehr" data-view="more" data-key="8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg><span>Mehr</span></a>
+    <a href="#/heute" data-view="today" data-key="4" class="gap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z" /><path d="M8 12.2l2.8 2.8L16 9.6" /></svg><span>Heute</span></a>
+    <a href="#/mastery" data-view="mastery" data-key="5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg><span>Mastery</span></a>
+    <a href="#/mehr" data-view="more" data-key="6" class="gap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg><span>Mehr</span></a>
   </nav>
   <section class="hud" id="hud" aria-label="Überblick"></section>
   </aside>
 
   <main>
+   <nav class="subnav" id="subnav" aria-label="Unterpunkte" hidden></nav>
    <!-- Plan: Was mache ich diese Welle? -->
-   <div id="plan-view" class="view">
+   <div id="plan-view" class="view" hidden>
     <section id="plan"></section>
    </div>
 
@@ -228,31 +227,32 @@
     Profil: offizieller Warframe-Profil-Endpunkt · Builds-Links: overframe.gg · Inoffizielles Fan-Tool
   </footer>
 
-  <script src="app/store.js?v=68"></script>
-  <script src="app/rotation.js?v=68"></script>
-  <script src="app/elements.js?v=68"></script>
-  <script src="app/meta.js?v=68"></script>
-  <script src="app/daily.js?v=68"></script>
-  <script src="app/goals.js?v=68"></script>
-  <script src="app/buildstats.js?v=68"></script>
-  <script src="app/builds.js?v=68"></script>
-  <script src="app/riven.js?v=68"></script>
-  <script src="app/pc.js?v=68"></script>
-  <script src="app/focus.js?v=68"></script>
-  <script src="app/cycles.js?v=68"></script>
-  <script src="app/ui.js?v=68"></script>
-  <script src="app/worldwatch.js?v=68"></script>
-  <script src="app/live.js?v=68"></script>
-  <script src="app/history.js?v=68"></script>
-  <script src="app/extras.js?v=68"></script>
-  <script src="app/chart.js?v=68"></script>
-  <script src="app/forge.js?v=68"></script>
-  <script src="app/cockpit.js?v=68"></script>
-  <script src="app/resources.js?v=68"></script>
-  <script src="app/foundry.js?v=68"></script>
-  <script src="app/mechanik.js?v=68"></script>
-  <script src="app/wissen.js?v=68"></script>
-  <script src="app/app.js?v=68"></script>
-  <script src="app/changelog.js?v=68"></script>
+  <script src="app/store.js?v=69"></script>
+  <script src="app/rotation.js?v=69"></script>
+  <script src="app/elements.js?v=69"></script>
+  <script src="app/meta.js?v=69"></script>
+  <script src="app/daily.js?v=69"></script>
+  <script src="app/goals.js?v=69"></script>
+  <script src="app/buildstats.js?v=69"></script>
+  <script src="app/builds.js?v=69"></script>
+  <script src="app/riven.js?v=69"></script>
+  <script src="app/pc.js?v=69"></script>
+  <script src="app/focus.js?v=69"></script>
+  <script src="app/cycles.js?v=69"></script>
+  <script src="app/ui.js?v=69"></script>
+  <script src="app/worldwatch.js?v=69"></script>
+  <script src="app/live.js?v=69"></script>
+  <script src="app/history.js?v=69"></script>
+  <script src="app/extras.js?v=69"></script>
+  <script src="app/chart.js?v=69"></script>
+  <script src="app/forge.js?v=69"></script>
+  <script src="app/cockpit.js?v=69"></script>
+  <script src="app/resources.js?v=69"></script>
+  <script src="app/foundry.js?v=69"></script>
+  <script src="app/mechanik.js?v=69"></script>
+  <script src="app/wissen.js?v=69"></script>
+  <script src="app/nav.js?v=69"></script>
+  <script src="app/app.js?v=69"></script>
+  <script src="app/changelog.js?v=69"></script>
 </body>
 </html>
