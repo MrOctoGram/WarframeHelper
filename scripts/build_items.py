@@ -746,6 +746,9 @@ def mod_text(s):
 def mod_sources(x):
     """Beste Missionen (Überleben/Verteidigung bevorzugt), beste Gegner und Händler getrennt."""
     missions, enemies, vendors = {}, {}, []
+    if any(re.match(r"Requiem \S+ Relic", d.get("location", "")) for d in x.get("drops") or []):
+        # Seit Update 42 gibt es nur noch Requiem Eterna, die alten Requiem-Relikte nur bei Palladino
+        return [{"text": "Relikt Requiem Eterna · 12,5 %"}, {"text": "Das Relikt gibt es bei Kuva-Flut (100 %) und Kuva-Siphon (50 %), selten auch von Thralls und Jagdhunden (5 %)."}]
     for d in x.get("drops") or []:
         text, ch = d.get("location", ""), d.get("chance")
         if "Conclave" in text:
