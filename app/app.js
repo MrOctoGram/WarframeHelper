@@ -574,8 +574,11 @@
     FC_SCALDRA: { n: "Scaldra", weak: ["Einschlag", "Korrosion"], res: ["Gas"], tip: "Amprex mit Gift-Mod → Korrosion" },
     FC_TECHROT: { n: "Techrot", weak: ["Gas", "Magnetismus"], res: ["Kälte"], tip: "Ignis Wraith mit Gift-Mod → Gas" },
     FC_SENTIENT: { n: "Sentients", weak: ["Kälte", "Strahlung"], res: ["Korrosion"], tip: "Ignis Wraith mit Elektrizitäts-Mod → Strahlung" },
+    FC_ZARIMAN: { n: "Zariman (Thrax und Void-Manifestationen)", weak: ["Void"], tip: "Void-Schaden macht dein Operator. Dazu kommen Grineer oder Corpus im Wechsel" },
+    FC_NARMER: { n: "Narmer", weak: ["Schnitt", "Gift"], res: ["Magnetismus"], tip: "Gift-Mod ohne zweites Element, sonst verschmilzt es" },
+    FC_AMALGAM: { n: "Amalgam", weak: ["Elektrizität", "Magnetismus"], res: ["Explosion"], tip: "Amprex (Elektrizität) passt pur" },
   };
-  const ZONE_FACTION = [[/Kopfgeld Cetus|Ebenen von Eidolon/, "FC_GRINEER"], [/Orbis-Tal/, "FC_CORPUS"], [/Cambion-Drift|Necralisk/, "FC_INFESTATION_DEIMOS"]];
+  const ZONE_FACTION = [[/Narmer/, "FC_NARMER"], [/Amalgam/, "FC_AMALGAM"], [/Kopfgeld Cetus|Ebenen von Eidolon/, "FC_GRINEER"], [/Orbis-Tal/, "FC_CORPUS"], [/Cambion-Drift|Necralisk/, "FC_INFESTATION_DEIMOS"]];
   const factionCache = {};
   function factionOf(text) {
     if (!text || !state.nodeFaction) return null;
@@ -1459,7 +1462,7 @@
         ${m.st0 && m.st0.join() !== m.st.join() ? `<tr><th>Rang 0</th><td>${m.st0.map(elemText).join("<br>")}</td></tr>` : ""}
         <tr><th>Rang ${m.max}${m.max ? " (max.)" : ""}</th><td>${m.st.length ? m.st.map(elemText).join("<br>") : m.stance ? "Haltung" : "–"}</td></tr>
         <tr><th>Polarität</th><td>${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")}</td></tr>
-        <tr><th>Kapazität</th><td>${m.dr ?? "?"} auf Rang 0${m.dr != null && m.max ? `, ${m.dr >= 0 ? m.dr + m.max : m.dr - m.max} auf Rang ${m.max}` : ""}</td></tr>
+        <tr><th>Kapazität</th><td>${m.k === "Parazon" ? "keine, Parazon-Mods kosten nichts" : `${m.dr ?? "?"} auf Rang 0${m.dr != null && m.max ? `, ${m.dr >= 0 ? m.dr + m.max : m.dr - m.max} auf Rang ${m.max}` : ""}`}</td></tr>
         ${m.c ? `<tr><th>Passt auf</th><td>${linkify(m.c)}</td></tr>` : ""}
       </tbody></table>
       ${window.WFHWissen ? WFHWissen.mech(W()).mod(m) : ""}
@@ -2257,7 +2260,7 @@
     const top = opts.rank ?? modTop(m.id);
     // Werte gibt es nur für Rang 0 und max.: unaufgewertete Kopie -> Rang 0, sonst max.
     const shownSt = top === 0 && m.st0 ? m.st0 : m.st;
-    const drain = opts.drain ?? (m.dr == null ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr);
+    const drain = opts.drain ?? (m.dr == null || m.k === "Parazon" ? "" : top > 0 ? (m.dr >= 0 ? m.dr + top : m.dr - top) : m.dr);
     const flags = opts.flags === false ? "" : `${KERN_MODS.has(m.n) ? `<span class="mflag kern">Kern</span>` : ""}${m.aug ? `<span class="mflag">Augment</span>` : m.ex ? `<span class="mflag">Exilus</span>` : ""}`;
     const stat = shownSt.join(" · ") || (m.stance ? "Haltung" : "");
     return `<div class="mcard ${cardCls(m)}${big ? " big" : ""}${top >= 0 ? " has" : ""}"><div class="mc-box">
@@ -2325,7 +2328,7 @@
             <div class="h3">Wo bekommen</div>
             <ul class="srclist">${src.map((o, i) => `<li class="${i ? "alt" : "best"}">${linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${escapeHtml(o.tip)}</span>` : ""}</li>`).join("")}</ul>
             ${m.ns > src.length ? `<div class="m">Insgesamt ${m.ns} Quellen, hier die ergiebigsten.</div>` : ""}
-            <div class="m">${m.nt ? "Nicht handelbar · " : "Handelbar · "}Polarität ${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")} · Kapazität ${m.dr ?? "?"} auf Rang 0${m.w ? ` · <a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
+            <div class="m">${m.nt ? "Nicht handelbar · " : "Handelbar · "}Polarität ${polIcon(m.p, "polico inl")} ${escapeHtml(m.p || "keine")}${m.k === "Parazon" ? "" : ` · Kapazität ${m.dr ?? "?"} auf Rang 0`}${m.w ? ` · <a href="${escapeHtml(m.w)}" target="_blank" rel="noopener">Wiki</a>` : ""}</div>
           </div>
         </div>
       </div>`;
