@@ -1,0 +1,31 @@
+/* Themenseiten und Erklärkästen */
+.mechbox { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.mechbox h2 { margin: 0 0 8px; }
+.mechbox h4 { margin: 12px 0 4px; }
+.mechbox > summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.mechbox p { margin: 8px 0; max-width: 75ch; }
+.mlead { font-size: 1.05em; line-height: 1.5; max-width: 75ch; }
+.maccess { padding: 8px 12px; border-left: 3px solid var(--gold); background: var(--gold-dim); border-radius: 0 8px 8px 0; max-width: 75ch; }
+.maccess > b:first-child { color: var(--gold); margin-right: 6px; }
+.msteps { margin: 8px 0; padding-left: 0; list-style: none; counter-reset: ms; }
+.msteps > li { counter-increment: ms; position: relative; padding: 5px 0 5px 36px; line-height: 1.5; max-width: 75ch; }
+.msteps > li::before { content: counter(ms); position: absolute; left: 0; top: 5px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold); font-size: .85em; display: grid; place-items: center; }
+.mtips { margin: 4px 0 8px; padding-left: 20px; }
+.mtips > li { padding: 3px 0; line-height: 1.5; max-width: 75ch; }
+.mguide { display: inline-block; margin-top: 8px; text-decoration: none; }
+.mechgrid { display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.mechgrid .mechbox { margin: 0; }
+.mtiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.mtile { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; }
+.mtile:hover, .mtile:focus-visible { border-color: var(--gold); }
+.mtile b, .mtile small { display: block; }
+.mtile small { color: var(--muted); margin-top: 3px; }
+.modex { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.modex > li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.modex .tag { float: right; }
+.modex p { margin: 5px 0 0; line-height: 1.45; }
+.mechsrc { margin-top: 20px; }
+@media (min-width: 1100px) {
+  .mcols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 32px; }
+  .mcols > :only-child { grid-column: 1 / -1; }
+}

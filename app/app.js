@@ -1398,6 +1398,7 @@
         <div class="m">${escapeHtml(WFHRot.info(n) || (decks[0]?.length > 1 ? "Rotation je nach Fortschritt in der Mission" : "Belohnung am Ende der Mission"))}</div></div></div>
       ${f ? elemHtml(n.n) || `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}<span class="muted"> · ${richText(f.tip)}</span></div>` : ""}
       ${fis.length ? `<div class="note">Gerade Void-Riss hier: ${fis.map(fisLine).join(" · ")}</div>` : ""}
+      ${window.WFHWissen ? WFHWissen.mech(W()).mission(k, n) : ""}
       ${window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(f, n.t) : ""}
       <h2>Belohnungen</h2>${decks.length ? `<div class="m sub">Türkis = Teile, die dir fehlen (direkt oder im Relikt), Gold = Mods, die du noch nicht hast.</div>${tables}` : `<div class="m">Diese Mission hat keine eigene Belohnungstabelle (Gegner-Drops siehe Wiki).</div>`}
       ${same.length ? `<h2>Weitere Missionen auf ${escapeHtml(planet)}</h2><div class="linkrow small">${same.map(([kk, x]) => `<a class="pill" href="${missionHref(kk)}">${escapeHtml(x.n.replace(/ \([^)]+\)$/, ""))}<small>${escapeHtml(nodeTypeDe(x))}</small></a>`).join("")}</div>` : ""}`;
@@ -1454,6 +1455,7 @@
         <tr><th>Kapazität</th><td>${m.dr ?? "?"} auf Rang 0${m.dr != null && m.max ? `, ${m.dr >= 0 ? m.dr + m.max : m.dr - m.max} auf Rang ${m.max}` : ""}</td></tr>
         ${m.c ? `<tr><th>Passt auf</th><td>${linkify(m.c)}</td></tr>` : ""}
       </tbody></table>
+      ${window.WFHWissen ? WFHWissen.mech(W()).mod(m) : ""}
       <div class="pgrid"><div class="pcol">
         <h2>Wo bekommen</h2>
         ${where.length ? `<div class="m sub">${where.length} Mission${where.length > 1 ? "en" : ""} mit dieser Mod${pref.length ? ", Überleben und Verteidigung zuerst" : ", beste Chance zuerst"}.</div><ul class="opts">${missionRows}</ul>${moreRows ? `<details class="more"><summary>Alle ${where.length} Missionen zeigen</summary><ul class="opts">${moreRows}</ul></details>` : ""}` : ""}
@@ -1509,8 +1511,9 @@
     if (kind === "find" && document.activeElement?.id === "ex-q") return;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     if (kind === "resall" && document.activeElement?.id === "res-search") { R().search(document.activeElement.value); return; }
+    if (kind === "topic" && WFHWissen.typing(state.page.path, W())) return;
     $("#back").hidden = N().isTop() || kind === "cockpit";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "wiki" ? N().wikiPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "wiki" ? N().wikiPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : kind === "topic" ? WFHWissen.page(state.page.path, W(), arg) : "";
     const t = el.querySelector("h1");
     N().visited(kind, t?.textContent.trim());
     document.title = kind === "wiki" ? "Wiki · WarframeHelper" : kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
@@ -1790,7 +1793,7 @@
   // Bereiche, Unterpunkte und Wiki-Startseite: app/nav.js
   let navApi = null;
   const N = () => navApi ||= window.WFH_NAV({ state, esc: escapeHtml, icons: MORE_ICONS, itemHref, relicHref, modHref, missionHref, nodeTypeDe, imgHtml,
-    resNames: () => R().names(), resHref: (en) => R().href(en) });
+    resNames: () => R().names(), resHref: (en) => R().href(en), wissen: () => W() });
 
   // ---------- Speichern & Geräte (#/speichern) ----------
   let syncInfo = { via: null, msg: "" };
@@ -2497,6 +2500,10 @@
   let forgeApi = null;
   const FG = () => forgeApi ||= window.WFH_FORGE({ state, esc: escapeHtml, fmt, render, linkify, itemStatusMap, partsOf, partProgress, partHas, startedCount, partDe, buildCheck, craftNeeds, foundry: FY(),
     resCount, resKnown, foundryList, byId, itemHref, partHref, imgHtml, resLink, resWhereHtml });
+  // Themenseiten (Mechaniken, Arkana …): app/wissen.js, Seiten melden sich dort selbst an
+  let wissenApi = null;
+  const W = () => wissenApi ||= { state, esc: escapeHtml, fmt, render, rich: richText, linkify, loadMods, modById, modCount, imgHtml, itemHref, partHref, missionHref, modHref, relicHref, nodeTypeDe, itemStatusMap,
+    byId, partDe, partHas, resLink, elChip, factions: FACTIONS, load: WFHWissen.makeLoad(render) };
   let liveApi = null, cockpitApi = null;
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, foundry: FY(), itemHref, partHref, relicHref, missionHref, nodeTypeDe,
     planData, partDe, partLeftDe, imgHtml, itemStatusMap, relicWorth, modHref, L, D, G });
@@ -2536,6 +2543,7 @@
     else if (path === "bauen") { state.page = { kind: "forge" }; }
     else if (path === "kalender") { state.page = { kind: "cal" }; loadWorld(); }
     else if (path === "speichern") { state.page = { kind: "sync" }; refreshSyncInfo(); }
+    else if (window.WFHWissen?.get(path.split("/")[0])) { state.page = { kind: "topic", path: path.split("/")[0], arg: path.split("/").slice(1).join("/") }; }
     else if ((path === "pc" || path === "pc/pruefen") && window.WFHPcView?.isPc) { state.page = { kind: "pc" }; }
     else {
       state.page = null;

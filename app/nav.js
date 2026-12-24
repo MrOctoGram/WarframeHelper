@@ -63,7 +63,7 @@ window.WFH_NAV = function (api) {
   ];
   // Angemeldete Themenseiten (app/wissen*.js), die alten Seiten zuerst
   const topics = () => [...TOPICS, ...(window.WFHWissen?.list?.() || []).filter((t) => !TOPICS.some((x) => x.path === t.path))];
-  const text = (v) => (typeof v === "function" ? v() : v) || "";
+  const text = (v) => (typeof v === "function" ? v(api.wissen()) : v) || "";
 
   function tile(t) {
     return `<a class="wk-tile" href="#/${esc(t.path)}"><svg viewBox="0 0 24 24" aria-hidden="true">${t.icon || api.icons[t.path] || api.icons.news}</svg><span><b>${esc(t.title)}</b><small>${esc(text(t.sub))}</small></span></a>`;
@@ -100,7 +100,7 @@ window.WFH_NAV = function (api) {
   };
   function pages() {
     const own = Object.values(AREAS).flat().filter(([h, t, when]) => t !== "Übersicht" && has(when)).map(([h, t]) => ({ h, t, keys: PAGE_KEYS[h] }));
-    const tops = topics().filter((t) => !own.some((o) => o.h === `#/${t.path}`)).map((t) => ({ h: `#/${t.path}`, t: t.title, keys: t.keys }));
+    const tops = topics().filter((t) => t.tile !== false && !own.some((o) => o.h === `#/${t.path}`)).map((t) => ({ h: `#/${t.path}`, t: t.title, keys: t.keys }));
     return [...own, ...tops, { h: "#/cockpit", t: "Cockpit" }, { h: "#/mastery", t: "Mastery" }];
   }
   function search(raw) {
@@ -113,8 +113,8 @@ window.WFH_NAV = function (api) {
     add("Missionen", pick(Object.entries(state.missions?.nodes || {}).filter(([, n]) => n.d.length), q, ([, n]) => [n.n, api.nodeTypeDe(n)], 8), ([k, n]) => ({ h: api.missionHref(k), t: n.n, s: api.nodeTypeDe(n) }));
     add("Relikte", pick(Object.keys(state.relics || {}), q, (n) => [n], 8), (n) => ({ h: api.relicHref(n), t: n, s: "" }));
     add("Ressourcen", pick(Object.entries(api.resNames() || {}), q, ([en, de]) => [de, en], 8), ([en, de]) => ({ h: api.resHref(en), t: de, s: "" }));
-    // Themenseiten dürfen eigene Treffer liefern: search(q) → [{ h, t, s }]
-    for (const t of topics()) if (t.search) { const rows = t.search(q) || []; if (rows.length) out.push({ name: t.title, top: score(q, ...rows.map((r) => r.t)), rows: rows.slice(0, 8) }); }
+    // Themenseiten dürfen eigene Treffer liefern: hits(api, q) → [{ h, t, s }], q ist kleingeschrieben
+    for (const t of topics()) if (t.hits) { const rows = t.hits(api.wissen(), q) || []; if (rows.length) out.push({ name: t.title, top: score(q, ...rows.map((r) => r.t)), rows: rows.slice(0, 8) }); }
     add("Seiten", pick(pages(), q, (p) => [p.t, p.keys], 6), (p) => ({ h: p.h, t: p.t, s: "" }));
     return out.sort((a, b) => b.top - a.top);
   }
@@ -141,7 +141,7 @@ window.WFH_NAV = function (api) {
   const RECENT = "wfh.recent";
   const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch { return []; } };
   function visited(kind, title) {
-    if (!["i", "r", "m", "mod", "res"].includes(kind) || !title) return;
+    if (!["i", "r", "m", "mod", "res", "topic"].includes(kind) || !title) return;
     const h = location.hash;
     if (recent()[0]?.h === h) return;
     try { localStorage.setItem(RECENT, JSON.stringify([{ h, t: title }, ...recent().filter((x) => x.h !== h)].slice(0, 8))); } catch { /* privater Modus */ }
