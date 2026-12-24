@@ -1,0 +1,44 @@
+/* Themenseiten Lich, Endgame, offene Welten */
+.wtabs { display: flex; gap: 8px; overflow-x: auto; margin: 4px 0 16px; padding-bottom: 4px; scrollbar-width: thin; }
+.wtabs a { flex: none; display: grid; gap: 1px; min-height: 44px; align-content: center; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; text-decoration: none; font-weight: 600; font-size: 14px; }
+.wtabs a small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.wtabs a.on { border-color: var(--gold); background: var(--gold-dim); }
+.wp { max-width: 72ch; line-height: 1.55; margin: 8px 0; }
+.wsteps { list-style: none; counter-reset: s; margin: 8px 0 16px; padding: 0; display: grid; gap: 8px; }
+.wsteps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.wsteps li::before { content: counter(s); grid-row: 1 / span 2; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold); font-weight: 700; }
+.wsteps li > span { line-height: 1.5; color: var(--muted); max-width: 78ch; }
+.wlist { margin: 8px 0 16px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; max-width: 80ch; }
+.wreq { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 6px; }
+.wreq li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; line-height: 1.45; }
+.wreq i { font-style: normal; font-weight: 700; color: var(--muted); text-align: center; }
+.wreq .ok i { color: var(--ok); } .wreq .no i { color: var(--warn); }
+.wfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 8px 0 16px; }
+.wfacts > div { display: grid; gap: 3px; align-content: start; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; line-height: 1.4; }
+.wfacts small { color: var(--muted); font-size: 12px; }
+.wtabw { overflow-x: auto; }
+.wtab td { line-height: 1.45; vertical-align: top; }
+.wtab td:first-child { font-weight: 600; }
+.wwg { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0 14px; }
+.wwp { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 60px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 10px; color: inherit; text-decoration: none; }
+.wwp.done { border-left-color: var(--ok); opacity: .75; } .wwp.progress, .wwp.forge { border-left-color: var(--teal); }
+.wwp img { width: 48px; height: 48px; object-fit: contain; }
+.wwn { display: grid; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.wwn small { color: var(--muted); font-size: 12px; } .wwn .wwx { color: var(--gold); }
+.wcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 8px 0 18px; }
+.wcard { display: grid; gap: 6px; align-content: start; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; line-height: 1.45; }
+a.wcard:hover, .wwp:hover, .wtabs a:hover { border-color: var(--gold); }
+.wcard h3 { margin: 0; font-size: 17px; } .wcard .big { font-family: var(--display); font-size: 24px; color: var(--gold); }
+.wcard.now { border-color: var(--gold); background: var(--gold-dim); }
+.wel { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 8px 0 16px; }
+.wel > div { padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; line-height: 1.6; }
+.wel .no { color: var(--muted); }
+.wsrc { margin-top: 24px; line-height: 1.7; }
+@media (max-width: 640px) {
+  .wtab thead { display: none; }
+  .wtab, .wtab tbody, .wtab tr, .wtab td { display: block; }
+  .wtab tr { padding: 8px 0; border-top: 1px solid var(--line); } .wtab tr:first-child { border-top: 0; }
+  table.dtab.wtab td { border: 0; padding: 3px 12px; }
+  .wtab td:not(:first-child)::before { content: attr(data-h) ": "; color: var(--muted); font-size: 12px; }
+  .wwg { grid-template-columns: 1fr; }
+}

@@ -71,6 +71,7 @@
     const groups = ORDER.map((g) => [g, rows.filter((r) => group(r) === g)]).filter(([, l]) => l.length);
     if (kind && !groups.some(([g]) => g === kind) && kind !== "miss") kind = "";
     const many = s.shops.length > 1;
+    const WHO = { "Fisher Hai-Luk": "Fischer Hai-Luk", "Master Teasonai": "Meister Teasonai", Grandmother: "Großmutter", Father: "Vater", Daughter: "Tochter", Son: "Sohn" };
     // Lange Listen: Fehlendes zuerst, der Rest eingeklappt
     const LIMIT = 15;
     const table = (l) => {
@@ -79,7 +80,7 @@
     };
     const rowsHtml = (l) => `<table class="dtab arktab"><thead><tr><th>Angebot</th><th class="num">Rang</th><th class="num">Preis</th></tr></thead><tbody>${l.map((r) => {
       const rk = r.o[4];
-      return `<tr><td>${r.html}${r.o[3] > 1 && !/×/.test(r.o[0]) ? ` ×${fmt(r.o[3])}` : ""}${r.miss ? ` <span class="tag ok">fehlt dir</span>` : ""}${many || (rk && isNaN(rk)) ? `<br><small class="muted">${esc([many && r.v, rk && isNaN(rk) && `nach „${rk}“`].filter(Boolean).join(" · "))}</small>` : ""}</td><td class="num">${rk == null || isNaN(rk) ? "" : rk}</td><td class="num">${esc(price(api, r.o[2], r.cur))}</td></tr>`;
+      return `<tr><td>${r.html}${r.o[3] > 1 && !/×/.test(r.o[0]) ? ` ×${fmt(r.o[3])}` : ""}${r.miss ? ` <span class="tag ok">fehlt dir</span>` : ""}${many || (rk && isNaN(rk)) ? `<br><small class="muted">${esc([many && (WHO[r.v] || r.v), rk && isNaN(rk) && `nach „${rk}“`].filter(Boolean).join(" · "))}</small>` : ""}</td><td class="num">${rk == null || isNaN(rk) ? "" : rk}</td><td class="num wrap">${esc(price(api, r.o[2], r.cur))}</td></tr>`;
     }).join("")}</tbody></table>`;
     const show = kind === "miss" ? [["Fehlt dir noch", miss]] : kind ? groups.filter(([g]) => g === kind) : groups.filter(([g]) => g !== "Kosmetik und Dekoration" || groups.length === 1);
     return `<header class="phead solo"><div><div class="m"><a href="#/syndikate">Alle Syndikate</a></div><h1>${esc(s.de)}</h1><div class="m">${esc(s.txt)}</div>

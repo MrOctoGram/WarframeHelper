@@ -1,0 +1,107 @@
+{
+  "progenitor": {
+    "Einschlag": ["Baruuk", "Dante", "Gauss", "Grendel", "Rhino", "Sevagoth", "Orion & Sirius", "Wukong", "Zephyr"],
+    "Hitze": ["Chroma", "Ember", "Inaros", "Jade", "Kullervo", "Nezha", "Protea", "Temple", "Uriel", "Vauban", "Wisp"],
+    "Kälte": ["Frost", "Gara", "Hildryn", "Koumei", "Narin", "Revenant", "Styanax", "Titania", "Trinity"],
+    "Elektrizität": ["Banshee", "Brysko", "Caliban", "Excalibur", "Follie", "Gyre", "Limbo", "Nova", "Valkyr", "Volt"],
+    "Gift": ["Atlas", "Dagath", "Ivara", "Khora", "Nekros", "Nidus", "Nokko", "Oberon", "Oraxia", "Saryn"],
+    "Magnetismus": ["Citrine", "Cyte-09", "Harrow", "Hydroid", "Lavos", "Mag", "Mesa", "Xaku", "Yareli"],
+    "Strahlung": ["Ash", "Equinox", "Garuda", "Loki", "Mirage", "Nyx", "Octavia", "Qorvex", "Voruna"]
+  },
+  "tenetGlast": ["Tenet Agendus", "Tenet Exec", "Tenet Grigori", "Tenet Livia", "Tenet Ferrox"],
+  "start": [
+    { "h": "Was alle drei gemeinsam haben" },
+    { "list": [
+      "Es kann immer nur ein Gegner aktiv sein: entweder Kuva Lich, Schwester oder Technocyte Coda. Erst wenn du ihn besiegt hast, geht der nächste.",
+      "Jede Waffe bringt 3.000 Mastery bis Rang 30. Mit fünf Forma steigt sie bis Rang 40 und bringt weitere 1.000.",
+      "Jede Waffe hat einen Bonus-Schaden von 25 bis 60 %. Für die Mastery ist er egal, für einen Build zählt er.",
+      "Am Ende hast du die Wahl: Vernichten gibt dir die Waffe. Konvertieren macht den Gegner zum Crewmitglied fürs Railjack, die Waffe bekommst du dann nicht.",
+      "Beute, die dir der Gegner unterwegs stiehlt, bekommst du am Ende zurück."
+    ] },
+    { "more": "Bonus verbessern: Valenzfusion und Elementar-Zwinge", "inner": [
+      { "p": "Bekommst du eine Waffe doppelt, kannst du beide im Arsenal über „Aktionen“ verschmelzen (Valenzfusion). Der höhere Bonus wird mit 1,1 malgenommen, höchstens bis 60 %. Du darfst dabei eines der beiden Elemente wählen. Behalte die gut ausgebaute Waffe als Grundlage, denn die andere geht verloren." },
+      { "p": "Mit der Elementar-Zwinge wechselst du das Element einer Waffe auf Rang 40 frei. Du bekommst sie bei Eleanor in Höllvania für 50.000 Ansehen (The Hex, Rang 5) oder für 20 Platin." }
+    ] }
+  ],
+  "kuva": {
+    "sources": ["Kuva Lich", "Kuva Larvling", "Requiem Mods", "Requiem Eterna", "Kuva Weapons"],
+    "blocks": [
+      { "h": "Schritt für Schritt" },
+      { "steps": [
+        ["Requiem-Mods besorgen", "Du brauchst drei passende von acht: Fass, Jahu, Khra, Lohk, Netra, Ris, Vome und Xata. Sie kommen aus dem Relikt Requiem Eterna. Du öffnest es nur in Requiem-Rissen auf der Kuva-Festung. Das Relikt selbst gibt es beim Kuva-Siphon, bei der Kuva-Flut und selten von Lich-Dienern."],
+        ["Engerling erscheinen lassen", "Spiele eine normale Grineer-Mission ab Stufe 20, zum Beispiel Cassini auf dem Saturn (Gefangennahme). Void-Risse und Invasionen zählen nicht. Wenn der Bildschirm flackert, besiege innerhalb einer Minute mindestens zehn Gegner. Dann taucht ein Kuva Engerling auf."],
+        ["Waffe prüfen", "Bekämpfe den Engerling, bis er kniet, und stell dich nah an ihn heran. Über ihm steht die Waffe. Willst du sie, erledige ihn mit dem Parazon. Willst du sie nicht, lass ihn 30 Sekunden knien und beende die Mission normal. Diese Waffe wird dir dann erst wieder angeboten, wenn alle anderen durch sind."],
+        ["Element festlegen", "Der Warframe, mit dem du den Engerling erledigst, bestimmt das Bonus-Element. Die Liste steht weiter unten."],
+        ["Hinweise sammeln", "Der Lich besetzt jetzt Gebiete auf der Sternenkarte. In seinen Missionen erscheinen Diener. Erledige sie per Gnadenstoß mit dem Parazon, dann verraten sie nach und nach die drei richtigen Mods. Insgesamt sind es etwa 180 Hinweis-Punkte (36, 60 und 84)."],
+        ["Reihenfolge finden", "Setz die Mods in den Parazon und stich zu, sobald der Lich kniet. Du siehst dabei, welche Mod als erste nicht passt. Dann entkommt er, steigt auf und du tauschst die Plätze. Jeder Fehlversuch gibt zehn Hinweis-Punkte."],
+        ["Finale im Railjack", "Stimmen alle drei Mods, flieht der Lich in die Saturn-Proxima. Dafür brauchst du dort eine Railjack-Fertigkeit auf Rang 5. Besiege ihn an Bord und wähle „Vernichten“. Die Waffe wartet in der Schmiede, egal welchen Meisterschaftsrang du hast."]
+      ] },
+      { "h": "Gut zu wissen" },
+      { "list": [
+        "Die Requiem-Mods haben drei Ladungen. Verbraucht wird eine nur beim Sieg, nicht bei Fehlversuchen.",
+        "Vier Requiem-Mods, die du nicht brauchst, lassen sich zu einer neuen verschmelzen.",
+        "Oull passt auf jeden Platz. Sie kann fallen, wenn ein Lich oder eine Schwester entkommt (25 %).",
+        "Mach die Missionen in der Gruppe: Ein Gnadenstoß auf einen Diener zählt für alle.",
+        "Kuva bekommst du nebenbei mit. Ein Siphon bringt 1.100 bis 1.400, eine Flut 2.000 bis 2.800."
+      ] }
+    ]
+  },
+  "schwestern": {
+    "sources": ["Sisters of Parvos", "Candidate", "Tenet Weapons", "Corrupted Holokey", "Ergo Glast"],
+    "blocks": [
+      { "h": "Weg 1: Schwester jagen (Schusswaffen)" },
+      { "steps": [
+        ["Zenit Granum-Krone besorgen", "Kämmerer in Corpus-Schiffen ab Stufe 31 lassen sie fallen. Gute Missionen dafür sind Roche und Skyresh (Phobos), Psamathe (Neptun) sowie Hydra und Cypress (Pluto)."],
+        ["Granum-Void betreten", "Such im selben Schiff die goldene Hand, leg die Zenit-Krone hinein und erreiche in der Granum-Void mindestens Rang 1."],
+        ["Kandidatin prüfen", "Danach erscheint in der Mission eine Kandidatin. Wenn sie kniet, siehst du ihre Waffe. Mit dem Parazon machst du sie zu deiner Schwester. Wie beim Lich bestimmt dein Warframe das Element."],
+        ["Jagdhunde statt Diener", "Pro Mission tauchen bis zu drei Jagdhunde auf. Sie verraten die drei Requiem-Mods. Die Schwester besetzt Venus, Phobos, Jupiter, Neptun und Pluto."],
+        ["Reihenfolge und Finale", "Die Reihenfolge findest du wie beim Lich. Das Finale ist in der Neptun-Proxima, dort brauchst du eine Railjack-Fertigkeit auf Rang 3. Du bekommst die Waffe, einen Jagdhund und einen korrumpierten Holoschlüssel."]
+      ] },
+      { "h": "Weg 2: Bei Ergo Glast kaufen" },
+      { "p": "Fünf Tenet-Waffen gibt es nicht von Schwestern: Agendus, Exec, Grigori, Livia und Ferrox. Ergo Glast verkauft sie in jedem Relais für 40 korrumpierte Holoschlüssel pro Stück. Dein Ansehen bei The Perrin Sequence spielt dafür keine Rolle. Element und Bonus der Angebote wechseln alle vier Tage." },
+      { "table": { "head": ["Holoschlüssel in Void-Stürmen (Railjack)", "Chance auf Extra-Schlüssel", "Sicher dabei"], "rows": [
+        ["Schleier-Proxima", "37,5 % auf 10 Stück", "2 Stück"], ["Pluto-Proxima", "37,5 % auf 6 Stück", "1 Stück"], ["Saturn-Proxima", "35,7 % auf 5 Stück", "1 Stück"],
+        ["Neptun-Proxima", "35,7 % auf 4 Stück", "1 Stück"], ["Erde- und Venus-Proxima", "37,5 % auf 3 Stück", "1 Stück"] ] } },
+      { "note": "Am schnellsten geht es in der Schleier-Proxima: im Schnitt knapp sechs Schlüssel pro Void-Sturm, also etwa sieben Missionen für eine Waffe." }
+    ]
+  },
+  "coda": {
+    "sources": ["Technocyte Coda", "Coda Weapons", "Live Heartcell", "Antivirus Mods", "Potency Mods", "Eleanor"],
+    "blocks": [
+      { "h": "Schritt für Schritt" },
+      { "steps": [
+        ["Mixtape finden", "Spiele in Höllvania Auslöschung, Höllen-Schrubber oder Legazyt-Ernte gegen die Techrot. Fällt ein Mixtape, hacke es. Damit steht deine Coda-Band fest."],
+        ["Antivirus-Mods sammeln", "Acht gibt es, eine davon ist die richtige. Du bekommst sie über das Antivirus-Kopfgeld (Stufe 7, Gegner 125 bis 130) an der Tafel in Höllvania. Es bringt nebenbei 7.500 Ansehen."],
+        ["Missionen der Band spielen", "Die Band besetzt Missionen in Höllvania. Setz drei Antivirus-Mods gleichzeitig in den Parazon und teste sie. Falsche kosten nichts."],
+        ["Duell abwarten", "Mit jeder geschafften Mission steigt die Chance auf das Duell um 25 %. Spätestens bei der vierten kommt es."],
+        ["Finale spielen", "Kennst du die richtige Mod, füllst du die übrigen Plätze mit Potenz-Mods auf (plus 10 oder 15 %). Das Finale ist ein Konzert in der Erde-Proxima."],
+        ["Waffe aussuchen", "Fürs Vernichten gibt es 10 bis 15 lebende Herzzellen. Bei Eleanor tauschst du zehn davon gegen eine Coda-Waffe deiner Wahl, ab Meisterschaftsrang 17."]
+      ] },
+      { "note": "Eine Coda reicht also immer für mindestens eine Waffe, und du suchst sie dir selbst aus. Requiem-Mods und ein bestimmter Warframe sind nicht nötig." },
+      { "list": ["Tipp für die Gruppe: Für jede weitere Coda im Trupp gibt es eine Herzzelle extra.", "Eleanor wechselt ihr Angebot alle vier Tage zwischen zwei Gruppen mit je sieben Waffen."] }
+    ]
+  },
+  "inkarnon": {
+    "sources": ["Incarnon", "The Circuit", "Cavalero", "Pathos Clamp", "Loid (Original)", "Isleweaver"],
+    "natur": [
+      ["Laetum", "Cavalero, 3.000 Ansehen"], ["Innodem", "Cavalero, 5.500 Ansehen, Rang 1"], ["Phenmor", "Cavalero, 6.000 Ansehen, Rang 2"], ["Felarx", "Cavalero, 8.000 Ansehen, Rang 3"], ["Praedos", "Cavalero, 9.000 Ansehen, Rang 4"],
+      ["Onos", "Armatus oder 360 Gefäßkapillaren bei Loid"], ["Ruvox", "Armatus oder 360 Gefäßkapillaren bei Loid"], ["Thalys", "Acrithis, 96 Krabbler-Hüllen"]
+    ],
+    "blocks": [
+      { "h": "So funktioniert ein Inkarnon" },
+      { "steps": [
+        ["Aufladen", "Schusswaffen laden sich über Treffer auf Schwachstellen auf. Bei Torid und Angstrum zählen direkte Treffer. Nahkampfwaffen brauchen eine Kombo von 6x und dann einen schweren Angriff."],
+        ["Verwandeln", "Mit dem alternativen Feuer wechselst du in die Incarnon-Form. Sie ist deutlich stärker und hält, bis die Ladung leer ist, im Nahkampf meist 180 Sekunden."],
+        ["Entwickeln", "Jede Waffe hat vier bis fünf Stufen mit kleinen Aufgaben. Ist eine geschafft, schaltest du bei Cavalero auf der Zariman den nächsten Bonus frei. Du kannst ihn jederzeit wechseln."]
+      ] },
+      { "h": "Incarnon-Genesis: alte Waffen aufrüsten" },
+      { "steps": [
+        ["Voraussetzung", "Du brauchst die Quest „Das Duviri-Paradox“ und den Stahlpfad."],
+        ["Adapter verdienen", "Spiel den Rundkurs auf dem Stahlpfad. Du wählst zwei der fünf Adapter dieser Woche und bekommst sie auf Stufe 5 und Stufe 10. Das sind grob 12 und 34 Runden, verteilt über die Woche."],
+        ["Einbauen", "Cavalero baut den Adapter gegen Duviri-Rohstoffe ein. Jeder kostet unter anderem 20 Pathos-Male."],
+        ["Oder kaufen", "Die Adapter der laufenden Woche gibt es bei Cavalero auch für je 120 Platin, die Rohstoffe sind dann dabei."]
+      ] },
+      { "list": ["Der Adapter selbst bringt keine Mastery. Er lohnt sich für Waffen, die du gern spielst.", "Er passt auf alle Varianten der Waffe, zum Beispiel Braton, Mk1-Braton und Braton Prime. Die Aufgaben machst du pro Waffenart nur einmal.", "Doppelwaffen zählen nicht als Variante: Ein Lex-Adapter passt nicht auf Aklex."] }
+    ]
+  }
+}

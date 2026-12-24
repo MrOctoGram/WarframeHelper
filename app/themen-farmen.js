@@ -103,6 +103,6 @@
     icon: '<path d="M12 3v18M7 8l5-5 5 5"/><path d="M4 21c0-4 3-7 8-7s8 3 8 7"/>',
     page: (api, arg) => (arg ? guide(api, arg) : overview(api)),
     hits: (api, q) => Object.entries(G).filter(([id, g]) => g.n.toLowerCase().includes(q) || id.includes(q)).map(([id, g]) => ({ h: href(id), t: `${g.n} farmen`, s: "Leitfaden" })) });
-  window.WFHWissen.register({ path: "archonscherben", title: "Archon-Scherben", sub: "Boni, Farben, Fusion", group: "Ausrüstung", keys: "archonsplitter archon splitter scherbe shard tauforged tau-gefertigt helminth",
+  window.WFHWissen.register({ path: "archonscherben", title: "Archon-Scherben", sub: "Boni, Farben, Fusion", group: "Ausrüstung", keys: "purpurn azurn safrangelb violett orange smaragdgrün tau archonsplitter archon splitter scherbe shard tauforged tau-gefertigt helminth",
     icon: '<path d="M12 2l5 7-5 13L7 9z"/><path d="M7 9h10"/>', page: shardPage });
 })();

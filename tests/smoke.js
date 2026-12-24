@@ -76,6 +76,8 @@ const ROUTES = [
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/start%3Anekros-desecrate", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
   `#/i/${encodeURIComponent(runItem.id)}`, `#/i/${encodeURIComponent(partItem.id)}`, `#/p/${encodeURIComponent(runKey)}`, `#/p/${encodeURIComponent(bpKey)}`,
+  "#/lich", "#/lich/kuva", "#/lich/schwestern", "#/lich/coda", "#/lich/inkarnon", "#/endgame", "#/endgame/stahlpfad", "#/endgame/archon", "#/endgame/netzellen", "#/endgame/archimedea",
+  "#/welten", "#/welten/cetus", "#/welten/fortuna", "#/welten/deimos", "#/welten/zariman", "#/welten/hoellvania", "#/welten/duviri",
   "#/mechaniken", "#/arkana", "#/arkana/Arcane Energize", "#/arkana/Melee Exposure", "#/arkana/gibtsnicht", "#/gegner", "#/gegner/Captain Vor", "#/gegner/gibtsnicht", "#/bosse", "#/schaden", "#/fische", "#/fische/vallis", "#/fische/deimos", "#/bergbau", "#/bergbau/deimos", "#/tiere", "#/tiere/vallis", "#/syndikat/SteelMeridianSyndicate", "#/syndikat/CetusSyndicate", "#/syndikat/HexSyndicate", "#/syndikat/LibrarySyndicate", "#/syndikat/gibtsnicht", "#/farmen", "#/farmen/kuva", "#/farmen/fokus", "#/farmen/gibtsnicht", "#/archonscherben", "#/mech/parazon", "#/mech/lich", "#/mech/risse", "#/mech/gibtsnicht", "#/m/SolNode104", "#/m/SolNode30", "#/m/SolNode309",
   ...["Lohk", "Power Drain", "Immuno Shield", "Primed Continuity"].map((n) => `#/mod/${encodeURIComponent(mods.find((m) => m.n === n).id)}`),
   `#/r/${encodeURIComponent("Requiem Eterna")}`, ...["pl", "v"].map((k) => `#/r/${encodeURIComponent(Object.keys(relics).find((n) => relics[n][k]))}`),
