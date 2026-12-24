@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-alle-builds",
+      "date": "2026-12-25",
+      "title": "Alle Builds im Warframe-Look",
+      "items": [
+        "Die neue Build-Seite gibt es jetzt für alle 71 Vorschläge, nicht mehr nur für Nekros: Kurzprofil, Schritt für Schritt erklärt, Werte vorher und nachher und deine nächsten Ausbaustufen mit Farmort.",
+        "Auch Waffen haben eine eigene Seite: wie du sie benutzt, was die Mods an Schaden, kritischen Treffern und Status bringen, welche Elemente herauskommen und gegen wen sie stark sind.",
+        "„Mit deinen Mods“ baut jeden Vorschlag aus dem zusammen, was du besitzt. Was fehlt, wird passend ersetzt.",
+        "Zu jedem Mod und Arkana steht dabei, warum es drin ist.",
+        "Korrigiert: Bei den Vorschlägen von Overframe war die Reihenfolge der Mods umgedreht. Bei manchen Waffen kamen dadurch falsche Elemente heraus, zum Beispiel Gas und Kälte statt Virus und Hitze bei der Ignis Wraith. Wenn du dir einen dieser Waffen-Builds schon kopiert hast, übernimm ihn am besten neu."
+      ]
+    },
+    {
       "id": "2026-12-25-lich-endgame-welten",
       "date": "2026-12-25",
       "title": "Neu im Wiki: Lich, Endgame und offene Welten",
