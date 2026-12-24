@@ -94,7 +94,13 @@
     const daily = Object.fromEntries(Object.entries(r).filter(([k]) => k.startsWith("DailyAffiliation")));
     const missions = {};
     for (const m of r.Missions || []) { const x = (missions[m.Tag] ||= { c: 0 }); if (m.Tier) x.sp = m.Completes; else x.c = m.Completes; }
-    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses, aff, daily, missions };
+    // Spuren von Quests und Fragmenten für app/lore.js: Scans aus der Statistik, dazu Quest-Waffen und Clems Wochenmission
+    const stats = raw.Stats || {};
+    const lore = {
+      scans: Object.fromEntries((stats.Scans || []).filter((x) => /\/Types\/Lore\//.test(x.type)).map((x) => [x.type, x.scans])),
+      types: [...(stats.Weapons || []), ...(stats.Missions || [])].map((x) => x.type || "").filter((t) => /\/JadeShadowsPart2Constellations\/|\/TauPrequel\/Quest\/|GetClemWeeklyMission/.test(t)),
+    };
+    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses, aff, daily, missions, lore: raw.Stats ? lore : undefined };
   }
 
   WFHStore.init({ available: () => bridgeAvailable(), save: (file, content) => saveViaBridge(file, content) });
@@ -1513,7 +1519,7 @@
     if (kind === "resall" && document.activeElement?.id === "res-search") { R().search(document.activeElement.value); return; }
     if (kind === "topic" && WFHWissen.typing(state.page.path, W())) return;
     $("#back").hidden = N().isTop() || kind === "cockpit";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "wiki" ? N().wikiPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : kind === "topic" ? WFHWissen.page(state.page.path, W(), arg) : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "wiki" ? N().wikiPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? NE().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : kind === "topic" ? WFHWissen.page(state.page.path, W(), arg) : "";
     const t = el.querySelector("h1");
     N().visited(kind, t?.textContent.trim());
     document.title = kind === "wiki" ? "Wiki · WarframeHelper" : kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
@@ -1932,7 +1938,7 @@
   // Tages-/Wochen-Checkliste und Vault-Hinweis stehen in app/daily.js
   let dailyApi = null;
   const D = () => dailyApi ||= window.WFH_DAILY({ state, esc: escapeHtml, gloss: glossCell, fmt, render, loadWorld, touchParts, itemStatusMap, partProgress,
-    partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId });
+    partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId, tipCard: () => NE().tipCard(), deadlines: () => NE().todayDeadlines() });
   // Lockere Ziele stehen in app/goals.js
   let goalsApi = null;
   const G = () => goalsApi ||= window.WFH_GOALS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partRelics, partKey, partDe,
@@ -2484,6 +2490,10 @@
   // Verlauf, Wellen-Rückblick, Wiedereinstieg, Pech-Zähler: app/history.js
   let historyApi = null;
   const H = () => historyApi ||= window.WFH_HISTORY({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partsOf, partRelics, missionIdx, linkify, itemHref, imgHtml, byId });
+  // Neuerungen seit der Pause, Fristen und Tipps: app/neues.js
+  let neuesApi = null;
+  const NE = () => neuesApi ||= window.WFH_NEUES({ state, esc: escapeHtml, render, touchParts, itemStatusMap, partsOf, linkify, itemHref, imgHtml });
+  window.WFHWissen?.register({ path: "tipps", title: "Alle Tipps", sub: "Mechaniken in zwei, drei Sätzen", keys: "tipp des tages", page: () => NE().tipsPage() });
   // MR-Weg, Markierungen/Notizen, Finden, Syndikate: app/extras.js
   let extrasApi = null;
   const X = () => extrasApi ||= window.WFH_EXTRAS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partDe, buildCheck, foundryList, itemHref, imgHtml,
@@ -2502,7 +2512,7 @@
     resCount, resKnown, foundryList, byId, itemHref, partHref, imgHtml, resLink, resWhereHtml });
   // Themenseiten (Mechaniken, Arkana …): app/wissen.js, Seiten melden sich dort selbst an
   let wissenApi = null;
-  const W = () => wissenApi ||= { state, esc: escapeHtml, fmt, render, rich: richText, linkify, loadMods, modById, modCount, imgHtml, itemHref, partHref, missionHref, modHref, relicHref, nodeTypeDe, itemStatusMap,
+  const W = () => wissenApi ||= { state, esc: escapeHtml, fmt, render, touchParts, rich: richText, linkify, loadMods, modById, modCount, imgHtml, itemHref, partHref, missionHref, modHref, relicHref, nodeTypeDe, itemStatusMap,
     byId, partDe, partHas, partsOf, resLink, elChip, factions: FACTIONS, load: WFHWissen.makeLoad(render) };
   let liveApi = null, cockpitApi = null;
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, foundry: FY(), itemHref, partHref, relicHref, missionHref, nodeTypeDe,

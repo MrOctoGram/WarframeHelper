@@ -9,7 +9,7 @@ const IMG = "wfh-img-v1";
 const IMG_MAX = 600;
 
 // Beim Einrichten gleich alles holen, was die Startseite braucht (Dateien und Spieldaten der aktuellen Version)
-const DATA = ["items", "farm", "relics", "glossary-de", "missions", "wiki-de", "mods", "stats", "resources", "craft-res"];
+const DATA = ["items", "farm", "relics", "glossary-de", "missions", "wiki-de", "mods", "stats", "resources", "craft-res", "neuerungen", "tipps", "lore"];
 async function precache() {
   const cache = await caches.open(SHELL);
   const res = await fetch("./", { cache: "no-cache" });

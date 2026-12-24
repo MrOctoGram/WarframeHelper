@@ -14,7 +14,7 @@
  *   });
  * Das Script gehört in index.html hinter app/wissen.js und vor app/app.js.
  *
- * api: state, esc, fmt, render, rich (Text mit Links und Element-Symbolen), linkify,
+ * api: state, esc, fmt, render, touchParts, rich (Text mit Links und Element-Symbolen), linkify,
  *      loadMods, modById, modCount, imgHtml, itemHref, missionHref, modHref, relicHref,
  *      nodeTypeDe, itemStatusMap, factions, load(name) für data/<name>.json. */
 (function () {

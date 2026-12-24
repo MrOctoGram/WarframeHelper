@@ -1,8 +1,7 @@
-// Verlauf, Wellen-Rückblick, Wiedereinstieg und Pech-Zähler (Dez 2026).
+// Verlauf, Wellen-Rückblick und Pech-Zähler (Dez 2026).
 // - Jeden Tag ein kleiner Schnappschuss (MR, gemeistert, Mastery-Punkte, Relikte, Teile) in history.json auf dem Branch data.
 //   Die Tage vor dem 18.12.2026 kommen aus data/history-seed.json (aus der Git-Geschichte nachgerechnet).
 // - #/verlauf: Diagramm und Rückblick je Spielwelle (Wellen = aktive Tage, getrennt durch mehr als 10 Tage Pause).
-// - #/wiedereinstieg: Was seit deiner Pause neu ist (große Updates, neue Items mit deinem Stand).
 // - Pech-Zähler auf Teil-Seiten: Versuche zählen, Wahrscheinlichkeit, es bis jetzt bekommen zu haben.
 window.WFH_HISTORY = function (api) {
   "use strict";
@@ -155,48 +154,6 @@ window.WFH_HISTORY = function (api) {
       <a class="m" href="#/verlauf">Rückblick ansehen →</a></section>`;
   }
 
-  // ---------- Wiedereinstieg: Was ist seit deiner Pause passiert? ----------
-  // Große Updates, von Hand gepflegt (Quellen: warframe.com Patch Notes). Neueste oben.
-  const UPDATES = [
-    { date: "2026-12-09", name: "Tau", url: "https://www.gameleap.com/articles/warframe-tau-free-update-available-now",
-      bits: ["Neuer Warframe Brysko (Detektiv mit Begleiterin Laika).", "Neue Sentient-Ringstadt Fornax mit zwei Hubs, Perita kehrt als Wüste zurück (mit Überleben).", "Drei neue Schadensarten (Bind, Marrow, Rend) aus neuen Drops kombiniert mit Schnitt, Durchschlag und Einschlag.", "Neue Modi (Racket, Mayhem) und neue Syndikate."] },
-    { date: "2026-10-15", name: "Riven-Änderungen", url: "https://www.warframe.com/en/patch-notes/pc/44-0-0",
-      bits: ["Riven-Eigenschaften lassen sich sperren, später kam das Spleißen dazu.", "Disposition gibt es nicht mehr: Alle Waffen rollen gleich stark. Gut für deine Ignis-Wraith-Rivens (siehe Riven-Hilfe)."] },
-    { date: "2026-09-23", name: "Update 44: Iceblade of Narin", url: "https://www.warframe.com/en/patch-notes/pc/44-0-0", fav: "Banshee",
-      bits: ["Banshee wurde komplett überarbeitet: alle vier Fähigkeiten und die Passive. Dein altes Banshee-Spiel geht so nicht mehr, schau dir ihre Seite an.", "Neuer Warframe Narin mit Bogen Nunchasa und Pistolen Aksondol (Blaupausen gegen Entropic Kuva in Yuvan's Peak, Zariman).", "Citrine Prime aus Relikten.", "Login bis 31.12.2026: 1 Forma abholen."] },
-    { date: "2026-06-17", name: "Update 43: Jade Shadows: Constellations", url: "https://www.warframe.com/de/patch-notes/switch/43-0-0",
-      bits: ["Neue Quest und Warframe Sirius & Orion (zwei Frames in einem) mit den Schwertern Pride und Wrath.", "Zwei neue Railjack-Missionen auf Uranus, Railjack jetzt auch im Stahlpfad.", "Styanax Prime, neue Incarnon-Geneses (u. a. Stug, Vectis, Ballistica).", "Nidus überarbeitet."] },
-  ];
-  const awaySince = () => state.parts.awaySince || "2026-06-01";
-  function returnPage() {
-    const since = awaySince();
-    const statusMap = api.itemStatusMap();
-    const ups = UPDATES.filter((u) => u.date >= since);
-    const fresh = state.items.filter((i) => (i.released || "") >= since).sort((a, b) => (b.released || "").localeCompare(a.released || "") || a.name.localeCompare(b.name));
-    const missing = fresh.filter((i) => statusMap[i.id].status === "missing");
-    const tag = (i) => { const s = statusMap[i.id]; return s.status === "done" ? `<span class="tag done">gemeistert</span>` : s.status === "progress" ? `<span class="tag progress">Rang ${s.rank}</span>` : s.status === "forge" ? `<span class="tag forge">in der Schmiede</span>` : `<span class="tag">fehlt</span>`; };
-    const how = (i) => { const p = api.partsOf(i)[0]; const o = p?.options?.[0]; return o ? api.linkify(o.text) : i.prime ? "Prime: aus Void-Relikten" : ""; };
-    const groups = {};
-    for (const i of fresh) (groups[i.group] ||= []).push(i);
-    return `<div class="hero"><div class="kicker">Wiedereinstieg</div><h1 class="ptitle">Seit du weg warst</h1>
-        <div class="m sub">Was sich seit deiner Pause im Spiel getan hat und was davon dir fehlt.</div>
-        <label class="hi-since">Pause seit <input type="date" id="hi-since" value="${esc(since)}" max="${dayKey()}"></label></div>
-      <section class="lv-sec hi-start"><h2>So startest du am besten</h2><ol class="hi-steps">
-        <li><a href="#/live">Live für dich</a> ansehen: laufende Invasionen und Alarme mit Teilen, die dir fehlen.</li>
-        <li>${missing.length ? `${missing.length} neue Item${missing.length > 1 ? "s" : ""} fehlen dir, zum Beispiel ${missing.slice(0, 3).map((i) => `<a href="${api.itemHref(i.id)}">${esc(i.name)}</a>`).join(", ")}.` : "Alle neuen Items hast du schon."}</li>
-        <li>${ups.some((u) => u.fav) ? `<a href="${api.itemHref("/Lotus/Powersuits/Banshee/Banshee")}">Banshee</a> neu kennenlernen: <a href="${api.itemHref("/Lotus/Powersuits/Banshee/Banshee")}">ihre Seite</a> zeigt die neuen Fähigkeiten.` : `Im <a href="#/plan">Plan</a> weitermachen.`}</li>
-        <li>Wenn du länger weg warst: einmal die <a href="#/inventur">Inventur</a> laufen lassen, dann stimmen Relikte und Teile wieder.</li></ol></section>
-      ${ups.length ? `<h2>Große Updates</h2><div class="hi-ups">${ups.map((u) => `<article class="hi-up${u.fav ? " fav" : ""}"><div class="hi-date">${dayDe(u.date, { day: "numeric", month: "short", year: "numeric" })}</div>
-        <div><b>${esc(u.name)}</b>${u.fav ? ` <span class="tag ready">betrifft ${esc(u.fav)}</span>` : ""}<ul>${u.bits.map((b) => `<li>${api.linkify(b)}</li>`).join("")}</ul><a class="m" href="${esc(u.url)}" target="_blank" rel="noopener">Patch Notes</a></div></article>`).join("")}</div>` : `<div class="note">Seit diesem Datum gab es kein großes Update, das hier steht.</div>`}
-      <h2>Neue Items seit ${dayDe(since, { day: "numeric", month: "long" })} <span class="muted">${fresh.length}</span></h2>
-      ${Object.entries(groups).map(([g, list]) => `<h3 class="h3">${esc(g)}</h3><div class="hi-items">${list.map((i) => `<a class="hi-item" href="${api.itemHref(i.id)}">${api.imgHtml(i)}<div><b>${esc(i.name)}</b> ${tag(i)}<div class="m">${dayDe(i.released)}${how(i) ? ` · ${how(i).replace(/<[^>]+>/g, "")}` : ""}</div></div></a>`).join("")}</div>`).join("") || `<div class="m">Keine neuen Items.</div>`}`;
-  }
-  document.addEventListener("change", (ev) => {
-    if (ev.target.id !== "hi-since" || !ev.target.value) return;
-    state.parts.awaySince = ev.target.value;
-    api.touchParts();
-  });
-
   // ---------- Pech-Zähler (Teil-Seite) ----------
   // Chance je Versuch: beste direkte Missions-Belohnung, sonst bestes Relikt (je Öffnung, intakt).
   function chanceOf(i, p) {
@@ -233,5 +190,5 @@ window.WFH_HISTORY = function (api) {
     api.touchParts();
   });
 
-  return { page, returnPage, sideCard, snapshot, triesHtml, waves, allDays };
+  return { page, sideCard, snapshot, triesHtml, waves, allDays };
 };
