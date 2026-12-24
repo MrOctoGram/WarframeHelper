@@ -130,6 +130,8 @@ def node_factions(xp):
             fc = "FC_INFESTATION_DEIMOS"
         if fc == "FC_GRINEER" and planet == "Kuva Fortress":
             fc = "FC_GRINEER_KUVA"  # Kuva-Grineer sind zusätzlich resistent gegen Hitze
+        if planet == "Zariman":
+            fc = "FC_ZARIMAN"  # Grineer und Corpus wechseln sich ab, dazu Thrax
         out[f"{NODE_DE.get(node, node)} ({PLANET_DE.get(planet, planet)})"] = fc
     return out
 
@@ -829,7 +831,7 @@ def build_mods(raw, de):
             e["stance"] = 1
         if x.get("modSet"):
             e["set"] = nice(x["modSet"].rsplit("/", 1)[-1].replace("SetMod", "").replace("Set", ""))
-        if not x.get("tradable"):
+        if not x.get("tradable") and "/Immortal/" not in x["uniqueName"]:  # Requiem-Mods sind handelbar (Wiki), WFCD sagt nein
             e["nt"] = 1
         src = mod_sources(x) or mod_fallback(x)
         if src:
