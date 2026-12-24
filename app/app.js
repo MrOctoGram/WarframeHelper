@@ -2517,7 +2517,7 @@
   // Themenseiten (Mechaniken, Arkana …): app/wissen.js, Seiten melden sich dort selbst an
   let wissenApi = null;
   const W = () => wissenApi ||= { state, esc: escapeHtml, fmt, render, touchParts, rich: richText, linkify, loadMods, modById, modCount, imgHtml, itemHref, partHref, missionHref, modHref, relicHref, nodeTypeDe, itemStatusMap,
-    byId, partDe, partHas, resLink, elChip, factions: FACTIONS, load: WFHWissen.makeLoad(render) };
+    byId, partDe, partHas, partsOf, resLink, elChip, factions: FACTIONS, load: WFHWissen.makeLoad(render) };
   let liveApi = null, cockpitApi = null;
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, foundry: FY(), itemHref, partHref, relicHref, missionHref, nodeTypeDe,
     planData, partDe, partLeftDe, imgHtml, itemStatusMap, relicWorth, modHref, L, D, G });

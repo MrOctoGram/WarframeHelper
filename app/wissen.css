@@ -29,3 +29,38 @@
   .mcols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 32px; }
   .mcols > :only-child { grid-column: 1 / -1; }
 }
+
+/* Suche und Filter auf Themenseiten */
+.wtools { display: grid; gap: 10px; margin: 14px 0; }
+.wtools input { width: 100%; max-width: 520px; }
+.wchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wchips button { min-height: 36px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.wchips button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-dim); color: var(--gold-2, var(--gold)); }
+
+/* Arkanas */
+.arkgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.arkc { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; content-visibility: auto; contain-intrinsic-size: auto 120px; }
+.arkc:hover, .arkc:focus-visible { border-color: var(--gold); }
+.arkimg { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.1), transparent 70%), var(--panel-2); }
+.arkimg img { width: 100%; height: 100%; object-fit: contain; }
+.arkimg.big { width: 88px; height: 88px; }
+.phead.arkhead { grid-template-columns: 88px minmax(0, 1fr); gap: 16px; }
+.r-common .arkimg { border-color: rgba(201,146,95,.6); } .r-uncommon .arkimg { border-color: rgba(200,208,216,.6); }
+.r-rare .arkimg { border-color: rgba(217,180,106,.8); } .r-legendary .arkimg { border-color: #f4efe2; box-shadow: 0 0 12px rgba(244,239,226,.35); }
+.arkb { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.arkb small { color: var(--muted); }
+.arkfx { font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.arkfull p { margin: 4px 0; line-height: 1.5; } .arkfull h4 { margin: 12px 0 2px; }
+.way h3 { margin: 0 0 6px; } .way .mlead { margin: 0 0 6px; }
+
+/* Gegner und Bosse */
+.gengrid { display: grid; gap: 10px; margin: 10px 0 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.genc { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; }
+.genc:hover, .genc:focus-visible { border-color: var(--gold); }
+.genimg { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); flex: none; }
+.genimg img { width: 100%; height: 100%; object-fit: cover; }
+.genimg.big { width: 88px; height: 88px; }
+.bossc { display: flex; gap: 14px; align-items: flex-start; } .bossc h3 { margin: 0; } .bossc .linkrow { margin-top: 8px; }
+.bossc.hot { border-color: rgba(217,180,106,.5); }
+table.dtab tr.hot { background: var(--gold-dim); }
+.combos { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 10px 0; }
