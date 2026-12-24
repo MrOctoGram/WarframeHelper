@@ -35,6 +35,7 @@
     view: "plan",
     page: null, // Detailseite: { kind: "i"|"p"|"r", arg }
     relicMode: "mine",
+    planOpen: {}, // Schritte im Plan: von Hand auf- oder zugeklappt
     scroll: {}, // Scroll-Position je Bereich, damit "Zurück" an die alte Stelle springt
     relics: null,
     relicQuery: "",
@@ -930,7 +931,7 @@
 ;
   }
 
-  // Seitenleiste am PC: kurzer Überblick
+  // Seitenleiste am PC: Fortschritt und nur das, was gerade ansteht
   let hudShown = false;
   function renderHud() {
     const el = $("#hud");
@@ -939,26 +940,16 @@
     const vals = Object.values(statusMap);
     const done = vals.filter((x) => x.status === "done").length;
     const pct = Math.round((done / vals.length) * 100);
-    const relics = Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0);
-    const parts = Object.values(state.parts.have || {}).reduce((a, b) => a + b, 0);
     const inv = inventurDue();
     const fl = foundryList();
     const ready = fl.filter((x) => new Date(x.done) <= Date.now()).length;
     const intro = !hudShown; hudShown = true;
-    el.innerHTML = `<div class="hud-ring${intro ? " intro" : ""}" style="--p:${pct}"><b${intro ? ` data-count="${pct}"` : ""}>${pct}%</b><small>gemeistert</small></div>
+    el.innerHTML = `<div class="hud-ring${intro ? " intro" : ""}" style="--p:${pct}" title="${fmt(done)} von ${fmt(vals.length)}"><b${intro ? ` data-count="${pct}"` : ""}>${pct}%</b><small>gemeistert</small></div>
       ${window.WFHCycles?.mini(state.world) || ""}
       <div class="hud-rows">
-        <a href="#/mastery"><span>Gemeistert</span><b>${fmt(done)} / ${fmt(vals.length)}</b></a>
-        <a href="#/relics"><span>Relikte</span><b>${fmt(relics)}</b></a>
-        <a href="#/parts"><span>Teile</span><b>${fmt(parts)}</b></a>
-        <a href="#/missionen"><span>Missionen</span><b>${state.missions ? fmt(Object.values(state.missions.nodes).filter((n) => n.d.length).length) : "…"}</b></a>
-        <a href="#/mods"><span>Mods</span><b>${fmt(Object.keys(state.parts.mods || {}).filter((id) => modCount(id) > 0).length)} Sorten</b></a>
         ${D().hud()}
-        ${G().hud()}
-        ${(() => { const ss = state.farm && state.relics ? sellSummary() : null; return ss?.plat ? `<a href="#/sell"><span>Verkaufen</span><b>≈ ${fmt(ss.plat)} Pl.</b></a>` : ""; })()}
-        ${(() => { const x = intrinsicsInfo(); return x ? `<a href="#/fokus"><span>Intrinsics</span><b>${x.ranks} / ${x.max}</b></a>` : ""; })()}
-        <a href="#/plan"><span>Schmiede</span><b>${fl.length ? `${fl.length}${ready ? ` · ${ready} fertig` : ""}` : "leer"}</b></a>
-        <a href="#/inventur" class="${inv.due ? "due" : ""}"><span>Inventur</span><b>${inv.due ? "fällig" : `in ${INV_DAYS - inv.days} T.`}</b></a>
+        ${fl.length ? `<a href="#/bauen"><span>Schmiede</span><b>${ready ? `${ready} fertig` : `${fl.length} in Arbeit`}</b></a>` : ""}
+        ${inv.due ? `<a href="#/inventur" class="due"><span>Inventur</span><b>fällig</b></a>` : ""}
       </div>`;
   }
 
@@ -1516,14 +1507,16 @@
     if (state.page.kind === "pc") { $("#back").hidden = true; el.innerHTML = window.WFHPcView.page(); document.title = "PC-Programm · WarframeHelper"; return; }
     if (!state.profile || !state.items.length) { el.innerHTML = `<div class="empty">Lade …</div>`; return; }
     const { kind, arg } = state.page;
+    if (kind === "wiki" && N().typing()) { N().refresh(); return; }
     if (kind === "find" && document.activeElement?.id === "ex-q") return;
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     if (kind === "resall" && document.activeElement?.id === "res-search") { R().search(document.activeElement.value); return; }
     if (kind === "topic" && WFHWissen.typing(state.page.path, W())) return;
-    $("#back").hidden = kind === "today" || kind === "more" || kind === "cockpit";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? NE().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : kind === "topic" ? WFHWissen.page(state.page.path, W(), arg) : "";
+    $("#back").hidden = N().isTop() || kind === "cockpit";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "wiki" ? N().wikiPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? NE().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : kind === "topic" ? WFHWissen.page(state.page.path, W(), arg) : "";
     const t = el.querySelector("h1");
-    document.title = kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
+    N().visited(kind, t?.textContent.trim());
+    document.title = kind === "wiki" ? "Wiki · WarframeHelper" : kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
 
   // ---------- Plan: Was mache ich diese Welle? ----------
@@ -1709,33 +1702,18 @@
       const badge = s.status === "done" ? "gemeistert" : s.status === "progress" ? `Rang ${s.rank}` : s.status === "forge" ? "in der Schmiede" : pr && pr.have ? `${pr.have}/${pr.need} Teile` : "fehlt";
       return `<a class="meta" href="${itemHref(it.id)}">${imgHtml(it)}<div><div class="n">${escapeHtml(x.name)}${x.like ? ` <span class="muted">${escapeHtml(x.like)}</span>` : ""}</div><div class="m">${escapeHtml(x.why)}</div></div><span class="tag ${s.status}">${badge}</span></a>`;
     }).join("");
-    const inv = inventurBanner() + D().strip();
+    const inv = inventurBanner();
     const invD = inventurDue();
     const invPill = invD.due ? "" : `<a class="invpill" href="#/inventur" title="Nächste Inventur in ${INV_DAYS - invD.days} Tagen"><i></i>Inventur ${invD.days === 0 ? "heute" : `vor ${invD.days} Tag${invD.days > 1 ? "en" : ""}`}</a>`;
     el.innerHTML = `${inv}
       <div class="hero"><div class="hero-top"><span class="kicker">Deine nächste Welle</span>${invPill}</div><h1 class="ptitle">Was mache ich diese Welle?</h1>
       <div class="m sub">Reihenfolge: erst einsammeln, was schon fast da ist, dann gezielt farmen.</div></div>
       <div class="plan-grid"><div class="plan-main">${G().card()}
-      <ol class="steps">${steps.map((s) => `<li class="step"><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div>${s.body}</li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag im Tab „Teile“ ein, was du hast.</li>`}</ol>
-      ${meta ? `<h2>Meta-Tipps für deinen Stil</h2><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
+      <ol class="steps">${steps.map((s, n) => `<li class="step"><details data-planstep="${escapeHtml(s.t)}"${state.planOpen[s.t] ?? n < 2 ? " open" : ""}><summary><div class="sh"><b>${escapeHtml(s.t)}</b><div class="m">${s.sub}</div></div></summary>${s.body}</details></li>`).join("") || `<li class="empty">Gerade nichts zu tun. Trag unter Mastery → Teile ein, was du hast.</li>`}</ol>
+      ${meta ? `<details class="metabox" data-planstep="meta"${state.planOpen.meta ? " open" : ""}><summary>Meta-Tipps für deinen Stil</summary><div class="m sub">${escapeHtml(meta.note)} Stand: ${escapeHtml(meta.asOf)}.</div>
         <h3 class="h3">Waffen wie Ignis Wraith und Amprex</h3><div class="metalist">${metaRow(meta.weapons)}</div>
-        <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div>` : ""}
-      </div><aside class="plan-side">${L().sideCard()}${H().sideCard()}${progressCardHtml()}
-      <section class="side-card search-card"><h2>Suchen</h2><input id="plan-search" type="search" placeholder="Item, Teil oder Relikt, z. B. Gara Prime oder Neo C10" autocomplete="off"><div id="plan-hits" class="linkrow"></div></section></aside></div>`;
-  }
-
-  function planSearch(q) {
-    q = q.trim().toLowerCase();
-    const box = $("#plan-hits");
-    if (!box) return;
-    if (q.length < 2) { box.innerHTML = ""; return; }
-    const items = state.items.filter((i) => i.name.toLowerCase().includes(q) || (i.de || "").toLowerCase().includes(q)).slice(0, 12)
-      .map((i) => `<a class="pill pimg" href="${itemHref(i.id)}">${imgHtml(i)}${escapeHtml(i.name)}</a>`);
-    const relics = Object.keys(state.relics || {}).filter((n) => n.toLowerCase().includes(q)).slice(0, 8)
-      .map((n) => `<a class="pill relic" href="${relicHref(n)}">${escapeHtml(n)}</a>`);
-    const mods = (state.mods || []).filter((m) => m.de.toLowerCase().includes(q) || m.n.toLowerCase().includes(q)).slice(0, 6)
-      .map((m) => `<a class="pill mod" href="${modHref(m.id)}" data-modtip="${escapeHtml(m.id)}">${escapeHtml(m.de)} <small>Mod</small></a>`);
-    box.innerHTML = [...items, ...relics, ...mods].join("") || `<span class="muted">Nichts gefunden.</span>`;
+        <h3 class="h3">Einfache Frames</h3><div class="metalist">${metaRow(meta.frames)}</div></details>` : ""}
+      </div><aside class="plan-side">${L().sideCard()}${H().sideCard()}${progressCardHtml()}</aside></div>`;
   }
 
   // ---------- Inventur: einmal pro Woche prüfen, ob die Zahlen noch stimmen ----------
@@ -1780,80 +1758,42 @@
       }).join("")}
       <button class="btn wide" data-inv="done">Inventur abschließen</button>`;
   }
-  // ---------- Mehr (#/mehr): alle Bereiche ohne eigenen Tab ----------
+  // ---------- Mehr (#/mehr): Bestand und Einstellungen. Symbole auch fürs Wiki ----------
   const MORE_ICONS = {
-    heute: '<path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z"/><path d="M8 12.2l2.8 2.8L16 9.6"/>',
-    parts: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
     mods: '<path d="M6 3h12l2 3v12l-2 3H6l-2-3V6z"/><path d="M8 8h8M8 12h8M10 16h4"/>',
-    builds: '<path d="M12 2.8l7.5 4.3v9.8L12 21.2l-7.5-4.3V7.1z"/><path d="M12 7.5l3.6 2.1v4.8L12 16.5l-3.6-2.1V9.6z"/>',
-    ziele: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
-    riven: '<path d="M12 2.5l3.5 7-3.5 12-3.5-12z"/><path d="M6.5 9.5h11"/>',
-    fokus: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3.5 3"/><path d="M17 3.5l1.5 2.5L21 7"/>',
     sell: '<path d="M4 8h16l-1.6 12H5.6z"/><path d="M9 8a3 3 0 0 1 6 0"/><path d="M10 13.5h4"/>',
     ressourcen: '<path d="M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9z"/><path d="M12 3v18M4.5 7.5L12 12l7.5-4.5"/>',
     missionen: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.4 3.2 14.6 0 18M12 3c-3.2 3.4-3.2 14.6 0 18"/>',
     inventur: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11l2 2 4-4M8.5 16.5h7"/>',
     speichern: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/>',
     pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
-    live: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
-    verlauf: '<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>',
     wiedereinstieg: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
-    mr: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/><path d="M12 8v5"/>',
     finden: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8 10.5h5"/>',
     syndikate: '<path d="M12 3l8 4v5c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
     sternenkarte: '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="18" cy="18" r="1.6"/><path d="M6.3 7l3.6 3M17.6 8l-3.4 2.5M16.8 16.8l-2.6-2.6"/>',
-    bauen: '<path d="M4 20h16"/><path d="M6 20v-4h12v4"/><path d="M9 16V9h6v7"/><path d="M14.5 4.5l3 3-2 2-3-3z"/><path d="M12.5 6.5L9 10"/>',
-    kalender: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/>',
     benachrichtigungen: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     news: '<path d="M12 3l2.2 5.6L20 9.2l-4.5 3.9 1.4 5.9L12 16l-4.9 3 1.4-5.9L4 9.2l5.8-.6z"/>',
   };
   function morePage() {
-    const goals = (state.parts.goals || []).filter((g) => !g.doneAt && !g.paused).length;
-    const relicN = Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0);
     const invAge = state.parts.inventurAt ? Math.floor((Date.now() - Date.parse(state.parts.inventurAt)) / 864e5) : null;
-    const partsOpen = Object.values(state.parts.have || {}).reduce((a, b) => a + b, 0);
     const news = window.WFHChangelog?.unseenCount?.() || 0;
-    const T = {
-      live: ["#/live", "Live für dich", (() => { const n = L().liveEvents().length; return n ? `${n} Sache${n > 1 ? "n" : ""} für dich` : "Invasionen, Alarme, Jetzt bauen"; })()],
-      push: ["#/benachrichtigungen", "Benachrich&shy;tigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
-      hist: ["#/verlauf", "Verlauf & Rückblick", (() => { const w = H().waves().pop(); return w ? `Diese Welle: +${w.sum.done} gemeistert` : "Fortschritt über die Zeit"; })()],
-      ret: ["#/wiedereinstieg", "Seit du weg warst", "Neuerungen und was dir davon fehlt"],
-      mr: ["#/mr", "Weg zum nächsten MR", (() => { const p = X().mrPlan(); return p ? `höchstens ${fmt(p.need)} Mastery bis MR ${p.mr + 1}` : "Schnellste Items für den Rang"; })()],
-      find: ["#/finden", "Finden", "Items mit Filtern und Markierungen"],
-      syn: ["#/syndikate", "Syndikate", "Ränge und Tages-Ansehen"],
-      star: ["#/sternenkarte", "Sternenkarte", C().starSummary() || "Welche Knoten dir noch fehlen"],
-      forge: ["#/bauen", "Was soll ich bauen?", FG().summary() || "Schmiede: jetzt, vorbereiten, fast fertig"],
-      cal: ["#/kalender", "Kalender", C().nextEventLine() || "Resets, Baro, Schiedsgerichte"],
-      today: ["#/heute", "Heute", "Tägliche und wöchentliche Aufgaben", "today", 1],
-      mods: ["#/mods", "Mods", "Sammlung und Kern-Mods", "mods", 1],
-      builds: ["#/builds", "Builds", "Deine und Top-Builds", "builds", 1],
-      goals: ["#/ziele", "Ziele", goals ? `${goals} aktiv` : "Locker, ohne Fristen"],
-      riven: ["#/riven", "Riven-Hilfe", "Perfekter Roll je Waffe"],
-      fokus: ["#/fokus", "Fokus & Intrinsics", "Railjack, Drifter, Fokus-Schulen"],
-      sell: ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
-      missions: ["#/missionen", "Missionen", "Belohnungen je Rotation"],
-      res: ["#/ressourcen", "Ressourcen", "Wofür, woher, wo am besten farmen"],
-      inv: ["#/inventur", "Inventur", invAge == null ? "Noch nie" : invAge === 0 ? "Heute gemacht" : `Vor ${invAge} ${invAge === 1 ? "Tag" : "Tagen"}`],
-      sync: ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
-      pc: ["#/pc", "PC-Programm", "Einblendungen, Tasten, Protokoll"],
-      news: ["#news", "Neuigkeiten", "Was ist neu in der App"],
-    };
-    const topics = (window.WFHWissen?.list() || []).filter((t) => t.tile);
-    for (const t of topics) T[`w-${t.path}`] = [`#/${t.path}`, t.title, typeof t.sub === "function" ? t.sub(W()) : t.sub];
-    const groups = [
-      ...(topics.length ? [["Wissen", topics.map((t) => `w-${t.path}`)]] : []),
-      ["Fortschritt", ["forge", "today", "goals", "mr", "hist", "ret", "star"]],
-      ["Farmen & Welt", ["live", "cal", "missions", "res", "syn", "find"]],
-      ["Ausrüstung", ["mods", "builds", "riven", "fokus"]],
-      ["Bestand", ["inv", "sell"]],
-      ["Einstellungen", ["push", "sync", ...(window.WFHPcView?.isPc ? ["pc"] : []), "news"]],
-    ];
-    const ic = MORE_ICONS;
-    const key = (h) => h.replace(/^#\/?/, "");
-    const badge = (h) => h === "#news" && news ? `<span class="mbadge">${news} neu</span>` : h === "#/inventur" && inventurDue().due ? `<span class="mbadge warn">fällig</span>` : "";
-    const tile = ([h, t, s, , phoneOnly]) => `<a class="moretile${phoneOnly ? " tx-only" : ""}" href="${h}"${h === "#news" ? " data-news" : ""}>${badge(h)}<svg viewBox="0 0 24 24" aria-hidden="true">${ic[key(h)] || ic.news}</svg><b>${t}</b><small>${escapeHtml(s)}</small></a>`;
-    return `<h1>Mehr</h1>${groups.map(([g, ks]) => `<section class="moregroup"><h2 class="moreh">${g}</h2><div class="moregrid">${ks.map((k) => tile(T[k])).join("")}</div></section>`).join("")}`;
+    return N().morePage([
+      ["Bestand", [
+        ["#/inventur", "Inventur", invAge == null ? "Noch nie gemacht" : invAge === 0 ? "Heute gemacht" : `Vor ${invAge} ${invAge === 1 ? "Tag" : "Tagen"}`, inventurDue().due ? "fällig" : ""],
+        ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
+      ]],
+      ["Einstellungen", [
+        ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
+        ["#/benachrichtigungen", "Benachrichtigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
+        ...(window.WFHPcView?.isPc ? [["#/pc", "PC-Programm", "Einblendungen, Tasten, Protokoll"]] : []),
+        ["#news", "Neuigkeiten", "Was ist neu in der App", news ? `${news} neu` : ""],
+      ]],
+    ]);
   }
+  // Bereiche, Unterpunkte und Wiki-Startseite: app/nav.js
+  let navApi = null;
+  const N = () => navApi ||= window.WFH_NAV({ state, esc: escapeHtml, icons: MORE_ICONS, itemHref, relicHref, modHref, missionHref, nodeTypeDe, imgHtml,
+    resNames: () => R().names(), resHref: (en) => R().href(en), wissen: () => W() });
 
   // ---------- Speichern & Geräte (#/speichern) ----------
   let syncInfo = { via: null, msg: "" };
@@ -2547,7 +2487,7 @@
   // Neuerungen seit der Pause, Fristen und Tipps: app/neues.js
   let neuesApi = null;
   const NE = () => neuesApi ||= window.WFH_NEUES({ state, esc: escapeHtml, render, touchParts, itemStatusMap, partsOf, linkify, itemHref, imgHtml });
-  window.WFHWissen?.register({ path: "tipps", title: "Alle Tipps", sub: "Mechaniken kurz erklärt", tile: false, page: () => NE().tipsPage() });
+  window.WFHWissen?.register({ path: "tipps", title: "Alle Tipps", sub: "Mechaniken in zwei, drei Sätzen", keys: "tipp des tages", page: () => NE().tipsPage() });
   // MR-Weg, Markierungen/Notizen, Finden, Syndikate: app/extras.js
   let extrasApi = null;
   const X = () => extrasApi ||= window.WFH_EXTRAS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partDe, buildCheck, foundryList, itemHref, imgHtml,
@@ -2576,9 +2516,7 @@
     worldHtml, fmtWhen, modById, modCount, loadWorld, isGone, partLeftDe, modHref });
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
-  // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
   const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", resall: "Ressourcen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Programm", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", forge: "Was soll ich bauen?", cockpit: "Cockpit" };
-  const MORE_KINDS = ["more", "goals", "riven", "missions", "res", "resall", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn", "star", "cal", "forge", "topic"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -2595,6 +2533,7 @@
     else if (path === "riven") { state.page = { kind: "riven", arg: "" }; }
     else if (path === "heute") { state.page = { kind: "today" }; loadWorld(); }
     else if (path === "ziele") { state.page = { kind: "goals" }; }
+    else if (path === "wiki" || !path) { state.page = { kind: "wiki" }; loadMods(); }
     else if (path === "mehr") { state.page = { kind: "more" }; }
     else if (path === "live") { state.page = { kind: "live" }; loadWorld(); }
     else if (path === "cockpit") { state.page = { kind: "cockpit" }; loadWorld(); }
@@ -2622,9 +2561,7 @@
     for (const v of VIEWS) $(`#${v}-view`).hidden = !!state.page || state.view !== v;
     $("#page-view").hidden = !state.page;
     const cur = state.page ? state.page.kind : state.view;
-    const tab = MORE_KINDS.includes(cur) ? "more" : cur;
-    document.querySelectorAll("#tabs a").forEach((a) => { a.classList.toggle("on", a.dataset.view === tab); a.classList.toggle("sub-on", a.dataset.view === "more" && ["today", "mods", "builds"].includes(tab)); });
-    window.WFHUi?.routed(tab);
+    window.WFHUi?.routed(N().routed(cur));
     document.body.classList.toggle("is-cockpit", cur === "cockpit");
     if (!state.page) document.title = `${TAB_TITLES[state.view] || "Plan"} · WarframeHelper`;
     render();
@@ -2652,7 +2589,7 @@
     renderHud();
     if (state.page) return renderPage();
     if (state.view === "plan") {
-      if (document.activeElement?.id !== "plan-search") { renderPlan(); const q = $("#plan-search"); if (q && state.planQuery) { q.value = state.planQuery; planSearch(state.planQuery); } }
+      renderPlan();
       return;
     }
     if (state.view === "mastery") {
@@ -2712,7 +2649,9 @@
       if (sec == null) { inp.setCustomValidity("Zum Beispiel 2d 22h 10m oder 70h"); inp.reportValidity(); inp.setCustomValidity(""); return; }
       FY().running(f.dataset.forgeform, sec);
     });
-    $("#back").addEventListener("click", () => (history.length > 1 ? history.back() : (location.hash = "#/plan")));
+    $("#back").addEventListener("click", () => (history.length > 1 ? history.back() : (location.hash = "#/wiki")));
+    // Auf- und zugeklappte Schritte im Plan merken, sonst springen sie beim Neuzeichnen zurück
+    $("#plan").addEventListener("toggle", (e) => { const k = e.target.dataset?.planstep; if (k) state.planOpen[k] = e.target.open; }, true);
     $("#search").addEventListener("input", (e) => { state.search = e.target.value; state.shown = PAGE_SIZE; render(); });
     $("#only-unlocked").addEventListener("change", (e) => { state.onlyUnlocked = e.target.checked; state.shown = PAGE_SIZE; render(); });
     $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
@@ -2886,7 +2825,6 @@
       if (e.target.matches("[data-xinput]")) setRes(e.target.closest("[data-xkey]").dataset.xkey, parseInt(e.target.value.replace(/\D/g, ""), 10) || 0);
     });
     document.addEventListener("input", (e) => {
-      if (e.target.id === "plan-search") { state.planQuery = e.target.value; planSearch(e.target.value); }
     });
     $("#sell").addEventListener("click", (e) => {
       const k = e.target.closest("[data-sellkind]");
@@ -2950,7 +2888,7 @@
       })
       .catch(() => {});
     loadOwned();
-    setTimeout(loadMods, 1500); // Mods für die Suche auf der Startseite, ohne den Start zu bremsen
+    setTimeout(loadMods, 1500); // Mods für die Wiki-Suche, ohne den Start zu bremsen
     await loadProfile();
     L(); // hält die Liste für Benachrichtigungen (watch.json) aktuell
     H(); // Tages-Schnappschuss für den Verlauf
