@@ -9,7 +9,7 @@ Schreibt data/resources.json:
       "cos": Anzahl Kosmetik-Rezepte, "plat": Platinpreis im Markt (falls kaufbar)}}}
 
 Quellen: npm @wfcd/items (Drops, Verwendung), warframe-public-export-plus (Seltenheit, deutsche Texte),
-Planeten-Fundorte aus PLANET_RES in build_items.py (Claudes Spielwissen). Welche Ressourcen: alle, die in
+Planeten-Fundorte offiziell aus ExportSystems (planet_res in build_items.py). Welche Ressourcen: alle, die in
 data/farm.json für Items oder Bauteile gebraucht werden. Läuft nach build_items.py in der wöchentlichen Action.
 Aufruf: python scripts/build_resources.py [daten-ordner]
 """
@@ -33,7 +33,7 @@ NOTES = {
     "Neural Sensors": "Boss Alad V auf Themisto (Jupiter) lässt häufig Neurale Sensoren fallen.",
     "Argon Crystal": "Nur auf Void-Knoten (auch Void-Risse auf Void-Karten). Erst kurz vor dem Bauen farmen, sonst zerfällt die Hälfte.",
     "Nitain Extract": "Am einfachsten: im Nightwave-Shop (Cred-Angebote) gegen Creds tauschen, die du nebenbei durch Nightwave-Aufgaben bekommst.",
-    "Tellurium": "Selten. Ophelia (Uranus, Überleben) lange spielen oder Sabotage-Behälter auf Uranus öffnen.",
+    "Tellurium": "Selten. Ophelia (Uranus, Überleben) lange spielen; auch Archwing, Railjack und die Behälter in Grineer-Sabotage geben es.",
     "Cryotic": "Ausgrabung: Jeder Bohrer bringt 100+ Kryotik. Mit Flächenschaden die Energie-Träger schnell erledigen.",
     "Oxium": "Kommt von Oxium-Ospreys (fliegende Corpus-Drohnen). Corpus-Verteidigung wie Io (Jupiter) bringt viele davon.",
     "Kuva": "Kuva-Siphons und Kuva-Fluten (Flut = deutlich mehr Kuva) in der Sternenkarte; sie wechseln stündlich den Knoten.",
@@ -52,6 +52,8 @@ def main(out_dir="data"):
     version, data = bi.fetch_package()
     ws = bi.fetch_worldstate()
     xp = bi.fetch_export_plus()
+    bi.planet_res(xp)
+    bi.learn_regions(xp)
     de = data["de"]
     mt_en, mt_de = ws["missionTypes"]
     for k, v in mt_en.items():
@@ -61,6 +63,8 @@ def main(out_dir="data"):
         d = de.get(n["uniqueName"]) or {}
         bi.NODE_DE.setdefault(n.get("name"), nice(d.get("name") or n["name"]))
         bi.PLANET_DE.setdefault(n.get("systemName"), d.get("systemName") or n.get("systemName"))
+    for alias, planet in bi.droptable.PLANET_ALIAS.items():
+        bi.PLANET_DE[alias] = bi.PLANET_DE.get(planet, planet)
     pre_items = {it["uniqueName"]: {"name": it.get("name"), "de": nice((de.get(it["uniqueName"]) or {}).get("name") or it.get("name") or "")}
                  for f in bi.ITEM_FILES for it in data[f] if it.get("name")}
     pre_owner = {c["uniqueName"]: it["uniqueName"] for f in bi.ITEM_FILES for it in data[f] for c in it.get("components") or []}

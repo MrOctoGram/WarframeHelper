@@ -12,7 +12,32 @@
         "Neu unter Mehr: „Mechaniken erklärt“ mit Anleitungen zu Gnadenstoß, Kuva Lich, Schwester, Coda, Eidolons, Void-Rissen und dem Stählernen Pfad."
       ]
     },
-    {"id": "2026-12-25-build-anleitung", "date": "2026-12-25", "title": "Builds zum Loslegen: Nekros macht den Anfang, dazu echte Mod-Karten", "items": ["Der Nekros-Build hat eine neue Seite im Stil des Arsenals: großer Frame, die Original-Symbole der Fähigkeiten zum Antippen und eine kurze Anleitung, wie du ihn spielst.", "„Mit deinen Mods“ zeigt den Build so, wie du ihn heute bauen kannst. Fehlt dir eine Mod, setzt der Helper einen Ersatz aus deinem Bestand ein. „Endausbau“ zeigt das Ziel.", "Dazu: Werte ohne Mods, jetzt und im Endausbau, ein Satz zu jeder Mod und was du als Nächstes farmen solltest.", "Alle Mod-Karten in der App bestehen jetzt aus den Original-Grafiken des Spiels: Hintergrund und Rahmen je Seltenheit, Set-Symbole, die besonderen Rahmen von Galvanisierten und Amalgam-Mods und die blauen Rang-Punkte.","Die Fähigkeiten-Liste aller anderen Warframes hat jetzt ebenfalls die Original-Symbole.", "Zu finden unter Builds, Nekros, „Ansehen“."]},
+    {
+      "id": "2026-12-25-relikte-geprueft",
+      "date": "2026-12-25",
+      "title": "Relikt-Infos geprüft und korrigiert",
+      "items": [
+        "Die Relikt-Fundorte waren veraltet. Sie kommen jetzt aus der offiziellen Drop-Tabelle: 40 Relikte, die als „im Vault“ galten oder fehlten, sind farmbar, 21 angeblich farmbare droppen nicht mehr.",
+        "Neu dabei: Prime Legends. Ember, Nova, Mesa, Rhino und sechs weitere Prime-Warframes samt Waffen droppen nach der Tau-Quest dauerhaft auf Perita. Auch „Requiem Eterna“ kennt die App jetzt.",
+        "Die Relikt-Seite zeigt die Chancen für Intakt, Außergewöhnlich, Makellos und Strahlend und sagt, ob sich das Veredeln für dich lohnt. Häufige Teile stehen jetzt richtig als „gewöhnlich“ da, und die Dukaten sind vollständig.",
+        "Missionen: neue Belohnungstabellen, Verstecke (Caches) getrennt aufgeführt, Verteidigung mit Belohnung alle 3 statt 5 Wellen.",
+        "Ressourcen: Planeten laut Spieldaten berichtigt, zum Beispiel gibt es Fieldron nicht auf Jupiter und Vainthorn auf Ceres.",
+        "Kleiner: Omnia-Risse werden nicht mehr für Requiem-Relikte vorgeschlagen, Kuva-Grineer zeigen ihre Hitze-Resistenz."
+      ]
+    },
+    {
+      "id": "2026-12-25-build-anleitung",
+      "date": "2026-12-25",
+      "title": "Builds zum Loslegen: Nekros macht den Anfang, dazu echte Mod-Karten",
+      "items": [
+        "Der Nekros-Build hat eine neue Seite im Stil des Arsenals: großer Frame, die Original-Symbole der Fähigkeiten zum Antippen und eine kurze Anleitung, wie du ihn spielst.",
+        "„Mit deinen Mods“ zeigt den Build so, wie du ihn heute bauen kannst. Fehlt dir eine Mod, setzt der Helper einen Ersatz aus deinem Bestand ein. „Endausbau“ zeigt das Ziel.",
+        "Dazu: Werte ohne Mods, jetzt und im Endausbau, ein Satz zu jeder Mod und was du als Nächstes farmen solltest.",
+        "Alle Mod-Karten in der App bestehen jetzt aus den Original-Grafiken des Spiels: Hintergrund und Rahmen je Seltenheit, Set-Symbole, die besonderen Rahmen von Galvanisierten und Amalgam-Mods und die blauen Rang-Punkte.",
+        "Die Fähigkeiten-Liste aller anderen Warframes hat jetzt ebenfalls die Original-Symbole.",
+        "Zu finden unter Builds, Nekros, „Ansehen“."
+      ]
+    },
     {
       "id": "2026-12-22-schmiede-zwischenzustand",
       "date": "2026-12-22",

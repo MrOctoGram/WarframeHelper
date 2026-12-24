@@ -12,6 +12,14 @@ ul.loot li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; ali
 ul.loot li .ln { min-width: 0; }
 
 /* Relikt-Belohnungen als Tabelle */
+/* Relikt-Seite: Veredelung umschalten */
+.refine { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.refine button { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.refine button small { color: var(--muted); font-size: 11px; }
+.refine button.on { border-color: var(--gold); background: var(--gold-dim); }
+.rwtab .num.up { color: var(--ok); }
+.rwtab .num.down { color: var(--muted); }
+
 .rwtab { gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .rwtab .rwhead, .rwtab .rw.rwt { display: grid; grid-template-columns: 40px minmax(0, 1fr) 110px 80px 90px; align-items: center; gap: 12px; padding: 8px 12px; }
 .rwtab.got .rwhead, .rwtab.got .rw.rwt { grid-template-columns: 40px minmax(0, 1fr) 110px 80px 90px auto; }
@@ -31,6 +39,9 @@ ul.loot li .ln { min-width: 0; }
 @media (max-width: 640px) {
   .rwtab .rwhead { display: none; }
   .rwtab .rw.rwt, .rwtab.got .rw.rwt { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "i n n" "i r c" "i d b"; row-gap: 4px; }
+  .refine { display: grid; grid-template-columns: 1fr 1fr; }
+  .rwtab:not(.got) .rw.rwt { grid-template-areas: "i n c" "i r d"; }
+  .rwtab:not(.got) .rw.rwt > .num:nth-of-type(3) { justify-self: end; text-align: right; }
   .rwtab .rw.rwt > .th { grid-area: i; width: 36px; height: 36px; }
   .rwtab .rw.rwt > .rwn { grid-area: n; }
   .rwtab .rw.rwt > .rar { grid-area: r; }

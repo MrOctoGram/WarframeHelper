@@ -30,7 +30,7 @@ FACTIONS = {"FC_GRINEER": "Grineer", "FC_CORPUS": "Corpus", "FC_INFESTATION": "I
             "FC_SENTIENT": "Sentients", "FC_NARMER": "Narmer", "FC_MITW": "Murmur", "FC_SCALDRA": "Scaldra",
             "FC_TECHROT": "Techrot", "FC_CORRUPTED": "Orokin"}
 
-# Endlos-Missionen: Belohnung alle 5 Minuten / 5 Wellen, Reihenfolge A, A, B, C, dann wieder A, A, B, C
+# Endlos-Missionen: Belohnung alle 5 Minuten / 3 Wellen, Reihenfolge A, A, B, C, dann wieder A, A, B, C
 ROTATION = "AABC"
 
 _TS = re.compile(r"^!?(\d+\.\d+)\s+(\w+)\s+\[\w+\]:\s?(.*)$")

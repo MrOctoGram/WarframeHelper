@@ -1,6 +1,8 @@
 """Missions-Belohnungen je Knoten (Rotation A/B/C) für die PC-Zentrale.
 
-Quelle: npm warframe-public-export-plus (ExportRegions + ExportRewards, Namen aus dict.de.json).
+Quelle der Belohnungen: offizielle Drop-Tabelle (droptable.py). Knoten, Namen und Item-Verweise: npm
+warframe-public-export-plus (dessen eigene Belohnungstabellen hinken nach Prime-Updates hinterher; sie dienen nur
+als Wörterbuch Name -> Item und für die wenigen Knoten, die in der Drop-Tabelle fehlen).
 Aufruf: python scripts/build_missions.py [entpacktes-paket-verzeichnis]
 Schreibt data/missions.json:
   {"source", "decks": [[[ [Name, Chance%, Anzahl, 1 = Relikt / 0, Verweis], ...] je Rotation]],
@@ -12,9 +14,13 @@ import glob
 import io
 import json
 import os
+import re
 import sys
 import tarfile
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import droptable  # noqa: E402
 
 PKG = "https://registry.npmjs.org/warframe-public-export-plus/latest"
 
@@ -114,34 +120,101 @@ def main():
     def nice(n):
         return n.title() if n.isupper() and len(n) > 4 else n
 
+    # Englischer Name wie in der Drop-Tabelle -> Item-Pfad, aus allen Belohnungen und Items des Spiels
+    by_name = {}
+    def learn(k):
+        rec = recipes.get(k)
+        n = en.get(names.get(k, ""), "") or (en.get(names.get(rec["resultType"], ""), "") + " Blueprint" if rec else "")
+        if n:
+            by_name.setdefault(n.casefold(), k)
+            if rec and not n.endswith(" Blueprint"):
+                by_name.setdefault(f"{n} Blueprint".casefold(), k)
+    for man in f["ExportRewards.json"].values():
+        for rot in man:
+            for e in rot:
+                learn(e["type"].replace("/StoreItems", ""))
+    for k in list(recipes) + list(names):
+        learn(k)
+    unknown = set()
+
+    def table_entry(name, chance):
+        """Zeile der Drop-Tabelle -> [Name, Chance, Anzahl, Relikt?, Verweis]"""
+        m = re.match(r"^((?:Lith|Meso|Neo|Axi|Requiem) \S+) Relic( \(Radiant\))?$", name)
+        if m:
+            return [m[1], chance, 1, 1]
+        m = re.match(r"^(?:(\d+)X )?([\d,]+) (Credits|Bits)(?: Cache)?$", name)
+        if m:
+            return [f"{m[2].replace(',', '.')} {m[3]}", chance, int(m[1] or 1)]
+        m = re.match(r"^(\d+) Day (Affinity|Resource Drop Chance|Mod Drop Chance) Booster$", name)
+        if m:
+            kind = {"Affinity": "Affinitäts", "Resource Drop Chance": "Ressourcen-Dropchancen", "Mod Drop Chance": "Mod-Dropchancen"}[m[2]]
+            return [f"{kind}-Booster ({m[1]} Tage)", chance, 1]
+        m = re.match(r"^Return: ([\d,]+)$", name)
+        if m:
+            return [f"{m[1].replace(',', '.')} Credits Gewinn", chance, 1]
+        count, base = droptable.split_count(name)
+        uid = by_name.get(base.casefold())
+        if not uid:
+            unknown.add(base)
+            return [re.sub(r"^(.*) Blueprint$", r"\1 Blaupause", base), chance, count]
+        out = [nm_bp(uid), chance, count]
+        r = ref(uid)
+        return out + [0, r] if r else out
+
+    # Knoten -> Tabellen der Drop-Tabelle (Hauptbelohnung, dann Extra und Caches)
+    order = {"": 0, "Extra": 1, "Caches": 2}
+    table = {}
+    for m in sorted(droptable.missions(droptable.fetch()), key=lambda m: order[m["sub"]]):
+        rots = [[table_entry(n, c) for n, c in rot] for _, rot in m["rots"]]
+        if any(rots):
+            table.setdefault(m["key"], []).append((m["sub"], rots))
+    # Gleiche Tabelle wie ein anderer Knoten: hilft für Knoten, die in der Drop-Tabelle fehlen
+    by_manifest = {}
+    for r in f["ExportRegions.json"].values():
+        got = table.get(droptable.place_key(en.get(r.get("systemName"), ""), en.get(r.get("name"), "")))
+        if got and len(r.get("rewardManifests") or []) == 1:
+            by_manifest.setdefault(r["rewardManifests"][0], got[:1])
+
     decks, idx, nodes = [], {}, {}
+
+    def deck(rots):
+        key = json.dumps(rots, ensure_ascii=False)
+        if key not in idx:
+            idx[key] = len(decks)
+            decks.append(rots)
+        return idx[key]
     for node, r in f["ExportRegions.json"].items():
-        ds = []
-        for man in r.get("rewardManifests") or []:
-            rot = f["ExportRewards.json"].get(man)
-            if not rot:
-                continue
-            if man not in idx:
-                idx[man] = len(decks)
-                decks.append([[entry(e) for e in sorted(tier, key=lambda e: -e.get("probability", 0))] for tier in rot])
-            ds.append(idx[man])
+        mans = r.get("rewardManifests") or []
+        tables = table.get(droptable.place_key(en.get(r.get("systemName"), ""), en.get(r.get("name"), "")))
+        if not tables and len(mans) == 1:
+            tables = by_manifest.get(mans[0])
+        if not tables:  # z. B. Attentat-Bosse der Invasionen: nur im Export. Dessen Relikte sind veraltet und fallen weg
+            tables = [("", [[x for x in map(entry, sorted(tier, key=lambda e: -e.get("probability", 0))) if len(x) < 4 or not x[3]] for tier in f["ExportRewards.json"][m]])
+                      for m in mans if f["ExportRewards.json"].get(m)]
+        if r.get("missionType") in ("MT_PVP", "MT_PVPVE") and not mans:
+            tables = []
+        ds = [deck(t[1]) for t in tables]
         place = de.get(r.get("name")) or en.get(r.get("name"))
         planet = de.get(r.get("systemName")) or en.get(r.get("systemName"))
         if not place:
             continue
         n = {"d": ds, "t": r.get("missionType"), "n": f"{nice(place)} ({planet})" if planet else nice(place),
-             "tn": nice(tname(r.get("missionType")))}
+             "tn": nice(de.get(r.get("missionName")) or tname(r.get("missionType")))}
+        if any(t[0] for t in tables):
+            n["dn"] = [t[0] for t in tables]  # Art je Tabelle: "" Mission, "Extra", "Caches"
         if r.get("faction"):
-            n["f"] = r["faction"]
+            n["f"] = "FC_GRINEER_KUVA" if r["faction"] == "FC_GRINEER" and en.get(r.get("systemName")) == "Kuva Fortress" else r["faction"]
         if r.get("minEnemyLevel"):
             n["lv"] = [r["minEnemyLevel"], r.get("maxEnemyLevel") or r["minEnemyLevel"]]
         if r.get("masteryReq"):
             n["mr"] = r["masteryReq"]
         nodes[node] = n
-    out = {"source": f"warframe-public-export-plus {ver}", "decks": decks, "nodes": nodes}
+    out = {"source": f"offizielle Drop-Tabelle + warframe-public-export-plus {ver}", "decks": decks, "nodes": nodes}
     path = os.path.join(os.path.dirname(__file__), "..", "data", "missions.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
+    if unknown:
+        print("Ohne Zuordnung (nur Name):", ", ".join(sorted(unknown)))
     print(f"{len(nodes)} Knoten, {len(decks)} Tabellen -> {path}")
 
 

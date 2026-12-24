@@ -228,7 +228,8 @@ window.WFH_LIVE = function (api) {
       if (!node.d?.length || (node.mr && node.mr > state.profile.mr)) continue;
       let score = 0;
       const hits = new Map();
-      for (const di of node.d) {
+      for (const [dn, di] of node.d.entries()) {
+        if (node.dn?.[dn] === "Caches") continue; // Verstecke muss man extra suchen, kein Grund für einen Missions-Vorschlag
         const rots = ms.decks[di];
         const wts = rots.length === 3 ? [0.5, 0.25, 0.25] : rots.map(() => 1 / rots.length);
         rots.forEach((rot, ri) => {
