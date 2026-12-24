@@ -35,13 +35,7 @@
 .hi-since input { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; color-scheme: dark; }
 .hi-steps { margin: 4px 0 0; padding-left: 20px; }
 .hi-steps li { margin: 5px 0; }
-.hi-ups { display: grid; gap: 8px; margin-bottom: 14px; }
-.hi-up { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
-.hi-up.fav { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
-.hi-up ul { margin: 4px 0; padding-left: 18px; }
-.hi-up li { margin: 2px 0; font-size: 14px; }
 .hi-date { font-family: var(--display); color: var(--gold); font-size: 13px; padding-top: 2px; }
-@media (max-width: 520px) { .hi-up { grid-template-columns: 1fr; gap: 2px; } }
 .hi-items { display: grid; gap: 6px; margin-bottom: 10px; }
 @media (min-width: 900px) { .hi-items { grid-template-columns: 1fr 1fr; } }
 .hi-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text); }

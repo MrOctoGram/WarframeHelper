@@ -1,6 +1,6 @@
 // WarframeHelper: Tages- und Wochen-Checkliste (#/heute) und Vault-Hinweis.
 // Daten: Weltzustand von api.warframestat.us (lädt app.js), Häkchen in owned-parts.json unter "daily".
-// app.js ruft window.WFH_DAILY(api) einmal auf und bekommt { page, strip, hud, vaultTag, relicVault, vaultStep } zurück.
+// app.js ruft window.WFH_DAILY(api) einmal auf und bekommt { page, hud, vaultTag, relicVault, vaultStep } zurück.
 window.WFH_DAILY = (api) => {
   "use strict";
   const { state, esc, gloss, fmt } = api;
@@ -105,7 +105,7 @@ window.WFH_DAILY = (api) => {
     const nw = (w.nightwave?.activeChallenges || []).filter(live);
     for (const c of nw.filter((c) => c.isDaily)) daily.push({ id: "nw", key: `nw#${c.id}`, t: nwText(c) || nwTitle(c), icon: "☾", sub: `Nightwave · ${fmt(c.reputation)} Ansehen`, ends: c.expiry, nw: true });
     daily.push({ id: "standing", key: `standing#${dk}`, t: "Syndikats-Ansehen ausschöpfen", icon: "✦", sub: "Tageslimit Ansehen: Syndikats-Missionen oder Kopfgelder (Cetus, Fortuna, Necralisk)" });
-    daily.push({ id: "incursions", key: `incursions#${dk}`, t: "Stahlpfad-Vorstöße", icon: "⛨", sub: "5 markierte Stahlpfad-Missionen, je 5 Stahlessenz" });
+    daily.push({ id: "incursions", key: `incursions#${dk}`, t: "Stahlpfad-Vorstöße", icon: "⛨", sub: "6 markierte Stahlpfad-Missionen, je 5 Stahlessenz" });
     daily.push({ id: "foundry", key: `foundry#${dk}`, t: "Schmiede: abholen und Neues starten", icon: "⚒", sub: "Forma, Bauteile, fertige Items", href: "#/plan" });
 
     // Wöchentlich
@@ -187,6 +187,7 @@ window.WFH_DAILY = (api) => {
     }).join("");
     return `<div class="today${editing ? " editing" : ""}"><div class="hero"><div class="kicker">Täglich und wöchentlich</div><h1 class="ptitle">Heute im Spiel</h1>
       <div class="m sub">Abhaken, was erledigt ist. Die Liste setzt sich zum Reset von selbst zurück. Zeiten in deiner Ortszeit.</div></div>
+      ${api.deadlines?.() || ""}${api.tipCard?.() || ""}
       <div class="dgrid">${card("Täglich", t.daily, cd, nextDay(), "heute")}${card("Wöchentlich", t.weekly, cw, nextWeek(), "Woche")}</div>
       ${darvo ? `<section class="side-card">${darvo}</section>` : ""}
       <section class="dedit${editing ? " on" : ""}">
@@ -197,20 +198,6 @@ window.WFH_DAILY = (api) => {
       </section></div>`;
   }
 
-  // Kurzfassung oben im Plan
-  function strip() {
-    const t = tasks();
-    const cd = count(t.daily), cw = count(t.weekly);
-    const open = [...t.daily, ...t.weekly].filter((x) => !isDone(x.key));
-    const soon = (x) => x.ends && new Date(x.ends) - Date.now() < 3 * 3600000;
-    const rank = (x) => soon(x) ? 0 : x.hot ? 1 : x.nw ? 3 : 2;
-    const next = [...open].sort((a, b) => rank(a) - rank(b)).slice(0, 3);
-    const strip = (x) => x.t.replace(/<[^>]+>/g, "");
-    return `<a class="dstrip" href="#/heute">
-      ${ring(cd, "heute")}${ring(cw, "Woche")}
-      <div class="dsnext"><b>${open.length ? "Als Nächstes" : "Alles erledigt"}</b><div class="m">${open.length ? next.map((x) => `${esc(strip(x))}${soon(x) ? ` <span class="dend">(${left(x.ends)})</span>` : ""}`).join(" · ") : `Tages-Reset in ${until(nextDay())}`}</div></div>
-      <span class="dsgo">›</span></a>`;
-  }
   function hud() {
     const t = tasks(); const cd = count(t.daily), cw = count(t.weekly);
     return `<a href="#/heute"><span>Heute</span><b>${cd.d}/${cd.n} · Woche ${cw.d}/${cw.n}</b></a>`;
@@ -326,5 +313,5 @@ window.WFH_DAILY = (api) => {
     const rows = [...t.daily.map((x) => row({ ...x, compact: true, more: "" }, nextDay())), ...t.weekly.filter((x) => !isDone(x.key)).map((x) => row({ ...x, compact: true, more: "" }, nextWeek()))];
     return { head: `Heute ${cd.d}/${cd.n} · Woche ${cw.d}/${cw.n}`, html: `<div class="dlist">${rows.join("")}</div>` };
   }
-  return { page, strip, hud, badge, itemVault, relicVault, vaultStep, mini };
+  return { page, hud, badge, itemVault, relicVault, vaultStep, mini };
 };
