@@ -238,40 +238,16 @@
         ["Ab wann das Zeichen erscheint", ["Normale schwere Gegner: ab 40 % Leben.", "Corpus: ab 60 %, wenn die Schilde weg sind.", "Eximus: ab 80 %.", "Jeder Einschlag-Effekt hebt die Grenze um 8 %. Mit viel Einschlag geht der Gnadenstoß also viel früher.", "Ab Gegnerstufe 150 sinkt die Grenze wieder, bis auf 10 %."]],
         ["Welche Mods rein", ["Drei Plätze sind für normale Parazon-Mods. Sobald du deine erste Requiem-Mod hast, kommen drei eigene Requiem-Plätze dazu.", "Zum Spielen im Alltag: Kraftentzug, Schnelle Gnade und Blut für Energie.", "Für Spionage: Auto-Hack, Unauffindbar und Absicherung.", "Das ist eine Empfehlung, kein Muss. Ränge haben die normalen Parazon-Mods nicht, sie wirken sofort voll."]],
       ], mods: ["gnade", "hack", "requiem", "virus", "potenz"] },
-    lich: { n: "Kuva Lich", k: "Kuva-Waffen und Requiem-Mods",
-      t: "Ein Kuva Lich ist dein persönlicher Erzfeind bei den Grineer. Besiegst du ihn, bekommst du seine Kuva-Waffe. Jede davon zählt für die Meisterschaft.",
-      z: "Quest „Der Innere Krieg“, Meisterschaftsrang 5 und ein Railjack für den letzten Kampf.",
-      secs: [
-        ["1. Lich erschaffen", ["Eine normale Grineer-Mission ab Stufe 20 spielen, aber nicht Uranus, Risse oder Einsätze.", "Flackert das Licht gelblich, schnell 15 Gegner innerhalb von etwa 30 Sekunden töten. Dann erscheint ein Kuva Engerling.", "Geh nah heran: Über ihm siehst du die Waffe, die dein Lich tragen wird. Gefällt sie dir nicht, lass ihn einfach stehen, er verschwindet nach 30 Sekunden.", "Gefällt sie dir, niederschießen und Gnadenstoß. Dein aktueller Warframe bestimmt das Element des Lichs."]],
-        ["2. Die drei Wörter herausfinden", ["Der Lich besetzt Missionen auf einem Planeten. Dort laufen Thralls herum, sie sind markiert.", "Jeder Gnadenstoß an einem Thrall bringt Hinweise. Nach und nach siehst du im Navigationsmenü die drei nötigen Requiem-Wörter.", "Die Reihenfolge wird nicht verraten."]],
-        ["3. Die Reihenfolge testen", ["Die drei Mods in die Requiem-Plätze stecken, gelesen von links nach rechts.", "Taucht der Lich auf, niederkämpfen und Gnadenstoß versuchen.", "Der Gnadenstoß prüft Wort für Wort. Stimmt das erste, geht er zum zweiten weiter. So merkst du, bis wohin es richtig war.", "Kennst du alle drei Wörter, brauchst du höchstens drei Versuche. Jeder Fehlversuch macht den Lich eine Stufe stärker, bis Stufe 5."]],
-        ["4. Der letzte Kampf", ["Stimmt alles, flieht er in die Saturn Proxima. Dort mit dem Railjack hinfliegen und ihn besiegen.", "Vernichten: Du bekommst die Waffe.", "Bekehren: Er hilft dir ab und zu im Kampf, aber du bekommst die Waffe nicht. Für die Meisterschaft also vernichten.", "Alles, was er dir gestohlen hat, bekommst du in beiden Fällen zurück."]],
-        ["Gut zu wissen", ["Oull ist ein Joker und passt an jede Stelle. Steckst du ihn auf Platz 1, sparst du dir oft einen Versuch.", "Requiem-Mods stecken im Relikt Requiem Eterna. Das gibt es in Kuva-Fluten sicher und in Kuva-Siphons zu 50 %. Öffnen kannst du es nur in Requiem-Rissen.", "Du kannst immer nur einen Erzfeind haben: Lich, Schwester oder Coda."]],
-      ], mods: ["requiem"] },
-    schwester: { n: "Schwester von Parvos", k: "Tenet-Waffen und Jagdhunde",
-      t: "Das Gegenstück zum Kuva Lich bei den Corpus. Sie bringt Tenet-Waffen und nutzt dieselben Requiem-Mods.",
-      z: "Quests „Der Innere Krieg“ und „Ruf der Tempestarii“, Meisterschaftsrang 5 und ein Railjack.",
-      secs: [
-        ["1. Schwester erschaffen", ["Eine Mission auf einem Corpus-Schiff ab Stufe 10 spielen, kein Riss.", "Den Kämmerer finden und besiegen, er lässt eine Granum-Krone fallen. Du brauchst eine Zenit Granum-Krone, also die höchste Stufe.", "Krone in die goldene Hand stecken und im Granum Void mindestens Rang 1 schaffen.", "Zurück in der Mission erscheint eine Kandidatin mit ihrer Waffe über dem Kopf. Gefällt dir die Waffe, niederschießen und Gnadenstoß."]],
-        ["2. Wörter herausfinden", ["In ihren Missionen tauchen Jagdhunde auf. Jeder besiegte Hund bringt Hinweise auf die drei Requiem-Wörter.", "Danach die Reihenfolge testen, genau wie beim Kuva Lich."]],
-        ["3. Der letzte Kampf", ["Stimmt die Reihenfolge, flieht sie in die Neptun Proxima. Dort mit dem Railjack hinfliegen.", "Vernichten bringt die Tenet-Waffe, Bekehren macht sie zur Helferin."]],
-      ], mods: ["requiem"] },
-    coda: { n: "Technocyte Coda", k: "Coda-Waffen, Antivirus- und Potenz-Mods",
-      t: "Der Erzfeind aus Höllvania: ein befallenes Bandmitglied. Hier zählt keine Reihenfolge, sondern eine einzige richtige Antivirus-Mod.",
-      z: "Quest „Die Hex“ abgeschlossen und kein anderer Erzfeind aktiv.",
-      secs: [
-        ["1. Coda erschaffen", ["In Höllvania eine Auslöschung, Höllen-Schrubber oder Legazyt-Ernte spielen.", "Techrot-Gegner lassen ein Mixtape fallen. Damit einen Computer in der Mission hacken, schon hast du eine Coda."]],
-        ["2. Richtige Antivirus-Mod finden", ["Drei verschiedene Antivirus-Mods in den Parazon stecken.", "In Missionen spielen, die die Coda besetzt hat. Spätestens beim vierten Mal taucht sie im Duett auf.", "Niederkämpfen und Gnadenstoß: Damit testest du alle drei Mods auf einmal. Nach höchstens drei Begegnungen kennst du die richtige."]],
-        ["3. Desinfektion auf 100 % bringen", ["Jede geschaffte Mission im Gebiet bringt 5 %, aber nur bis 95 %.", "Jeder Gnadenstoß mit der richtigen Antivirus-Mod bringt 5 %, mit zwei Potenz-Mods bis zu 35 %.", "Die letzten Prozent gehen nur mit einem Gnadenstoß."]],
-        ["4. Der letzte Kampf", ["Bei 100 % flieht die Coda in die Erde Proxima. Mit dem Railjack hinfliegen und sie im Stadion besiegen.", "Vernichten bringt 10 bis 15 Lebende Herzzellen. Für je 10 kaufst du bei Eleanor in Höllvania eine Coda-Waffe."]],
-      ], mods: ["virus", "potenz"] },
+    lich: { n: "Kuva Lich", k: "Kuva-Waffen und Requiem-Mods", href: "#/lich/kuva" },
+    schwester: { n: "Schwester von Parvos", k: "Tenet-Waffen und Jagdhunde", href: "#/lich/schwestern" },
+    coda: { n: "Technocyte Coda", k: "Coda-Waffen, Antivirus- und Potenz-Mods", href: "#/lich/coda" },
     eidolon: { n: "Eidolon-Jagd", k: "Teralyst, Gantulyst und Hydrolyst",
       t: "Nachts laufen auf den Ebenen von Eidolon drei Riesen herum. Sie bringen Arkanas, Fokus-Scherben und Sentient-Kerne.",
       z: "Quest „Der Innere Krieg“, damit du den Void-Strahl des Operators hast. Ein guter Verstärker (Amp) macht den größten Unterschied.",
       secs: [
         ["So läuft der Kampf", ["Warte auf die Nacht und such den Teralyst.", "Unterwegs zwei Eidolon Köder besorgen: Grineer-Lager mit Köder angreifen, Köder beschädigen und hacken. Lade sie mit den Geistern der kleinen Vomvalysts auf, drei je Köder.", "Schild des Eidolons mit dem Void-Strahl des Operators leeren. Waffen richten dagegen nichts aus.", "Dann als Warframe ein Gelenk zerstören. Danach kommt der Schild zurück. Vier Gelenke sind es insgesamt.", "Zum Schluss ist der ganze Körper verwundbar: besiegen."]],
         ["Töten oder fangen", ["Mit zwei geladenen Ködern in der Nähe wird der Eidolon gefangen statt getötet. Das ist immer besser: mehr Beute und eine Glänzende Eidolon Scherbe.", "Ohne geladenen Köder teleportiert er sich nach jedem Gelenk weg."]],
-        ["Die größeren beiden", ["Mit der Glänzenden Scherbe rufst du am Altar im See den Gantulyst. Fängst du ihn, bekommst du eine Strahlende Eidolon Scherbe für den Hydrolyst.", "Alle drei in einer Nacht heißt im Spiel Tridolon-Jagd. In einer Gruppe geht das viel leichter."]],
+        ["Die größeren beiden", ["Mit der Glänzenden Scherbe rufst du am Altar im See den Gantulyst. Fängst du ihn, bekommst du eine Strahlende Eidolon Scherbe für den Hydrolyst.", "Für diese beiden brauchst du drei geladene Köder statt zwei.", "Alle drei in einer Nacht heißt im Spiel Tridolon-Jagd. In einer Gruppe geht das viel leichter."]],
       ] },
     orbis: { n: "Orbis-Mütter", k: "Profiteintreiber und Ausbeuter",
       t: "Zwei riesige Spinnen im Orbis-Tal. Der Profiteintreiber ist eine der besten Credit-Quellen, der Ausbeuter bringt die Teile von Hildryn.",
@@ -287,14 +263,7 @@
         ["Relikte verbessern", ["Mit Void-Spuren verfeinerst du ein Relikt: 25 für Außergewöhnlich, 50 für Makellos, 100 für Strahlend.", "Seltenes Teil: 2 % unverfeinert, 10 % strahlend.", "Häufige Teile verbesserst du besser nicht, ihre Chance sinkt dabei."]],
         ["Void-Spuren sammeln", ["Bei zehn Reaktanten gibt es 6 bis 30 Spuren. Das klappt auch ohne ausgerüstetes Relikt.", "Du kannst 100 plus 50 pro Meisterschaftsrang tragen. Was darüber geht, verfällt."]],
       ] },
-    stahlpfad: { n: "Der Stählerne Pfad", k: "Akolythen und Stahlessenz",
-      t: "Die ganze Sternenkarte noch einmal in schwer. Dafür gibt es Stahlessenz, Arkanas und mehr seltene Beute.",
-      z: "Alle Missionen der Sternenkarte abgeschlossen, dann mit Teshin in einem Relais sprechen. Umschalten geht oben auf der Sternenkarte.",
-      secs: [
-        ["Akolythen", ["Alle paar Minuten taucht einer von mehreren Akolythen auf. Er ist sehr zäh und jagt dich.", "Jeder Akolyth bringt sicher 2 Stahlessenz und eine Arkana.", "Beute sofort aufheben, sie verschwindet nach wenigen Minuten."]],
-        ["Stahlessenz bekommen", ["Tägliche Stahlpfad-Vorstöße: sechs Stück, je 5 Stahlessenz. Das ist der sicherste Weg.", "Alle Missionen eines Planeten schaffen: einmalig 25.", "Akolythen in langen Überleben-Missionen: je 2.", "Relikt in einem Stahlpfad-Riss öffnen: 1."]],
-        ["Ausgeben", ["Teshin tauscht Stahlessenz jede Woche gegen etwas anderes, zum Beispiel Umbra-Forma oder 50.000 Kuva für 55."]],
-      ] },
+    stahlpfad: { n: "Der Stählerne Pfad", k: "Akolythen und Stahlessenz", href: "#/endgame/stahlpfad" },
   };
 
   // Kurze Erklärung zu besonderen Mod-Arten (steht auf der Mod-Seite)
@@ -367,6 +336,7 @@
 
     function guidePage(id) {
       const g = GUIDES[id];
+      if (g?.href) return `<div class="note">Dazu gibt es eine eigene Seite: <a href="${g.href}">${esc(g.n)}</a></div>`;
       if (!g) return `<div class="empty">Anleitung nicht gefunden. <a href="#/mechaniken">Alle Anleitungen</a></div>`;
       if (g.mods) loadMods();
       return `<header class="phead solo"><div><div class="m"><a href="#/mechaniken">Alle Anleitungen</a></div><h1>${esc(g.n)}</h1></div></header>

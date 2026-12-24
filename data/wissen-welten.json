@@ -1,0 +1,1241 @@
+{
+ "welten": [
+  {
+   "id": "cetus",
+   "n": "Cetus",
+   "ort": "Ebenen von Eidolon, Erde",
+   "cy": "cetus",
+   "syn": [
+    "CetusSyndicate",
+    "QuillsSyndicate"
+   ],
+   "zone": "Kopfgeld Cetus",
+   "lohnt": "Eidolons, Zaws, Verstärker für den Operator",
+   "req": [
+    [
+     null,
+     "Quest „Sayas Wache“ gibt dir die ersten Aufträge. Für die Quills und Eidolons brauchst du „Der Innere Krieg“."
+    ]
+   ],
+   "blocks": [
+    {
+     "facts": [
+      [
+       "Tag",
+       "100 Minuten, Grineer unterwegs"
+      ],
+      [
+       "Nacht",
+       "50 Minuten, Eidolons erscheinen"
+      ],
+      [
+       "Kopfgeld-Gegner",
+       "Stufe 5 bis 60, Stahlpfad höher"
+      ],
+      [
+       "Hauptwährung",
+       "Ostron-Ansehen"
+      ]
+     ]
+    },
+    {
+     "h": "So kommst du voran"
+    },
+    {
+     "steps": [
+      [
+       "Kopfgelder bei Konzu",
+       "Fünf Stufen, dazu Narmer-Kopfgelder (Stufe 50 bis 70) nach „Der Neue Krieg“. Die Beute wechselt alle 150 Minuten."
+      ],
+      [
+       "Zaw bauen",
+       "Hok verkauft Schlagstück, Griff und Verbindung. Nur das Schlagstück zählt für die Mastery. Bring die fertige Zaw auf Rang 30 und vergolde sie."
+      ],
+      [
+       "Bei den Quills aufsteigen",
+       "Onkko nimmt Sentient-Kerne an, die Eidolons und Vomvalysts nachts fallen lassen. Dafür gibt es Teile für bessere Verstärker. Geh als Operator zu ihm."
+      ],
+      [
+       "Eidolons jagen",
+       "Der Ablauf steht in der [Anleitung zur Eidolon-Jagd](#/mech/eidolon). Das Kopfgeld für alle drei bringt 5.000 Ansehen."
+      ]
+     ]
+    },
+    {
+     "h": "Was sich lohnt"
+    },
+    {
+     "table": {
+      "head": [
+       "Aktivität",
+       "Wofür",
+       "Bei wem"
+      ],
+      "rows": [
+       [
+        "Kopfgelder",
+        "Ansehen, Teile von Gara, Revenant, Caliban",
+        "Konzu"
+       ],
+       [
+        "Eidolon-Jagd (nachts)",
+        "Arkanas, Sentient-Kerne, Fokus",
+        "Onkko"
+       ],
+       [
+        "Fischen",
+        "Rohstoffe für Zaws und Ansehen",
+        "Hai-Luk"
+       ],
+       [
+        "Bergbau",
+        "Edelsteine und Legierungen",
+        "Suumbaat"
+       ],
+       [
+        "Naturschutz",
+        "Echo-Köder und Ansehen, Vasca Kavat",
+        "Teasonai"
+       ]
+      ]
+     }
+    },
+    {
+     "list": [
+      "Zeitweise gibt es Sonderkopfgelder: die Ghul-Säuberung und die Operation Plague Star.",
+      "Hast du Rang 5 bei den Ostrons, brauchst du Kopfgelder nur noch für Teile und Rohstoffe."
+     ]
+    }
+   ],
+   "angebote": [
+    [
+     "Balla",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Cyath",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Dehtat",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Dokrahm",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Kronsh",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Mewan",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Ooltha",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Rabvee",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Sepfahn",
+     "Hok",
+     "1.000 Ansehen",
+     0,
+     "CetusSyndicate"
+    ],
+    [
+     "Vasca Kavat",
+     "Teasonai",
+     "Echo-Köder 3.000 Ansehen",
+     3,
+     "CetusSyndicate"
+    ]
+   ],
+   "quellen": [
+    "Plains of Eidolon",
+    "Bounty",
+    "Ostron",
+    "The Quills",
+    "Eidolon Teralyst"
+   ]
+  },
+  {
+   "id": "fortuna",
+   "n": "Fortuna",
+   "ort": "Orbis-Tal, Venus",
+   "cy": "vallis",
+   "syn": [
+    "SolarisSyndicate",
+    "VoxSyndicate",
+    "VentKidsSyndicate"
+   ],
+   "zone": "Kopfgeld Orbis-Tal",
+   "lohnt": "Credits, Kitguns, MOAs, Begleiterwaffen",
+   "req": [
+    [
+     null,
+     "Quest „Vox Solaris“"
+    ]
+   ],
+   "blocks": [
+    {
+     "facts": [
+      [
+       "Warm",
+       "6 Minuten 40 Sekunden"
+      ],
+      [
+       "Kalt",
+       "20 Minuten"
+      ],
+      [
+       "Kopfgeld-Gegner",
+       "Stufe 5 bis 60, Stahlpfad höher"
+      ],
+      [
+       "Hauptwährung",
+       "Solaris-Ansehen und Schuldscheine"
+      ]
+     ]
+    },
+    {
+     "h": "So kommst du voran"
+    },
+    {
+     "steps": [
+      [
+       "Kopfgelder bei Eudico",
+       "Sie bringen Solaris-Ansehen und Teile von Garuda. Nach „Der Neue Krieg“ kommen Narmer-Kopfgelder dazu."
+      ],
+      [
+       "Schuldscheine sammeln",
+       "Du brauchst sie für die Rangaufstiege. Ticker verkauft sie, Kopfgelder werfen sie ab."
+      ],
+      [
+       "Orbis-Mütter ab Rang 5",
+       "Mit Rang 5 öffnen sich Profiteintreiber und Ausbeuter. Der Ablauf steht in der [Anleitung zu den Orbis-Müttern](#/mech/orbis)."
+      ],
+      [
+       "Vox Solaris bei Little Duck",
+       "Sie nimmt Toroide an. Geh als Operator zu ihr. Für Rang 5 brauchst du Beute vom Profiteintreiber."
+      ]
+     ]
+    },
+    {
+     "h": "Was sich lohnt"
+    },
+    {
+     "table": {
+      "head": [
+       "Aktivität",
+       "Wofür",
+       "Bei wem"
+      ],
+      "rows": [
+       [
+        "Profiteintreiber",
+        "sehr viele Credits",
+        "Eudico, ab Rang 5"
+       ],
+       [
+        "Ausbeuter",
+        "Teile von Hildryn",
+        "Eudico, ab Rang 5"
+       ],
+       [
+        "Toroide farmen",
+        "Ansehen bei Vox Solaris, Baruuk",
+        "Raumhafen, Bereicherungslabore, Tempel des Profits"
+       ],
+       [
+        "K-Drive-Rennen",
+        "K-Drives und Kompressa",
+        "Roky"
+       ],
+       [
+        "Tiefminen",
+        "Nokko und Arbucep",
+        "Nightcap, nach „Der Neue Krieg“"
+       ],
+       [
+        "Kitguns und MOAs",
+        "Mastery",
+        "Zuud und Legs"
+       ]
+      ]
+     }
+    },
+    {
+     "list": [
+      "Rennen der Ventkids: 200 Ansehen je Tor und 10 für jede Sekunde, die übrig bleibt. Tricks auf dem K-Drive zählen auch.",
+      "Die Teile der Tiefminen kosten Fergolyt, das du dort bei den Kopfgeldern bekommst."
+     ]
+    }
+   ],
+   "angebote": [
+    [
+     "Catchmoon",
+     "Zuud",
+     "500 Ansehen",
+     0,
+     "SolarisSyndicate"
+    ],
+    [
+     "Gaze",
+     "Zuud",
+     "500 Ansehen",
+     0,
+     "SolarisSyndicate"
+    ],
+    [
+     "Rattleguts",
+     "Zuud",
+     "500 Ansehen",
+     0,
+     "SolarisSyndicate"
+    ],
+    [
+     "Tombfinger",
+     "Zuud",
+     "500 Ansehen",
+     0,
+     "SolarisSyndicate"
+    ],
+    [
+     "Para Moa",
+     "Legs",
+     "500 Ansehen",
+     0,
+     "SolarisSyndicate"
+    ],
+    [
+     "Lambeo Moa",
+     "Legs",
+     "1.000 Ansehen",
+     1,
+     "SolarisSyndicate"
+    ],
+    [
+     "Oloro Moa",
+     "Legs",
+     "2.000 Ansehen",
+     2,
+     "SolarisSyndicate"
+    ],
+    [
+     "Nychus Moa",
+     "Legs",
+     "3.000 Ansehen",
+     3,
+     "SolarisSyndicate"
+    ],
+    [
+     "Oxylus",
+     "Legs",
+     "20.000 Ansehen",
+     5,
+     "SolarisSyndicate"
+    ],
+    [
+     "Cryotra",
+     "Legs",
+     "10.000 Ansehen",
+     5,
+     "SolarisSyndicate"
+    ],
+    [
+     "Helstrum",
+     "Legs",
+     "10.000 Ansehen",
+     5,
+     "SolarisSyndicate"
+    ],
+    [
+     "Tazicor",
+     "Legs",
+     "10.000 Ansehen",
+     5,
+     "SolarisSyndicate"
+    ],
+    [
+     "Vulcax",
+     "Legs",
+     "10.000 Ansehen",
+     5,
+     "SolarisSyndicate"
+    ],
+    [
+     "Baruuk",
+     "Little Duck",
+     "zusammen 20.000 Ansehen",
+     3,
+     "VoxSyndicate"
+    ],
+    [
+     "Hildryn",
+     "Little Duck",
+     "Blaupause 5.000 Ansehen, Teile vom Ausbeuter",
+     2,
+     "VoxSyndicate"
+    ],
+    [
+     "Bad Baby",
+     "Roky",
+     "5.000 Ansehen",
+     0,
+     "VentKidsSyndicate"
+    ],
+    [
+     "Flatbelly",
+     "Roky",
+     "10.000 Ansehen",
+     2,
+     "VentKidsSyndicate"
+    ],
+    [
+     "Needlenose",
+     "Roky",
+     "15.000 Ansehen",
+     4,
+     "VentKidsSyndicate"
+    ],
+    [
+     "Runway",
+     "Roky",
+     "15.000 Ansehen",
+     5,
+     "VentKidsSyndicate"
+    ],
+    [
+     "Kompressa",
+     "Roky",
+     "zusammen 75.000 Ansehen",
+     5,
+     "VentKidsSyndicate"
+    ],
+    [
+     "Nokko",
+     "Nightcap",
+     "zusammen 720 Fergolyt",
+     4,
+     null
+    ],
+    [
+     "Arbucep",
+     "Nightcap",
+     "zusammen 670 Fergolyt",
+     3,
+     null
+    ]
+   ],
+   "quellen": [
+    "Orb Vallis",
+    "Solaris United",
+    "Vox Solaris (Syndicate)",
+    "Ventkids",
+    "Nightcap",
+    "Exploiter Orb"
+   ]
+  },
+  {
+   "id": "deimos",
+   "n": "Deimos",
+   "ort": "Cambion-Drift und Sanctum Anatomica",
+   "cy": "cambion",
+   "syn": [
+    "EntratiSyndicate",
+    "NecraloidSyndicate",
+    "EntratiLabSyndicate"
+   ],
+   "zone": "Kopfgeld (Cambion|Albrecht)",
+   "lohnt": "Necramechs, Helminth, Netrazellen",
+   "req": [
+    [
+     null,
+     "Quest „Herz von Deimos“. Für das Sanctum „Flüstern in den Wänden“, für den Necraloiden „Der Innere Krieg“."
+    ]
+   ],
+   "blocks": [
+    {
+     "facts": [
+      [
+       "Fass",
+       "100 Minuten"
+      ],
+      [
+       "Vome",
+       "50 Minuten"
+      ],
+      [
+       "Kopfgeld-Gegner",
+       "Stufe 5 bis 60, Stahlpfad höher"
+      ],
+      [
+       "Hauptwährung",
+       "Andenken der Familie Entrati"
+      ]
+     ]
+    },
+    {
+     "h": "So kommst du voran"
+    },
+    {
+     "steps": [
+      [
+       "Andenken sammeln",
+       "Die Familie zahlt in Andenken: Mutter für Kopfgelder, Vater für Rohstoffe aus der Cambion-Drift, Tochter fürs Fischen, Otak für Bergbau, Sohn für Naturschutz."
+      ],
+      [
+       "Bei Großmutter tauschen",
+       "Tausch die Andenken der anderen erst bei ihr gegen Großmutter-Andenken. Das bringt am Ende 50 % mehr Ansehen."
+      ],
+      [
+       "Kopfgelder der Stufe 5",
+       "Zwei bis drei davon füllen schon dein Tageslimit."
+      ],
+      [
+       "Isolationsgewölbe",
+       "Hier gibt es Orokin-Matrizen für Loid und Necramech-Teile. Damit steigst du beim Necraloiden auf."
+      ],
+      [
+       "Sanctum Anatomica",
+       "Ein eigener Bereich mit eigenem Syndikat, den Cavia. Kopfgelder bei Fibonacci bringen 1.000 bis 5.000 Ansehen, [Netrazellen](#/endgame/netzellen) 5.000."
+      ]
+     ]
+    },
+    {
+     "h": "Was sich lohnt"
+    },
+    {
+     "table": {
+      "head": [
+       "Aktivität",
+       "Wofür",
+       "Bei wem"
+      ],
+      "rows": [
+       [
+        "Kopfgelder",
+        "Andenken, Teile von Xaku, Quassus",
+        "Mutter"
+       ],
+       [
+        "Isolationsgewölbe",
+        "Necramech-Teile, Ansehen beim Necraloiden",
+        "Mutter, dann Loid"
+       ],
+       [
+        "Kopfgelder im Sanctum",
+        "Ansehen bei den Cavia, Qorvex-Teile, Mandonel",
+        "Fibonacci"
+       ],
+       [
+        "Störung auf Armatus",
+        "Dante, Onos, Ruvox",
+        "Loid tauscht Gefäßkapillaren"
+       ],
+       [
+        "Naturschutz",
+        "Vulpaphylas und Predasiten, alle geben Mastery",
+        "Sohn"
+       ]
+      ]
+     }
+    },
+    {
+     "list": [
+      "Voca findest du beim Erkunden im Sanctum. Loid tauscht sie gegen Ansehen bei den Cavia.",
+      "Mit Rang 5 bei den Cavia öffnet sich die [Tiefenarchimedea](#/endgame/archimedea)."
+     ]
+    }
+   ],
+   "angebote": [
+    [
+     "Keratinos",
+     "Familie Entrati",
+     "zusammen 3.000 Ansehen",
+     0,
+     "EntratiSyndicate"
+    ],
+    [
+     "Zymos",
+     "Familie Entrati",
+     "zusammen 4.000 Ansehen",
+     1,
+     "EntratiSyndicate"
+    ],
+    [
+     "Sepulcrum",
+     "Familie Entrati",
+     "zusammen 8.000 Ansehen",
+     2,
+     "EntratiSyndicate"
+    ],
+    [
+     "Lavos",
+     "Familie Entrati",
+     "zusammen 20.000 Ansehen",
+     3,
+     "EntratiSyndicate"
+    ],
+    [
+     "Trumna",
+     "Familie Entrati",
+     "zusammen 12.500 Ansehen",
+     3,
+     "EntratiSyndicate"
+    ],
+    [
+     "Cedo",
+     "Familie Entrati",
+     "zusammen 20.000 Ansehen",
+     5,
+     "EntratiSyndicate"
+    ],
+    [
+     "Voidrig",
+     "Loid (Necralisk)",
+     "zusammen 13.000 Ansehen",
+     2,
+     "NecraloidSyndicate"
+    ],
+    [
+     "Bonewidow",
+     "Loid (Necralisk)",
+     "zusammen 24.000 Ansehen",
+     3,
+     "NecraloidSyndicate"
+    ],
+    [
+     "Arum Spinosa",
+     "Loid (Necralisk)",
+     "zusammen 26.000 Ansehen",
+     2,
+     "NecraloidSyndicate"
+    ],
+    [
+     "Cortege",
+     "Loid (Necralisk)",
+     "zusammen 20.000 Ansehen",
+     3,
+     "NecraloidSyndicate"
+    ],
+    [
+     "Morgha",
+     "Loid (Necralisk)",
+     "zusammen 20.000 Ansehen",
+     3,
+     "NecraloidSyndicate"
+    ],
+    [
+     "Sporothrix",
+     "Loid (Necralisk)",
+     "zusammen 26.000 Ansehen",
+     3,
+     "NecraloidSyndicate"
+    ],
+    [
+     "Qorvex",
+     "Bird 3",
+     "zusammen 110.000 Ansehen",
+     4,
+     "EntratiLabSyndicate"
+    ],
+    [
+     "Grimoire",
+     "Bird 3",
+     "50.000 Ansehen",
+     4,
+     "EntratiLabSyndicate"
+    ],
+    [
+     "Ekhein",
+     "Bird 3",
+     "15.000 Ansehen",
+     3,
+     "EntratiLabSyndicate"
+    ],
+    [
+     "Dante",
+     "Loid (Sanctum)",
+     "zusammen 540 Gefäßkapillaren",
+     0,
+     null
+    ],
+    [
+     "Onos",
+     "Loid (Sanctum)",
+     "360 Gefäßkapillaren",
+     0,
+     null
+    ],
+    [
+     "Ruvox",
+     "Loid (Sanctum)",
+     "zusammen 360 Gefäßkapillaren",
+     0,
+     null
+    ],
+    [
+     "Citrine",
+     "Otak",
+     "1.500 Belric und 1.550 Rania Kristallfragmente",
+     0,
+     null
+    ],
+    [
+     "Steflos",
+     "Otak",
+     "1.250 Belric und 750 Rania Kristallfragmente",
+     0,
+     null
+    ],
+    [
+     "Corufell",
+     "Otak",
+     "750 Belric und 1.250 Rania Kristallfragmente",
+     0,
+     null
+    ]
+   ],
+   "tiere": "^(?:\\w+ )(Vulpaphyla|Predasite)$",
+   "quellen": [
+    "Cambion Drift",
+    "Entrati",
+    "Necraloid",
+    "Cavia",
+    "Otak"
+   ]
+  },
+  {
+   "id": "zariman",
+   "n": "Zariman",
+   "ort": "Zariman Ten Zero",
+   "syn": [
+    "ZarimanSyndicate"
+   ],
+   "zone": "Kopfgeld Zariman",
+   "lohnt": "Inkarnon-Waffen, Gyre, Void-Engel",
+   "req": [
+    [
+     null,
+     "Quest „Engel der Zariman“"
+    ],
+    [
+     "mr14",
+     "Meisterschaftsrang 14 für Cavaleros Waffen"
+    ]
+   ],
+   "blocks": [
+    {
+     "facts": [
+      [
+       "Tag und Nacht",
+       "gibt es hier nicht"
+      ],
+      [
+       "Kopfgeld-Gegner",
+       "Stufe 50 bis 115"
+      ],
+      [
+       "Syndikat",
+       "Die Holdfasts"
+      ],
+      [
+       "Hauptwährung",
+       "Void-Federn"
+      ]
+     ]
+    },
+    {
+     "h": "So kommst du voran"
+    },
+    {
+     "steps": [
+      [
+       "Kopfgelder bei Quinn",
+       "Fünf Stufen. Du bekommst Void-Federn (Schwung), je nach Stufe eine bis fünf. Jede ist 2.500 Ansehen wert."
+      ],
+      [
+       "Federn unterwegs suchen",
+       "In den Missionen liegen weitere versteckt. Eine gründlich erkundete Mission bringt 16.500 bis 19.000 Ansehen. Gut dafür ist der Halako-Perimeter."
+      ],
+      [
+       "Bei Yonta abgeben",
+       "Archimedean Yonta im Chrysalith tauscht die Federn in Ansehen um."
+      ],
+      [
+       "Schlafende Void-Engel wecken",
+       "Sie bringen die beste Feder (Flug, 5.000 Ansehen). Du kämpfst dabei als Operator."
+      ],
+      [
+       "Waffen bei Cavalero",
+       "Jeder Rang schaltet eine Inkarnon-Waffe frei. Mehr dazu unter [Inkarnon](#/lich/inkarnon)."
+      ]
+     ]
+    },
+    {
+     "h": "Was die Federn wert sind"
+    },
+    {
+     "table": {
+      "head": [
+       "Void-Feder",
+       "Ansehen"
+      ],
+      "rows": [
+       [
+        "Daune",
+        "500"
+       ],
+       [
+        "Schirm",
+        "1.000"
+       ],
+       [
+        "Kontur",
+        "2.000"
+       ],
+       [
+        "Schwung",
+        "2.500"
+       ],
+       [
+        "Flug",
+        "5.000"
+       ]
+      ]
+     }
+    },
+    {
+     "list": [
+      "Void-Kaskade, Void-Flut und Void-Armageddon bringen Arkanas und Teile von Waffen wie Hespar und Aeolak.",
+      "Mit Lua Thrax-Plasma aus dem Gekoppelten Überleben auf Lua kaufst du bei Yonta Voruna, Perigale und Sarofang."
+     ]
+    }
+   ],
+   "angebote": [
+    [
+     "Laetum",
+     "Cavalero",
+     "3.000 Ansehen",
+     0,
+     "ZarimanSyndicate"
+    ],
+    [
+     "Innodem",
+     "Cavalero",
+     "5.500 Ansehen",
+     1,
+     "ZarimanSyndicate"
+    ],
+    [
+     "Phenmor",
+     "Cavalero",
+     "6.000 Ansehen",
+     2,
+     "ZarimanSyndicate"
+    ],
+    [
+     "Felarx",
+     "Cavalero",
+     "8.000 Ansehen",
+     3,
+     "ZarimanSyndicate"
+    ],
+    [
+     "Praedos",
+     "Cavalero",
+     "9.000 Ansehen",
+     4,
+     "ZarimanSyndicate"
+    ],
+    [
+     "Voruna",
+     "Yonta",
+     "zusammen 350 Lua Thrax-Plasma",
+     0,
+     null
+    ],
+    [
+     "Perigale",
+     "Yonta",
+     "zusammen 250 Lua Thrax-Plasma",
+     0,
+     null
+    ],
+    [
+     "Sarofang",
+     "Yonta",
+     "zusammen 200 Lua Thrax-Plasma",
+     0,
+     null
+    ]
+   ],
+   "quellen": [
+    "Zariman Ten Zero",
+    "The Holdfasts",
+    "Voidplume",
+    "Cavalero",
+    "Archimedean Yonta"
+   ]
+  },
+  {
+   "id": "hoellvania",
+   "n": "Höllvania",
+   "ort": "Höllvania, Jahr 1999",
+   "syn": [
+    "HexSyndicate"
+   ],
+   "zone": "Kopfgeld Höllvania",
+   "lohnt": "Cyte-09, Coda-Waffen, Arkanas",
+   "req": [
+    [
+     null,
+     "Quest „Die Hex“"
+    ]
+   ],
+   "blocks": [
+    {
+     "facts": [
+      [
+       "Kopfgeld-Gegner",
+       "Stufe 65 bis 130"
+      ],
+      [
+       "Ansehen je Kopfgeld",
+       "1.000 bis 7.500"
+      ],
+      [
+       "Stahlpfad",
+       "50 % mehr Ansehen"
+      ],
+      [
+       "Syndikat",
+       "The Hex"
+      ]
+     ]
+    },
+    {
+     "h": "So kommst du voran"
+    },
+    {
+     "steps": [
+      [
+       "Kopfgelder an der Tafel",
+       "Sieben Stufen. Die höchste ist das Antivirus-Kopfgeld mit 7.500 Ansehen. Nimm immer das höchste, das du sicher schaffst."
+      ],
+      [
+       "Hex-Schätze mitnehmen",
+       "In den Missionen liegen bis zu acht versteckte Gegenstände, dazu ein Tresor. Lettie tauscht sie gegen Ansehen."
+      ],
+      [
+       "Mit den Hex chatten",
+       "Im Messenger KIM baust du Freundschaften auf. Für Rang 4 musst du mit allen sechs mindestens die Stufe „Liked“ erreichen und das Finale der Hex gespielt haben. Schreib also früh jeden Tag."
+      ],
+      [
+       "Bei Amir und Minerva einkaufen",
+       "Amir hat Cyte-09, Vesper 77 und Reconifex. Minerva verkauft ab Rang 5 Purgator 1 und Dual Viciss."
+      ]
+     ]
+    },
+    {
+     "h": "Was sich lohnt"
+    },
+    {
+     "table": {
+      "head": [
+       "Aktivität",
+       "Wofür",
+       "Bei wem"
+      ],
+      "rows": [
+       [
+        "Kopfgelder",
+        "Ansehen, Teile von Cyte-09",
+        "Tafel im Einkaufszentrum"
+       ],
+       [
+        "Solstice Vorplatz (Verteidigung)",
+        "Temple und Riot-848",
+        "Flare, ab Rang 4"
+       ],
+       [
+        "Technocyte Coda",
+        "Coda-Waffen, siehe [Coda](#/lich/coda)",
+        "Eleanor"
+       ],
+       [
+        "Techrot-Tresore",
+        "Arkanas",
+        "in den Missionen"
+       ],
+       [
+        "Temporale Archimedea",
+        "Scherben, siehe [Endgame](#/endgame/archimedea)",
+        "Kaya, ab Rang 5"
+       ]
+      ]
+     }
+    }
+   ],
+   "angebote": [
+    [
+     "Vesper 77",
+     "Amir",
+     "zusammen 30.000 Ansehen",
+     3,
+     "HexSyndicate"
+    ],
+    [
+     "Cyte-09",
+     "Amir",
+     "zusammen 110.000 Ansehen",
+     4,
+     "HexSyndicate"
+    ],
+    [
+     "Reconifex",
+     "Amir",
+     "zusammen 30.000 Ansehen",
+     4,
+     "HexSyndicate"
+    ],
+    [
+     "Purgator 1",
+     "Minerva",
+     "zusammen 30.000 Ansehen",
+     5,
+     "HexSyndicate"
+    ],
+    [
+     "Dual Viciss",
+     "Minerva",
+     "zusammen 35.000 Ansehen",
+     5,
+     "HexSyndicate"
+    ]
+   ],
+   "quellen": [
+    "Höllvania",
+    "The Hex (Syndicate)",
+    "Hex Treasure",
+    "Amir",
+    "Minerva"
+   ]
+  },
+  {
+   "id": "duviri",
+   "n": "Duviri",
+   "ort": "Königreich Duviri",
+   "cy": "duviri",
+   "syn": [],
+   "zone": "Duviri",
+   "lohnt": "Inkarnon-Adapter, Kullervo, Oraxia",
+   "req": [
+    [
+     null,
+     "Quest „Das Duviri-Paradox“. Für den Inselweber zusätzlich „Die Hex“."
+    ]
+   ],
+   "blocks": [
+    {
+     "facts": [
+      [
+       "Stimmung",
+       "wechselt alle 2 Stunden"
+      ],
+      [
+       "Währung",
+       "Pathos-Male"
+      ],
+      [
+       "Du spielst als",
+       "Drifter, in der Gruft als Warframe"
+      ],
+      [
+       "Fortschritt",
+       "Drifter-Fertigkeiten"
+      ]
+     ]
+    },
+    {
+     "h": "Die vier Spielarten"
+    },
+    {
+     "table": {
+      "head": [
+       "Modus",
+       "Was ist das?",
+       "Lohnt sich für"
+      ],
+      "rows": [
+       [
+        "Das Duviri-Erlebnis",
+        "Alles: Inselaufgaben, Gruft und am Ende der Orowyrm",
+        "Pathos-Male, Fertigkeiten, Kullervo"
+       ],
+       [
+        "Die einsame Geschichte",
+        "Nur die Hauptaufgaben, allein",
+        "schneller Durchlauf"
+       ],
+       [
+        "Der Rundkurs",
+        "Nur Gruft-Kämpfe hintereinander",
+        "Warframe-Teile, auf dem Stahlpfad Genesis-Adapter"
+       ],
+       [
+        "Inselweber",
+        "Das Raunen fällt in Duviri ein",
+        "Oraxia, Spinnerex, Scyotid, Thalys"
+       ]
+      ]
+     }
+    },
+    {
+     "h": "So kommst du voran"
+    },
+    {
+     "steps": [
+      [
+       "Fertigkeiten zuerst",
+       "Jede abgeschlossene Aufgabe bringt Punkte für die Drifter-Fertigkeiten. Alle 40 Ränge zusammen geben 60.000 Mastery. Deinen Stand zeigt [Fokus & Intrinsics](#/fokus)."
+      ],
+      [
+       "Pathos-Male sammeln",
+       "Ein Orowyrm bringt 10, auf dem Stahlpfad 15. Portale zur Gruft bringen im Erlebnis je 1, auf dem Stahlpfad 3."
+      ],
+      [
+       "Nahkampfwaffen in Teshins Höhle",
+       "Fünf Waffen kosten 50 oder 60 Pathos-Male. Die Blaupause für deinen Warframe ist gleich dabei."
+      ],
+      [
+       "Kullervo besiegen",
+       "Er wartet nur bei Zorn, Angst und Kummer in seiner Festung. Pro Sieg gibt es 4 bis 6 Kullervos Ruin, auf dem Stahlpfad 6 bis 8."
+      ],
+      [
+       "Inselweber",
+       "Ein Durchlauf bringt 16 bis 20 Krabbler-Hüllen. Acrithis tauscht sie gegen Oraxia und ihre Waffen."
+      ]
+     ]
+    }
+   ],
+   "angebote": [
+    [
+     "Syam",
+     "Teshins Höhle",
+     "50 Pathos-Male",
+     0,
+     null
+    ],
+    [
+     "Azothane",
+     "Teshins Höhle",
+     "50 Pathos-Male",
+     0,
+     null
+    ],
+    [
+     "Edun",
+     "Teshins Höhle",
+     "50 Pathos-Male",
+     0,
+     null
+    ],
+    [
+     "Sampotes",
+     "Teshins Höhle",
+     "60 Pathos-Male",
+     0,
+     null
+    ],
+    [
+     "Argo & Vel",
+     "Teshins Höhle",
+     "60 Pathos-Male",
+     0,
+     null
+    ],
+    [
+     "Kullervo",
+     "Acrithis",
+     "zusammen 42 Kullervos Ruin",
+     0,
+     null
+    ],
+    [
+     "Rauta",
+     "Acrithis",
+     "zusammen 30 Kullervos Ruin",
+     0,
+     null
+    ],
+    [
+     "Oraxia",
+     "Acrithis",
+     "zusammen 120 Krabbler-Hüllen",
+     0,
+     null
+    ],
+    [
+     "Spinnerex",
+     "Acrithis",
+     "zusammen 96 Krabbler-Hüllen",
+     0,
+     null
+    ],
+    [
+     "Scyotid",
+     "Acrithis",
+     "zusammen 96 Krabbler-Hüllen",
+     0,
+     null
+    ],
+    [
+     "Thalys",
+     "Acrithis",
+     "96 Krabbler-Hüllen",
+     0,
+     null
+    ]
+   ],
+   "quellen": [
+    "Duviri",
+    "The Circuit",
+    "Isleweaver",
+    "Kullervo",
+    "Acrithis",
+    "Teshin's Cave"
+   ]
+  }
+ ]
+}

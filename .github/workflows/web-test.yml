@@ -26,6 +26,8 @@ jobs:
         run: node --test tests/relics.test.js
       - name: Geschichte (app/lore.js)
         run: node --test tests/lore.test.js
+      - name: Feste Rotationen (app/wochen.js)
+        run: node --test tests/wochen.test.js
       - name: Playwright installieren
         run: |
           npm install --no-save --no-package-lock playwright
