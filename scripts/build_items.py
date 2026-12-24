@@ -3,7 +3,7 @@
   data/items.json  alle meisterbaren Items, reduziert auf die Felder der Übersicht
   data/farm.json   pro Item: Bauteile und die besten Farm-Orte, mit Vorrang für Überleben/Verteidigung
   data/relics.json pro Relikt: Belohnungen (mit zugehörigem meisterbarem Item) und beste Farm-Orte
-                   (Mission + Rotation aus den offiziellen Belohnungstabellen, warframe-public-export-plus)
+                   (Mission + Rotation aus der offiziellen Drop-Tabelle, siehe droptable.py)
   data/mods.json   alle Mods mit deutschem Namen, Werten auf Maximalrang und besten Fundorten
   data/inventory-names.json  deutsche Spielnamen -> Schlüssel der App (für das Inventur-Programm in inventur/)
 
@@ -12,10 +12,14 @@ Aufruf: python scripts/build_items.py [ausgabe-ordner]
 """
 import io
 import json
+import os
 import re
 import sys
 import tarfile
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import droptable  # noqa: E402
 
 REGISTRY = "https://registry.npmjs.org/@wfcd/items/latest"
 ITEM_FILES = ["Warframes", "Primary", "Secondary", "Melee", "Sentinels", "SentinelWeapons",
@@ -46,10 +50,14 @@ TYPE_DE = {
     "Survival": "Überleben", "Defense": "Verteidigung", "Mobile Defense": "Mobile Verteidigung",
     "Interception": "Abfangen", "Excavation": "Ausgrabung", "Exterminate": "Auslöschung",
     "Capture": "Gefangennahme", "Rescue": "Rettung", "Spy": "Spionage", "Sabotage": "Sabotage",
-    "Assassination": "Attentat", "Disruption": "Störung", "Caches": "Sabotage (Caches)",
-    "Defection": "Seitenwechsel", "Hijack": "Entführung", "Skirmish": "Gefecht", "Volatile": "Volatile",
+    "Assassination": "Attentat", "Disruption": "Störung", "Caches": "Verstecke (Caches)",
+    "Defection": "Seitenwechsel", "Hijack": "Entführung", "Skirmish": "Gefecht", "Volatile": "Volatile", "Rush": "Hetzjagd",
+    "Pursuit": "Verfolgung", "Ascension": "Aufstieg", "Shrine Defense": "Schrein-Verteidigung", "Legacyte Harvest": "Legazyt-Ernte",
+    "The Circuit": "Der Rundkurs", "Infested Salvage": "Befallene Bergung", "Sanctuary Onslaught": "Sanctuary Ansturm",
+    "Follie's Hunt": "Follies Jagd", "The Perita Rebellion": "Die Perita-Rebellion", "Convoy": "Konvoi", "Arena": "Arena",
+    "Mayhem": "Chaos", "Racket": "Aufruhr",  # Fornax (offizielle deutsche Knotennamen)
     "Orphix": "Orphix", "Alchemy": "Alchemie", "Mirror Defense": "Spiegel-Verteidigung",
-    "Void Flood": "Void Flood", "Void Cascade": "Void Cascade", "Void Armageddon": "Void Armageddon",
+    "Void Flood": "Void-Flut", "Void Cascade": "Void-Kaskade", "Void Armageddon": "Void-Armageddon",
 }
 # Frame-Tipp je Missionsart, passend zu Toms Lieblingen.
 FRAME_TIP = {
@@ -99,11 +107,13 @@ def fetch_export_plus():
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
         rd = lambda n: json.load(tar.extractfile(f"package/{n}"))
         recipes, resources, en, de = rd("ExportRecipes.json"), rd("ExportResources.json"), rd("dict.en.json"), rd("dict.de.json")
-        regions, rewards = rd("ExportRegions.json"), rd("ExportRewards.json")
+        regions, systems = rd("ExportRegions.json"), rd("ExportSystems.json")
+        relics, rewards, upgrades = rd("ExportRelics.json"), rd("ExportRewards.json"), rd("ExportUpgrades.json")
+        ducats = {k: v["primeSellingPrice"] for n in ("ExportRecipes.json", "ExportResources.json") for k, v in rd(n).items() if v.get("primeSellingPrice")}
     by_result = {}
     for bp, rec in recipes.items():
         by_result.setdefault(rec["resultType"], rec)
-    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de, "regions": regions, "rewards": rewards}
+    return {"version": meta["version"], "by_result": by_result, "resources": resources, "en": en, "de": de, "regions": regions, "systems": systems, "ducats": ducats, "relics": relics, "rewards": rewards, "upgrades": upgrades}
 
 
 def node_factions(xp):
@@ -118,58 +128,88 @@ def node_factions(xp):
             continue
         if fc == "FC_INFESTATION" and planet == "Deimos":
             fc = "FC_INFESTATION_DEIMOS"
+        if fc == "FC_GRINEER" and planet == "Kuva Fortress":
+            fc = "FC_GRINEER_KUVA"  # Kuva-Grineer sind zusätzlich resistent gegen Hitze
         out[f"{NODE_DE.get(node, node)} ({PLANET_DE.get(planet, planet)})"] = fc
     return out
 
 
-# Ressourcen-Fundorte, die nicht in den Drop-Tabellen stehen (Planeten-Ressourcen).
-# Claudes Spielwissen; Missionstypen der Tipps per ExportRegions geprüft (Dez 2026).
-PLANET_RES = {
-    "Salvage": (["Mars", "Jupiter", "Sedna", "Kuva Fortress"], ("Elara", "Jupiter", "Survival")),
-    "Plastids": (["Phobos", "Saturn", "Uranus", "Pluto", "Eris"], ("Piscinas", "Saturn", "Survival")),
-    "Control Module": (["Europa", "Neptune", "Void"], ("Mot", "Void", "Survival")),
-    "Rubedo": (["Earth", "Lua", "Phobos", "Europa", "Pluto", "Sedna"], ("Hydron", "Sedna", "Defense")),
-    "Alloy Plate": (["Venus", "Phobos", "Ceres", "Pluto", "Sedna", "Void"], ("Hydron", "Sedna", "Defense")),
-    "Polymer Bundle": (["Mercury", "Venus", "Uranus"], ("Ophelia", "Uranus", "Survival")),
-    "Morphics": (["Mercury", "Mars", "Phobos", "Europa", "Pluto"], ("Spear", "Mars", "Defense")),
-    "Ferrite": (["Mercury", "Earth", "Lua", "Neptune", "Deimos", "Void"], ("Mot", "Void", "Survival")),
-    "Circuits": (["Venus", "Ceres", "Kuva Fortress"], ("Gabii", "Ceres", "Survival")),
-    "Neural Sensors": (["Jupiter", "Kuva Fortress"], ("Io", "Jupiter", "Defense")),
-    "Argon Crystal": (["Void"], ("Mot", "Void", "Survival")),
-    "Nano Spores": (["Saturn", "Neptune", "Eris", "Deimos"], ("Piscinas", "Saturn", "Survival")),
-    "Oxium": (["Jupiter", "Pluto"], ("Io", "Jupiter", "Defense")),
-    "Neurodes": (["Earth", "Lua", "Eris", "Deimos"], ("Zabala", "Eris", "Survival")),
-    "Cryotic": ([], ("Hieracon", "Pluto", "Excavation")),
-    "Tellurium": (["Uranus"], ("Ophelia", "Uranus", "Survival")),
-    "Gallium": (["Mars", "Uranus"], ("Ophelia", "Uranus", "Survival")),
-    "Fieldron Sample": (["Venus", "Mars", "Jupiter", "Europa", "Neptune", "Pluto"], ("Io", "Jupiter", "Defense")),
-    "Orokin Cell": (["Ceres", "Saturn"], ("Helene", "Saturn", "Defense")),
-    "Mutagen Sample": (["Deimos", "Eris"], ("Zabala", "Eris", "Survival")),
-    "Detonite Ampule": (["Mercury", "Earth", "Ceres", "Saturn", "Uranus", "Sedna", "Kuva Fortress"], ("Helene", "Saturn", "Defense")),
-    "Hexenon": (["Jupiter"], ("Io", "Jupiter", "Defense")),
+# Auf welchen Planeten es eine Ressource gibt, steht offiziell in ExportSystems (planet_res). Hier nur der Farm-Tipp:
+# ein Knoten nach Toms Vorlieben (Überleben/Verteidigung), der auf einem dieser Planeten liegen muss (wird beim Bauen geprüft).
+RES_TIP = {
+    "Salvage": ("Elara", "Jupiter", "Survival"),
+    "Plastids": ("Piscinas", "Saturn", "Survival"),
+    "Control Module": ("Mot", "Void", "Survival"),
+    "Rubedo": ("Hydron", "Sedna", "Defense"),
+    "Alloy Plate": ("Hydron", "Sedna", "Defense"),
+    "Polymer Bundle": ("Ophelia", "Uranus", "Survival"),
+    "Morphics": ("Spear", "Mars", "Defense"),
+    "Ferrite": ("Mot", "Void", "Survival"),
+    "Circuits": ("Gabii", "Ceres", "Survival"),
+    "Neural Sensors": ("Io", "Jupiter", "Defense"),
+    "Argon Crystal": ("Mot", "Void", "Survival"),
+    "Nano Spores": ("Piscinas", "Saturn", "Survival"),
+    "Oxium": ("Io", "Jupiter", "Defense"),
+    "Neurodes": ("Zabala", "Eris", "Survival"),
+    "Cryotic": ("Hieracon", "Pluto", "Excavation"),
+    "Tellurium": ("Ophelia", "Uranus", "Survival"),
+    "Gallium": ("Ophelia", "Uranus", "Survival"),
+    "Fieldron Sample": ("Outer Terminus", "Pluto", "Defense"),
+    "Orokin Cell": ("Helene", "Saturn", "Defense"),
+    "Mutagen Sample": ("Zabala", "Eris", "Survival"),
+    "Detonite Ampule": ("Helene", "Saturn", "Defense"),
+    "Hexenon": ("Io", "Jupiter", "Defense"),
 }
+# Ressourcen, die an Gegner oder Missionsarten hängen und darum nicht in ExportSystems stehen (Planeten laut Beschreibung im Spiel).
+RES_PLANETS_EXTRA = {
+    "Oxium": ["Venus", "Jupiter", "Mars", "Neptune", "Pluto", "Eris", "Europa", "Lua"],
+    "Cryotic": ["Venus", "Earth", "Phobos", "Europa", "Neptune", "Pluto"],
+    "Tellurium": ["Uranus"],
+}
+PLANET_RES = {}  # Name -> ([Planeten], Tipp); füllt planet_res()
+
+
+def planet_res(xp):
+    """Planeten-Ressourcen aus dem offiziellen Export; ein Tipp auf einem falschen Planeten bricht den Lauf ab."""
+    where = dict(RES_PLANETS_EXTRA)
+    for sy in xp["systems"]:
+        planet = xp["en"].get(sy["name"], "")
+        for r in sy.get("resources") or []:
+            uid = r["StoreItem"].replace("/StoreItems", "")
+            name = xp["en"].get((xp["resources"].get(uid) or {}).get("name", ""), "")
+            if name and planet:
+                where.setdefault(name, [])
+                if planet not in where[name]:
+                    where[name].append(planet)
+    for name, tip in RES_TIP.items():
+        if tip[1] not in where.get(name, []):
+            raise SystemExit(f"Farm-Tipp für {name} liegt auf {tip[1]}, dort gibt es das laut Export nicht: {where.get(name)}")
+        PLANET_RES[name] = (where[name], tip)
+    return PLANET_RES
+
+
 EXTRA_RES = {
     "Argon Crystal": "Zerfällt: täglich verschwindet die Hälfte, erst kurz vor dem Bauen farmen.",
-    "Nitain Extract": "Nightwave-Angebote (Cred-Shop) und Sabotage-Caches; nicht auf Planeten.",
+    "Nitain Extract": "Nightwave-Angebote (15 Creds für 5 Stück, immer verfügbar). Selten auch in Sabotage-Caches (Rotation C) und Ghul-Kopfgeldern.",
     "Cryotic": "Nur in Ausgrabungs-Missionen (Extraktoren).",
-    "Oxium": "Von Oxium-Ospreys bei Corpus-Missionen.",
-    "Anomaly Shard": "Sentient-Anomalie im Railjack (Veil Proxima).",
-    "Titanium": "Orbis-Tal (Fortuna): Kopfgelder, Behälter und Corpus-Gegner; auch Railjack.",
-    "Ticor Plate": "Orbis-Tal (Fortuna): Corpus-Gegner und Behälter.",
+    "Oxium": "Von Oxium-Ospreys (fliegende Drohnen) in Corpus-Missionen.",
+    "Anomaly Shard": "Murex-Schiffe im Railjack (Veil Proxima): rot blinkender Knoten, 20 Sentients an Bord besiegen.",
+    "Titanium": "Railjack-Missionen (Proxima): Asteroiden, Trümmer und Behälter im All zerstören.",
+    "Ticor Plate": "Railjack-Missionen gegen Grineer (Proxima): Jäger und Crewships.",
     "Iradite": "Ebenen von Eidolon: Iradite-Formationen am Boden, oder bei Fischer Hai-Luk.",
-    "Entrati Lanthorn": "Albrecht-Labore (Deimos) und Netracells.",
-    "Voidplume Quill": "Zariman-Missionen: Voidplumes einsammeln.",
-    "Voidplume Pinion": "Zariman-Missionen: Voidplumes einsammeln.",
-    "Carbides": "Railjack-Missionen (Proxima).",
-    "Cubic Diodes": "Railjack-Missionen (Proxima).",
-    "Gallos Rods": "Railjack-Missionen (Proxima).",
-    "Isos": "Railjack-Missionen (Proxima).",
+    "Entrati Lanthorn": "Netrazellen in Albrechts Laboren (Deimos, garantiert) und Zariman-Kopfgelder.",
+    "Voidplume Quill": "Zariman: Kopfgelder bei Quinn, Zarium-Auszeichnungen bei Melica-Verstecken abgeben und Void-Engel.",
+    "Voidplume Pinion": "Zariman: Kopfgelder bei Quinn und Void-Engel.",
+    "Carbides": "Railjack gegen Grineer (Erde, Saturn, Veil Proxima) und Eximus-Gegner in Grineer-Werften, z. B. auf Ceres.",
+    "Cubic Diodes": "Railjack gegen Corpus (Venus, Neptun, Pluto Proxima) und Eximus-Gegner auf dem Corpus-Eisplaneten.",
+    "Gallos Rods": "Railjack gegen Grineer (Erde, Saturn, Veil Proxima).",
+    "Isos": "Railjack gegen Corpus (Venus, Neptun, Pluto Proxima).",
     "Asterite": "Railjack-Missionen (Proxima).",
     "Nullstones": "Railjack-Missionen (Proxima).",
-    "Kuva": "Kuva-Siphons und Kuva-Fluten (Kuva-Festung / Lich-Gebiete).",
-    "Eidolon Shard": "Eidolon-Jagd in den Ebenen von Eidolon (nachts).",
-    "Breath Of The Eidolon": "Eidolon-Jagd: Hydrolyst und Gantulyst (nachts).",
-    "Vainthorn": "Abyssal Zone in Duviri (Abyssal Beacon nötig), Rotation C.",
+    "Kuva": "Kuva-Siphons und Kuva-Fluten (Flut = deutlich mehr Kuva) auf der Sternenkarte.",
+    "Eidolon Shard": "Eidolon-Jagd in den Ebenen von Eidolon (nachts): Teralyst 1, Gantulyst 3, Hydrolyst 5 Stück.",
+    "Breath Of The Eidolon": "Nur über Kopfgelder in den Ebenen von Eidolon (Cetus), nicht von den Eidolons selbst.",
+    "Vainthorn": "Abyssale Zone auf Ceres. Zugang mit einem Abyssalen Signal (ab Rang 2 bei den sechs Haupt-Syndikaten, 5.000 Ansehen).",
     "Damaged Necramech Casing": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
     "Damaged Necramech Engine": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
     "Damaged Necramech Pod": "Von Necramechs (Cambion-Drift, Isolationsgewölbe) oder bei Father (Necralisk) kaufen.",
@@ -182,7 +222,7 @@ PATH_RES = [
     ("/Fish/Deimos/", "Angeln in der Cambion-Drift (Necralisk), oder bei Daughter eintauschen."),
     ("/Gems/Eidolon/", "Bergbau in den Ebenen von Eidolon (Cetus), danach bei Old Man Suumbaat veredeln."),
     ("/Gems/Solaris/", "Bergbau im Orbis-Tal (Fortuna), danach bei Smokefinger veredeln."),
-    ("/Gems/Deimos/", "Bergbau in der Cambion-Drift (Necralisk), danach bei Father veredeln."),
+    ("/Gems/Deimos/", "Bergbau in der Cambion-Drift (Necralisk), Legierungen und Schliffe mit den Blaupausen von Otak."),
 ]
 
 
@@ -236,6 +276,15 @@ def score(loc, chance):
 
 
 NODE_DE, PLANET_DE = {}, {}
+REGION = {}  # Ort wie in der Drop-Tabelle -> "Bifrost Echo (Venus Proxima)", genau wie die Knoten in missions.json
+
+
+def learn_regions(xp):
+    for r in xp["regions"].values():
+        node, planet = r.get("name", ""), r.get("systemName", "")
+        if xp["en"].get(node) and xp["en"].get(planet):
+            place = xp["de"].get(node) or xp["en"][node]
+            REGION.setdefault(droptable.place_key(xp["en"][planet], xp["en"][node]), f"{nice(place)} ({xp['de'].get(planet) or xp['en'][planet]})")
 
 
 def place_de(where):
@@ -243,6 +292,14 @@ def place_de(where):
     if "/" not in where:
         return NODE_DE.get(where, where)
     planet, node = where.split("/", 1)
+    known = REGION.get(droptable.place_key(planet, node))
+    if known:
+        return known
+    m = re.match(r"^Endless: (?:Tier (\d+)|Repeated Rewards)", node)
+    if m:
+        return "Der Rundkurs (Duviri), " + (f"Stufe {m[1]}" if m[1] else "Wiederholung")
+    if node in TYPE_DE:  # Fornax: der "Knoten" heißt wie die Missionsart
+        return PLANET_DE.get(planet, planet)
     return f"{NODE_DE.get(node, node)} ({PLANET_DE.get(planet, planet)})"
 
 
@@ -254,7 +311,9 @@ def describe(loc, chance):
         return f"Kopfgeld {place} ({loc['level']}){rot} · {pct}"
     if loc["kind"] == "mission":
         t = loc.get("type") or ""
-        t_de = TYPE_DE.get(t, t)
+        if loc["where"] == "Void Storm":
+            return f"Void-Sturm im Railjack ({PLANET_DE.get(t, t)}){rot} · {pct}"
+        t_de = {"Hard": "Stahlpfad", "Steel Path": "Stahlpfad", "Normal": ""}.get(t, TYPE_DE.get(t, t))
         return f"{place_de(loc['where'])}{f' – {t_de}' if t_de else ''}{rot} · {pct}"
     if loc["kind"] == "vendor":
         return vendor_de(loc["where"])
@@ -287,20 +346,34 @@ def tip_for(loc):
     return FRAME_TIP.get(loc.get("type") or "")
 
 
-# Wann gibt es welche Rotation? (Muster A-A-B-C, danach wieder von vorn)
-ROT_HINT = {
-    ("Survival", "A"): "Rotation A: Minute 5 und 10", ("Survival", "B"): "Rotation B: Minute 15", ("Survival", "C"): "Rotation C: ab Minute 20, dann alle 20 Minuten",
-    ("Defense", "A"): "Rotation A: Welle 5 und 10", ("Defense", "B"): "Rotation B: Welle 15", ("Defense", "C"): "Rotation C: Welle 20, 40, 60 …",
-    ("Interception", "A"): "Rotation A: Runde 1 und 2", ("Interception", "B"): "Rotation B: Runde 3", ("Interception", "C"): "Rotation C: Runde 4, 8, 12 …",
-    ("Excavation", "A"): "Rotation A: Bohrer 1 und 2", ("Excavation", "B"): "Rotation B: Bohrer 3", ("Excavation", "C"): "Rotation C: Bohrer 4, 8, 12 …",
-    ("Spy", "A"): "Rotation A: 1 Tresor geknackt", ("Spy", "B"): "Rotation B: 2 Tresore", ("Spy", "C"): "Rotation C: alle 3 Tresore",
+# Wann gibt es welche Rotation? Muster A-A-B-C, danach von vorn. (Schritt, Einheit) je Missionsart, Quelle: Wiki "Mission Rewards".
+AABC = {
+    "Survival": (5, "Minute"), "Defense": (3, "Welle"), "Mirror Defense": (2, "Welle"), "Interception": (1, "Runde"),
+    "Excavation": (1, "Bohrer"), "Infested Salvage": (1, "Runde"), "Alchemy": (1, "Runde"), "Defection": (2, "Trupp"),
+    "Void Flood": (3, "Riss"), "Void Cascade": (4, "Exolizer"), "Void Armageddon": (3, "Welle"), "Sanctuary Onslaught": (2, "Zone"),
 }
-SKIP_MT = {"MT_PVP", "MT_PVPVE", "MT_LANDSCAPE"}
+ROT_FIX = {
+    "Spy": ("1 Tresor geknackt", "2 Tresore geknackt", "alle 3 Tresore geknackt"),
+    "Caches": ("1. Versteck gefunden", "2. Versteck gefunden", "alle 3 Verstecke gefunden"),
+    "Rush": ("1 Transporter zerstört", "2 Transporter zerstört", "alle 3 Transporter zerstört"),
+    "Disruption": ("Runde 1 mit 1 bis 3 Leitern", "z. B. Runde 1 mit 4 Leitern oder Runde 2 mit 3 bis 4", "Runde 3 mit 4 Leitern, ab Runde 4 mit 3 bis 4"),
+}
 
 
-def relic_key(unique_last):
-    """'T4VoidProjectionEBronze' -> 'T4VoidProjectionE' (Veredelungsstufe weglassen)."""
-    return re.sub(r"(Bronze|Silver|Gold|Platinum)$", "", unique_last)
+def rot_hint(mtype, letter):
+    if not letter:
+        return "am Missionsende"
+    if letter not in "ABC":
+        return ""  # mehrere Rotationen zusammengefasst
+    k = "ABC".index(letter)
+    if mtype in ROT_FIX:
+        return f"Rotation {letter}: {ROT_FIX[mtype][k]}"
+    if mtype in AABC:
+        step, unit = AABC[mtype]
+        plural = {"Minute": "Minuten", "Welle": "Wellen", "Runde": "Runden", "Trupp": "Trupps", "Riss": "Risse", "Zone": "Zonen"}.get(unit, unit)
+        when = [f"{step} und {2 * step}", f"{3 * step}", f"{4 * step}"][k]
+        return f"Rotation {letter}: {unit} {when}, danach alle {4 * step} {plural}"
+    return ""
 
 
 def mission_type_en(region, xp):
@@ -308,59 +381,74 @@ def mission_type_en(region, xp):
     return t.title() if t.isupper() else t
 
 
-def mission_relic_sources(xp):
-    """Relikt-Kennung (z. B. T4VoidProjectionEBronze) -> [(score, text, tip, rotations-hinweis)] aus den offiziellen Belohnungstabellen der Sternenkarte."""
+def mission_relic_sources(xp, drops):
+    """Relikt ("Lith A14") -> [(score, text, tip, rotations-hinweis)] aus der offiziellen Drop-Tabelle."""
+    types = {}  # Missionsart aus dem Spiel: die Drop-Tabelle nennt z. B. Spiegel-Verteidigung nur "Defense"
+    for r in xp["regions"].values():
+        types.setdefault(droptable.place_key(xp["en"].get(r.get("systemName", ""), ""), xp["en"].get(r.get("name", ""), "")), mission_type_en(r, xp))
     out = {}
-    rewards = xp["rewards"]
-    for region in xp["regions"].values():
-        if region.get("missionType") in SKIP_MT:
+    for m in droptable.missions(drops):
+        if m["mode"] in ("Conclave", "Hard", "Normal"):  # PvP und Duviri-Stufen ohne eigenen Knoten
             continue
-        node, planet = xp["en"].get(region.get("name", ""), ""), xp["en"].get(region.get("systemName", ""), "")
-        if not node or not planet:
-            continue
-        mtype = mission_type_en(region, xp)
-        for man in region.get("rewardManifests") or []:
-            rots = rewards.get(man) or []
-            for k, rot in enumerate(rots):
-                letter = "ABC"[k] if len(rots) > 1 and k < 3 else None
-                for e in rot:
-                    if "/Projections/" not in e.get("type", ""):
-                        continue
-                    chance = round(e.get("probability", 0) * 100, 2)
-                    loc = {"kind": "mission", "where": f"{planet}/{node}", "type": mtype, "rot": letter}
-                    hint = ROT_HINT.get((mtype, letter), "" if letter else "am Missionsende")
-                    key = e["type"].rsplit("/", 1)[-1]
-                    radiant = key.endswith("Platinum")  # manche Orte geben das Relikt gleich strahlend
-                    text = describe(loc, chance) + (" · strahlend" if radiant else "")
-                    out.setdefault(relic_key(key), []).append((score(loc, chance), text, tip_for(loc), hint))
+        real = types.get(m["key"])
+        mtype = m["sub"] if m["sub"] == "Caches" else real if real == "Mirror Defense" else m["mode"]
+        for letter, rewards in m["rots"]:
+            for name, chance in rewards:
+                x = re.match(r"^((?:Lith|Meso|Neo|Axi|Requiem) \S+) Relic( \(Radiant\))?$", name)
+                if not x:
+                    continue
+                loc = {"kind": "mission", "where": f"{m['planet']}/{m['node']}", "type": mtype, "rot": letter}
+                text = describe(loc, chance) + (" · strahlend" if x[2] else "")
+                out.setdefault(x[1], []).append((score(loc, chance), text, tip_for(loc), rot_hint(mtype, letter)))
     return out
 
 
-def build_relic_index(relics, xp=None):
+def build_relic_index(relics, xp, drops):
     """'Lith B8' -> {'vaulted': bool, 'best': [beste Orte]}.
 
-    Quelle: offizielle Belohnungstabellen (warframe-public-export-plus), sonst die Drop-Orte aus WFCD."""
-    from_missions = mission_relic_sources(xp) if xp else {}
+    Quelle: Missionen der offiziellen Drop-Tabelle, sonst weitere Orte (Kopfgelder usw.) aus WFCD."""
+    from_missions = mission_relic_sources(xp, drops)
     index = {}
     for r in relics:
         if not r.get("name", "").endswith(" Intact"):
             continue
         base = r["name"][: -len(" Intact")]
-        options = list(from_missions.get(relic_key(r["uniqueName"].rsplit("/", 1)[-1]), []))
+        options = list(from_missions.get(base, []))
         if not options:
-            for d in r.get("locations") or []:
+            for d in r.get("drops") or []:
                 loc = parse_location(d.get("location", ""))
                 if loc["kind"] == "relic":
                     continue
-                options.append((score(loc, d.get("chance")), describe(loc, d.get("chance")), tip_for(loc), ROT_HINT.get((loc.get("type"), loc.get("rot")), "")))
+                options.append((score(loc, d.get("chance")), describe(loc, d.get("chance")), tip_for(loc), rot_hint(loc.get("type"), loc.get("rot")) if loc.get("rot") else ""))
         options.sort(key=lambda o: -o[0])
         seen, uniq = set(), []
         for o in options:  # derselbe Ort taucht manchmal doppelt auf
             if o[1] not in seen:
                 seen.add(o[1])
                 uniq.append(o)
-        index[base] = {"vaulted": not uniq, "best": uniq[:5]}
+        places = {d.get("location", "").split("/")[0] for d in r.get("drops") or []}
+        index[base] = {"vaulted": not uniq, "best": uniq[:5], "legend": places == {"Perita"}}
     return index
+
+
+def requiem_eterna(xp, drops, relic_index, de):
+    """Das Requiem-Relikt "Eterna" (seit März 2026) hat keine Veredelungsstufen und fehlt darum in der normalen Schleife."""
+    rel = next(((u, r) for u, r in xp["relics"].items() if r.get("era") == "Requiem" and r.get("category") == "Eterna"), None)
+    if not rel:
+        return None
+    rewards = [e for rot in xp["rewards"].get(rel[1]["rewardManifest"]) or [] for e in rot]
+    where = []
+    for t in drops.get("transientRewards") or []:
+        for n, c in droptable.merge(t.get("rewards") or []):
+            if n == "Requiem Eterna Relic":
+                where.append((c, {"Kuva Flood": "Kuva-Flut", "Kuva Siphon": "Kuva-Siphon"}.get(t["objectiveName"], t["objectiveName"])))
+    rw = []
+    for e in rewards:
+        uid = e["type"].replace("/StoreItems", "")
+        key = xp["upgrades"].get(uid, {}).get("name", "")
+        rw.append({"n": xp["en"].get(key, "") or uid.rsplit("/", 1)[-1], "i": None, "c": round(100 / len(rewards), 2), "r": "Common", "d": None, "p": uid.rsplit("/", 1)[-1]})
+    return {"u": rel[0].rsplit("/", 1)[-1], "v": not where, "rw": rw,
+            "best": [{"text": f"{n} · {c:g} %".replace(".", ","), "rh": "am Missionsende"} for c, n in sorted(where, reverse=True)]}
 
 
 def farm_for_part(comp, relic_index, limit=3):
@@ -423,11 +511,20 @@ def part_name_from_id(uid):
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", word)
 
 
+# Üblicher Dukatenwert, falls er für ganz neue Teile noch in keiner Quelle steht
+DUCATS_USUAL = {"Common": 15, "Uncommon": 45, "Rare": 100}
+
+
+def relic_rarity(chance):
+    """Seltenheit nach der Chance im intakten Relikt. (Die Drop-Tabelle nennt auch die häufigen 25,33 % "Uncommon".)"""
+    return None if chance is None else "Common" if chance >= 20 else "Uncommon" if chance >= 10 else "Rare"
+
+
 def describe_rarity(chance):
     if chance is None:
         return "?"
     if chance >= 20:
-        return "häufig"
+        return "gewöhnlich"
     if chance >= 10:
         return "ungewöhnlich"
     return "selten"
@@ -437,6 +534,9 @@ def build(out_dir):
     version, data = fetch_package()
     ws = fetch_worldstate()
     xp = fetch_export_plus()
+    drops = droptable.fetch()
+    planet_res(xp)
+    learn_regions(xp)
     de = data["de"]
     # Offizielle Missionstypen ergänzen (z. B. Defection -> Seitenwechsel)
     mt_en, mt_de = ws["missionTypes"]
@@ -447,13 +547,15 @@ def build(out_dir):
         d = de.get(n["uniqueName"]) or {}
         NODE_DE.setdefault(n.get("name"), nice(d.get("name") or n["name"]))
         PLANET_DE.setdefault(n.get("systemName"), d.get("systemName") or n.get("systemName"))
+    for alias, planet in droptable.PLANET_ALIAS.items():
+        PLANET_DE[alias] = PLANET_DE.get(planet, planet)
     components = {c["uniqueName"]: c for c in data["Components"]}
     # Ressourcen (Orokin-Zelle, Neuralsensoren …) für den Bau-Check
     resources = {}
     for f in ["Misc", "Resources", "Gear", "Components"]:
         for x in data[f]:
             resources.setdefault(x["uniqueName"], x)
-    relic_index = build_relic_index(data["Relics"], xp)
+    relic_index = build_relic_index(data["Relics"], xp, drops)
     used_res = {}
 
     def res_entry(uid, count):
@@ -564,11 +666,33 @@ def build(out_dir):
             comp = components.get(uid, {})
             rewards.append({
                 "n": rw["item"]["name"], "i": part_owner.get(uid) or owner_by_name(rw["item"]["name"]), "c": rw.get("chance"),
-                "r": rw.get("rarity"), "d": comp.get("ducats"),
+                "r": relic_rarity(rw.get("chance")), "d": comp.get("ducats") or comp.get("primeSellingPrice") or xp["ducats"].get(uid)
+                or (DUCATS_USUAL.get(relic_rarity(rw.get("chance"))) if " Prime " in rw["item"]["name"] else None),
                 "p": uid.rsplit("/", 1)[-1],  # Rezept-Name wie im EE.log ("PrimeBowGrip")
             })
         rewards.sort(key=lambda x: -(x["c"] or 0))
-        relics[base] = {"u": r["uniqueName"].rsplit("/", 1)[-1], "v": info["vaulted"], "best": [{"text": t, **({"tip": tip} if tip else {}), **({"rh": rh} if rh else {})} for _, t, tip, rh in info["best"][:5]], "rw": rewards}
+        relics[base] = {"u": r["uniqueName"].rsplit("/", 1)[-1], "v": info["vaulted"], **({"pl": 1} if info.get("legend") else {}), "best": [{"text": t, **({"tip": tip} if tip else {}), **({"rh": rh} if rh else {})} for _, t, tip, rh in info["best"][:5]], "rw": rewards}
+
+    eterna = requiem_eterna(xp, drops, relic_index, de)
+    if eterna:
+        relics["Requiem Eterna"] = eterna
+    # Vault-Status aus den Relikten selbst: ein Prime-Item ist im Vault, sobald ein Teil in keinem aktuellen Relikt steckt.
+    # "legend": Prime Legends (seit Update 45 dauerhaft auf Perita), wandert also nicht mehr in den Vault.
+    live, legend, known = set(), set(), set()
+    for x in relics.values():
+        for rw in x["rw"]:
+            if rw.get("i"):
+                known.add((rw["i"], rw["n"]))
+                if not x["v"]:
+                    live.add((rw["i"], rw["n"]))
+                    if x.get("pl"):
+                        legend.add(rw["i"])
+    for uid, it in items.items():
+        mine = {k for k in known if k[0] == uid}
+        if it["prime"] and mine:
+            it["vaulted"] = not mine <= live
+        if uid in legend:
+            it["legend"] = True
 
     data_items = sorted(items.values(), key=lambda x: (x["group"], x["name"]))
     write(f"{out_dir}/items.json", {"source": f"@wfcd/items {version}", "count": len(data_items), "items": data_items})
@@ -578,7 +702,7 @@ def build(out_dir):
         if w:
             where[en] = w
     write(f"{out_dir}/farm.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']}", "farm": farm, "resWhere": where, "nodeFaction": node_factions(xp)})
-    write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version} + warframe-public-export-plus {xp['version']} (Belohnungstabellen)", "relics": relics})
+    write(f"{out_dir}/relics.json", {"source": f"@wfcd/items {version} + offizielle Drop-Tabelle vom {droptable.stamp(drops)}", "asOf": droptable.stamp(drops), "relics": relics})
     mods = build_mods(data["Mods"], de)
     write(f"{out_dir}/mods.json", {"source": f"@wfcd/items {version}", "count": len(mods), "mods": mods})
     names = build_inventory_names(data, de, items, farm, mods, used_res)

@@ -18,7 +18,7 @@ window.WFH_META = {
   ],
   frames: [
     { name: "Saryn Prime", why: "Gift-Flächenschaden über die ganze Karte, perfekt für Überleben." },
-    { name: "Wisp Prime", why: "Unsichtbar, stellt Buffs auf. Sehr entspannt zu spielen." },
+    { name: "Wisp Prime", why: "In der Luft unsichtbar, stellt Buffs auf. Sehr entspannt zu spielen." },
     { name: "Citrine Prime", why: "Kristalle heilen und verteilen Status. Unterstützt das Team ohne viel Aufwand." },
     { name: "Gauss Prime", why: "Schnell, robust, mit viel Flächenschaden. Wenig komplizierte Mechanik." },
     { name: "Khora Prime", why: "Fesselt Gegnergruppen und hat einen Plünder-Effekt. Gut zum Farmen." },

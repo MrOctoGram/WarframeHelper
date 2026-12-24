@@ -145,7 +145,7 @@
     // Stahlpfad-Risse in deinen Relikt-Stufen
     const tiers = new Set(watch?.relicTiers || []);
     for (const f of world?.fissures || []) {
-      if (!f.isHard || f.isStorm || !live(f) || !(tiers.has(f.tier) || f.tier === "Omnia") || !PREFERRED.test(f.missionTypeKey || f.missionType || "")) continue;
+      if (!f.isHard || f.isStorm || !live(f) || !(tiers.has(f.tier) || (f.tier === "Omnia" && [...tiers].some((t) => t !== "Requiem"))) || !PREFERRED.test(f.missionTypeKey || f.missionType || "")) continue;
       out.push({ id: `fis:${f.id}`, kind: "fissure", prio: 3, until: f.expiry, title: `Stahlpfad-Riss: ${f.tier === "Omnia" ? "alle Stufen" : f.tier} · ${tr(f.missionType)}`,
         body: `${tr(f.node)} bis ${hhmm(f.expiry)}. Du hast lohnende Relikte dieser Stufe.`, url: "#/relics" });
     }
@@ -153,7 +153,7 @@
   }
 
   // Aktuelles Schiedsgericht aus dem Zeitplan [[Sekunden, Knoten], …]
-  const FACTION_DE = { FC_GRINEER: "Grineer", FC_CORPUS: "Corpus", FC_INFESTATION: "Befallene", FC_OROKIN: "Korrumpierte", FC_MITW: "Das Raunen", FC_SCALDRA: "Scaldra", FC_TECHROT: "Techrot", FC_SENTIENT: "Sentients" };
+  const FACTION_DE = { FC_GRINEER: "Grineer", FC_GRINEER_KUVA: "Kuva-Grineer", FC_CORPUS: "Corpus", FC_INFESTATION: "Befallene", FC_OROKIN: "Korrumpierte", FC_MITW: "Das Raunen", FC_SCALDRA: "Scaldra", FC_TECHROT: "Techrot", FC_SENTIENT: "Sentients" };
   function currentArbitration(arbys, nodes, now = Date.now()) {
     if (!arbys?.length) return null;
     const t = now / 1000;

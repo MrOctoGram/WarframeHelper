@@ -67,7 +67,7 @@ window.WFH_DAILY = (api) => {
     return c.desc;
   };
   const nwTitle = (c) => { const t = c.title.replace(/^Season (?:Weekly |Daily )?(?:Hard )?/, ""); return (state.glossary || {})[titleCase(t)] || t; };
-  const ARCHI = { CT_LAB: ["Tiefe Archimedea", "Sanctum Anatomica (Deimos), bei Necraloid"], CT_HEX: ["Temporale Archimedea", "Höllvania (1999), bei Kaya im Hex-Bunker"] };
+  const ARCHI = { CT_LAB: ["Tiefe Archimedea", "Sanctum Anatomica (Deimos), bei Necraloid"], CT_HEX: ["Temporale Archimedea", "Höllvania Central Mall (1999), bei Kaya"] };
   const archiKey = (t) => String(t || "").replace(/\s/g, "");
 
   // ---------- Gespeicherte Häkchen ----------
@@ -142,7 +142,7 @@ window.WFH_DAILY = (api) => {
       weekly.push({ id: `archi-${k}`, key: `archi-${k}#${wk}`, t: name, icon: "◇", sub: `${esc(where)} · Belohnungen nur einmal pro Woche`, ends: a.expiry });
     }
     weekly.push({ id: "netracells", key: `netracells#${wk}`, t: "Netracells (5×)", icon: "◇", sub: "Bei Tagfer im Sanctum Anatomica, Arkana und Archon-Scherben" });
-    weekly.push({ id: "kahl", key: `kahl#${wk}`, t: "Kahls Garnison: Wochenmission", icon: "✚", sub: "Kahl-Mission auf der Erde, Ansehen für Steinkreise (Archon-Scherben)" });
+    weekly.push({ id: "kahl", key: `kahl#${wk}`, t: "Kahls Garnison: Wochenmission", icon: "✚", sub: "Narmer-Mission im Lager des Drifters (Erde), gibt Vorräte für Chippers Laden" });
     weekly.push({ id: "ayatan", key: `ayatan#${wk}`, t: "Maroos Ayatan-Schatzsuche", icon: "✧", sub: "Maroos Basar (Mars): garantierte Ayatan-Skulptur, gibt Endo" });
 
     // Eigene Aufgaben
@@ -222,9 +222,10 @@ window.WFH_DAILY = (api) => {
   function vault() {
     const key = `${state.items.length}|${state.world?.vaultTrader?.expiry || ""}`;
     if (vcache?.key === key) return vcache;
-    const frames = state.items.filter((i) => i.prime && !i.vaulted && i.group === "Warframes" && i.released && i.released > "2016");
+    // Prime Legends (Perita) und das alte Valkyr-Set (Railjack-Verstecke) droppen dauerhaft und zählen hier nicht
+    const frames = state.items.filter((i) => i.prime && !i.vaulted && !i.legend && i.group === "Warframes" && i.released && i.released > "2020");
     const dates = [...new Set(frames.map((i) => i.released))].sort().slice(0, 2);
-    const soon = new Set(state.items.filter((i) => i.prime && !i.vaulted && dates.includes(i.released)).map((i) => i.id));
+    const soon = new Set(state.items.filter((i) => i.prime && !i.vaulted && !i.legend && dates.includes(i.released)).map((i) => i.id));
     const varzia = new Set(), varziaU = new Set();
     const vt = state.world?.vaultTrader;
     if (vt && new Date(vt.expiry) > Date.now()) for (const x of vt.inventory || []) {

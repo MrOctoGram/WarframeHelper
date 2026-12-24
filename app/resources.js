@@ -91,9 +91,9 @@ window.WFH_RES = function (api) {
     for (const [k, n] of Object.entries(ms.nodes)) {
       if (/PVP/.test(n.t || "")) continue; // Conclave zählt nicht
       let best = null;
-      n.d.forEach((di) => ms.decks[di].forEach((rot, ri) => rot.forEach((e) => {
+      n.d.forEach((di, dn) => ms.decks[di].forEach((rot, ri) => rot.forEach((e) => {
         if (e[0] !== r.de) return;
-        if (!best || e[1] > best.c) best = { c: e[1], cnt: e[2], rot: ms.decks[di].length > 1 ? "ABCDEFGH"[ri] : "" };
+        if (!best || e[1] > best.c) best = { c: e[1], cnt: e[2], rot: ms.decks[di].length > 1 ? "ABCDEFGH"[ri] : "", cache: n.dn?.[dn] === "Caches" ? ri + 1 : 0 };
       })));
       if (best) out.push({ k, n, ...best });
     }
@@ -124,7 +124,7 @@ window.WFH_RES = function (api) {
       rows.push(["Alternativen", `${itemLink("Khora")} (${modLink("Pilfering Strangledome")}), ${itemLink("Hydroid")} (${modLink("Pilfering Swarm")}), ${itemLink("Atlas")} (${modLink("Ore Gaze")}). Beute-Fähigkeiten stapeln nicht: Einer im Trupp reicht.`]);
       rows.push(["Begleiter", `${itemLink("Smeeta Kavat")} mit ${modLink("Charm")}: kann doppelte Ressourcen-Aufsammlung auslösen. Sonst ein Begleiter mit ${modLink("Vacuum")} oder ${modLink("Fetch")}, damit du nichts liegen lässt.`]);
     }
-    if (r.drops?.some((d) => /Caches/.test(d.text))) rows.push(["Behälter", `${modLink("Animal Instinct")} am Begleiter zeigt Behälter und Beute auf der Minikarte; Sabotage-Caches (Rotation C) haben oft die seltenen Ressourcen.`]);
+    if (r.drops?.some((d) => /Verstecke|Caches/.test(d.text))) rows.push(["Behälter", `${modLink("Animal Instinct")} am Begleiter zeigt Behälter und Beute auf der Minikarte; im 3. Versteck einer Mission (Rotation C) liegen oft die seltenen Ressourcen.`]);
     if (k === "fish") rows.push(["Werkzeug", "Angelspeer und Köder beim Fischer im Hub kaufen; nachts beißen andere Fische. Ausnehmen beim Fischer gibt die Teile (Schuppen, Öl, Fleisch)."]);
     if (k === "gem") rows.push(["Werkzeug", "Bergbau-Laser beim Händler im Hub kaufen (besserer Laser = seltene Adern). Erst roh abbauen, dann beim Händler veredeln."]);
     if (k === "railjack") rows.push(["Railjack", "Railjack-Missionen (Proxima): Wracks und Asteroiden abbauen, Behälter im Weltraum aufsammeln. Beute-Fähigkeiten wirken hier nicht."]);
@@ -177,7 +177,7 @@ window.WFH_RES = function (api) {
         ${r.pl?.length ? `<div class="linkrow small">${r.pl.map((p) => `<span class="pill">${esc(p)}</span>`).join("")}</div>` : ""}
         ${nodeRows ? `<h3 class="h3">Am besten farmen</h3><div class="m sub">Überleben und Verteidigung auf den passenden Planeten, Empfehlung zuerst.</div><ul class="opts">${nodeRows}</ul>` : ""}
         ${bestNode ? api.elemHtml(bestNode.n.n) : ""}
-        ${rewards.length ? `<h3 class="h3">Als Missions-Belohnung</h3><ul class="opts">${rewards.map((x) => `<li class="${PREF.test(x.n.t) ? "best" : "alt"}">${nodeLine(x.k, x.n, `${x.rot ? `, Rotation ${x.rot}` : ""} · ${String(x.c).replace(".", ",")} %${x.cnt > 1 ? ` · ×${fmt(x.cnt)}` : ""}`)}</li>`).join("")}</ul>` : ""}
+        ${rewards.length ? `<h3 class="h3">Als Missions-Belohnung</h3><ul class="opts">${rewards.map((x) => `<li class="${PREF.test(x.n.t) ? "best" : "alt"}">${nodeLine(x.k, x.n, `${x.cache ? `, ${x.cache}. Versteck` : x.rot ? `, Rotation ${x.rot}` : ""} · ${String(x.c).replace(".", ",")} %${x.cnt > 1 ? ` · ×${fmt(x.cnt)}` : ""}`)}</li>`).join("")}</ul>` : ""}
         ${extra.length ? `<h3 class="h3">Außerdem</h3><ul class="opts">${extra.map((o) => `<li class="alt">${api.linkify(o.text)}${o.tip ? `<span class="tip">Tipp: ${api.linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${r.drops?.length ? `<h3 class="h3">Drop-Tabellen</h3><ul class="opts">${r.drops.map((o) => `<li class="alt">${api.linkify(o.text)}</li>`).join("")}</ul>` : ""}
         ${!r.src && !nodeRows && !rewards.length && !extra.length && !r.drops?.length ? `<div class="m">Keine Fundorte in den Daten. <a href="https://wiki.warframe.com/w/${encodeURIComponent(n.replace(/ /g, "_"))}" target="_blank" rel="noopener">Im Wiki nachsehen ↗</a></div>` : ""}
