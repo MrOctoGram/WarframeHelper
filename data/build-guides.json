@@ -1,0 +1,129 @@
+{
+ "_hinweis": "Anleitungen zu den Vorschlägen aus app/builds.js (STARTERS), Schlüssel = key. Mod-, Arkana- und Fähigkeitsnamen in alts/order/where/why/perCorpse englisch, Texte deutsch. {range:25} = Grundreichweite in m, wird mit der Reichweite des Builds verrechnet.",
+ "guides": {
+  "nekros-desecrate": {
+   "lead": "Holt aus jeder Leiche eine zweite Chance auf Beute. Einmal einschalten, dann läuft er fast von selbst.",
+   "good": [
+    "Überleben",
+    "Verteidigung",
+    "Ressourcen farmen"
+   ],
+   "ease": 5,
+   "easeText": "sehr einfach",
+   "key": 3,
+   "perCorpse": "Desecrate",
+   "steps": [
+    {
+     "ab": 3,
+     "t": "Entweihen einschalten und anlassen",
+     "d": "Es läuft weiter, bis du es ausschaltest. Mit Ausrauben kostet jede Leiche ein wenig Gesundheit statt Energie."
+    },
+    {
+     "icon": "place",
+      "t": "Bei den Leichen bleiben",
+     "d": "Alles im Umkreis von {range:25} wird verwertet, bis zu 3 Leichen pro Sekunde. Such dir einen Platz, an dem die Gegner zu dir kommen."
+    },
+    {
+     "icon": "orb",
+      "t": "Gesundheitskugeln einsammeln",
+     "d": "Sie zahlen Entweihen zurück und füllen dank Gleichgewicht auch deine Energie. Lauf also regelmäßig durch die Beute."
+    },
+    {
+     "ab": 4,
+     "t": "Energie in Schatten der Toten stecken",
+     "d": "Nach einigen Kills rufst du bis zu 7 Schatten, die mitkämpfen und Feuer abfangen. Nochmal wirken heilt sie."
+    },
+    {
+     "ab": 2,
+     "t": "Wird es eng: Schrecken",
+     "d": "Gegner im Umkreis von {range:15} fliehen, greifen nicht an und verlieren Rüstung. Gut zum Wiederbeleben."
+    }
+   ],
+   "statNote": "Für die Beute zählt nur die Reichweite. Stärke und Dauer helfen den Schatten und Schrecken. Im Endausbau kommt die Rüstung aus den Gesundheitskugeln, bis zu 1.350 zusätzlich.",
+   "alts": {
+    "Rejuvenation": [
+     "Dreamer's Bond",
+     "Energy Siphon",
+     "Corrosive Projection"
+    ],
+    "Cunning Drift": [
+     "Power Drift",
+     "Sure Footed"
+    ],
+    "Despoil": [
+     "Streamline",
+     "Fleeting Expertise"
+    ],
+    "Primed Flow": [
+     "Flow"
+    ],
+    "Augur Reach": [
+     "Overextended",
+     "Intensify"
+    ],
+    "Vitality": [
+     "Umbral Vitality",
+     "Vigor"
+    ],
+    "Adaptation": [
+     "Steel Fiber",
+     "Umbral Fiber"
+    ],
+    "Health Conversion": [
+     "Gladiator Aegis",
+     "Rapid Resilience"
+    ],
+    "Arcane Blessing": [
+     "Arcane Grace",
+     "Arcane Guardian"
+    ]
+   },
+   "order": [
+    "Despoil",
+    "Equilibrium",
+    "Health Conversion",
+    "Augur Reach",
+    "Stretch",
+    "Vitality",
+    "Adaptation",
+    "Rejuvenation",
+    "Primed Flow",
+    "Cunning Drift"
+   ],
+   "where": {
+    "Rejuvenation": "Nightwave-Angebote, 20 Creds (wechselndes Angebot)",
+    "Adaptation": "Schiedsgericht, Rotation A und B",
+    "Health Conversion": "Cephalon Simaris, 100.000 Ansehen",
+    "Arcane Blessing": "Circulus (Lua), Rotation C, oder bei Archimedean Yonta"
+   },
+   "why": {
+    "Rejuvenation": "Heilt dauerhaft und gleicht aus, was Entweihen an Gesundheit kostet. Heilt auch deine Schatten.",
+    "Dreamer's Bond": "Gibt dauerhaft etwas Gesundheit und Energie.",
+    "Energy Siphon": "Gibt dauerhaft Energie für Schatten und Schrecken.",
+    "Corrosive Projection": "Nimmt Gegnern Rüstung, damit sie schneller fallen und mehr Leichen liegen.",
+    "Cunning Drift": "Mehr Reichweite, ohne einen normalen Slot zu belegen.",
+    "Power Drift": "Etwas Stärke für die Schatten und mehr Standfestigkeit.",
+    "Despoil": "Der Kern des Builds: Entweihen kostet Gesundheit statt Energie, deine Energie bleibt frei.",
+    "Equilibrium": "Gesundheitskugeln geben auch Energie. Davon lässt Entweihen reichlich fallen.",
+    "Primed Flow": "Großer Energievorrat, damit Schatten der Toten immer bereitsteht.",
+    "Flow": "Mehr Energievorrat für Schatten der Toten.",
+    "Stretch": "Entweihen erreicht Leichen weiter weg.",
+    "Augur Reach": "Noch mehr Reichweite, ohne Nachteil.",
+    "Overextended": "Sehr viel Reichweite, dafür schwächere Schatten.",
+    "Intensify": "Bringt der Beute nichts, macht aber die Schatten stärker.",
+    "Vitality": "Mehr Gesundheit als Puffer, weil Entweihen davon lebt.",
+    "Umbral Vitality": "Mehr Gesundheit als Puffer, weil Entweihen davon lebt.",
+    "Adaptation": "Du steckst nach ein paar Treffern bis zu 90 % weniger von derselben Schadensart ein.",
+    "Steel Fiber": "Mehr Rüstung schützt deine Gesundheit.",
+    "Umbral Fiber": "Mehr Rüstung schützt deine Gesundheit.",
+    "Gladiator Aegis": "Noch etwas Rüstung obendrauf.",
+    "Health Conversion": "Jede Gesundheitskugel gibt Rüstung, bis zu dreimal stapelbar. Der Verbrauch durch Entweihen baut die Stapel nicht ab.",
+    "Rapid Resilience": "Brand, Gift und andere Statuseffekte klingen schneller ab.",
+    "Arcane Blessing": "Jede Gesundheitskugel erhöht deine maximale Gesundheit, voll gestapelt um 1.200. Hält bis zum Tod.",
+    "Arcane Grace": "Heilt dich nach Treffern über Zeit.",
+    "Arcane Guardian": "Gibt nach Treffern zeitweise viel Rüstung.",
+    "Molt Augmented": "Mit jedem Kill mehr Stärke, das macht die Schatten kräftiger."
+   }
+  }
+ }
+}
