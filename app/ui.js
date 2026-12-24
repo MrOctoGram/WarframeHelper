@@ -83,8 +83,8 @@
     .observe(document.body, { childList: true, subtree: true });
 
   // ---------- Tastenkürzel (PC) ----------
-  // 1–8 wechselt den Bereich, C öffnet/schließt das Cockpit, / springt in die Suche, Esc schließt.
-  const KEYS = ["plan", "heute", "mastery", "parts", "relics", "mods", "builds", "mehr"];
+  // 1–6 wechselt den Bereich, C öffnet/schließt das Cockpit, / springt in die Suche (sonst ins Wiki), Esc schließt.
+  const KEYS = ["wiki", "builds", "cockpit", "heute", "mastery", "mehr"];
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
@@ -92,11 +92,12 @@
       if (e.key === "Escape") t.blur();
       return;
     }
-    if (/^[1-8]$/.test(e.key)) { location.hash = "#/" + KEYS[Number(e.key) - 1]; e.preventDefault(); return; }
-    if (e.key === "c" || e.key === "C") { location.hash = location.hash.startsWith("#/cockpit") ? "#/plan" : "#/cockpit"; e.preventDefault(); return; }
+    if (/^[1-6]$/.test(e.key)) { location.hash = "#/" + KEYS[Number(e.key) - 1]; e.preventDefault(); return; }
+    if (e.key === "c" || e.key === "C") { location.hash = location.hash.startsWith("#/cockpit") ? window.WFHNav?.last() || "#/wiki" : "#/cockpit"; e.preventDefault(); return; }
     if (e.key === "/") {
-      const s = $$(".view:not([hidden]) input[type=search], #page-view:not([hidden]) input[type=search], #plan-search").find((x) => x.offsetParent);
-      if (s) { e.preventDefault(); s.focus(); s.select(); }
+      const s = $$(".view:not([hidden]) input[type=search], #page-view:not([hidden]) input[type=search]").find((x) => x.offsetParent);
+      e.preventDefault();
+      if (s) { s.focus(); s.select(); } else window.WFHNav?.focusSearch();
     }
   });
 

@@ -9,6 +9,7 @@ window.WFH_COCKPIT = function (api) {
   const pc = () => window.WFHPcView || null;
   const pcSt = () => (pc() && pc().status ? pc().status() : null);
   const on = () => state.page?.kind === "cockpit";
+  const back = () => window.WFHNav?.last() || "#/wiki"; // dahin, wo man vorher war
   const autoOpen = () => { try { return localStorage.getItem(AUTO_KEY) !== "0"; } catch { return true; } };
 
   // ---------- Zustand des Spiels ----------
@@ -180,11 +181,11 @@ window.WFH_COCKPIT = function (api) {
     if (!state.profile || !state.farm) return `<div class="empty">Lade deinen Stand …</div>`;
     const dm = D().mini();
     return `<div class="ck">
-      <header class="ck-top"><a class="ck-brand" href="#/plan" title="Zurück zum Plan (Esc)">Warframe<b>Helper</b></a>
+      <header class="ck-top"><a class="ck-brand" href="${back()}" title="Zurück (Esc)">Warframe<b>Helper</b></a>
         <span class="ck-who">${esc(state.profile.name)}<span class="mr">MR ${state.profile.mr}</span></span><span class="ck-sp"></span>
         <span class="ck-chips" id="ck-chips">${chips()}</span><span class="ck-clock" id="ck-clock">${clock()}</span>
         ${pc()?.isPc ? `<a class="ck-x ck-gear" href="#/pc" title="PC-Programm: Einblendungen, Tasten" aria-label="PC-Programm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></a>` : ""}
-        <a class="ck-x" href="#/plan" title="Cockpit schließen (Esc)" aria-label="Cockpit schließen">×</a></header>
+        <a class="ck-x" href="${back()}" title="Cockpit schließen (Esc)" aria-label="Cockpit schließen">×</a></header>
       <div class="ck-cols">
         <div class="ck-col" id="ck-left">${left()}</div>
         <div class="ck-col" id="ck-mid">${middle()}</div>
@@ -224,7 +225,7 @@ window.WFH_COCKPIT = function (api) {
     try { localStorage.setItem(AUTO_KEY, e.target.checked ? "1" : "0"); } catch {}
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && on() && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { location.hash = "#/plan"; }
+    if (e.key === "Escape" && on() && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { location.hash = back(); }
   });
 
   function L() { return api.L(); }

@@ -433,7 +433,7 @@
     if (location.hash !== COCKPIT) location.hash = COCKPIT;
   }
   function noteHash(e) {
-    const to = location.hash, from = e && e.oldURL ? "#" + (e.oldURL.split("#")[1] || "/plan") : "";
+    const to = location.hash, from = e && e.oldURL ? "#" + (e.oldURL.split("#")[1] || "/wiki") : "";
     if (/^#\/pc$/.test(to) && from && !/^#\/pc\b/.test(from)) {
       pcJump = { from, at: Date.now() };
       if (missionSeen && Date.now() - missionSeen < SWITCH_WINDOW) toCockpit(from);
