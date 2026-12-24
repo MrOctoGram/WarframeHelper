@@ -74,6 +74,8 @@ const ROUTES = [
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/start%3Anekros-desecrate", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
   `#/i/${encodeURIComponent(runItem.id)}`, `#/i/${encodeURIComponent(partItem.id)}`, `#/p/${encodeURIComponent(runKey)}`, `#/p/${encodeURIComponent(bpKey)}`,
+  "#/mechaniken", "#/mech/parazon", "#/mech/lich", "#/mech/risse", "#/mech/gibtsnicht", "#/m/SolNode104", "#/m/SolNode30", "#/m/SolNode309",
+  ...["Lohk", "Power Drain", "Immuno Shield", "Primed Continuity"].map((n) => `#/mod/${encodeURIComponent(mods.find((m) => m.n === n).id)}`),
   `#/r/${encodeURIComponent("Requiem Eterna")}`, ...["pl", "v"].map((k) => `#/r/${encodeURIComponent(Object.keys(relics).find((n) => relics[n][k]))}`),
   "#/ressourcen", "#/res/Orokin%20Cell", "#/res/Neurodes", "#/res/Tellurium", "#/res/Titanium", "#/res/Fish%20Scales", "#/res/Gibtsnicht",
 ];
@@ -186,7 +188,7 @@ function serve() {
     // Neuerungen: „Kenn ich“ klappt die Karte zu, Filter und Tipp des Tages funktionieren
     errors = [];
     must(/Banshee spielt sich komplett anders/.test(await view("#/wiedereinstieg")), "Neuerungen fehlen");
-    await page.locator('#nw-banshee [data-news]').click();
+    await page.locator('#nw-banshee [data-newsdone]').click();
     must((await page.locator("#nw-banshee.done details").count()) === 0 && (await page.locator("#nw-banshee.done").count()) === 1, "Kenn ich");
     await page.locator('[data-newskind="waffe"]').click();
     must((await page.locator("#nw-tau-quest").count()) === 0 && (await page.locator("#nw-tau-waffen").count()) === 1, "Neuerungen filtern");

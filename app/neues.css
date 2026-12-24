@@ -42,3 +42,6 @@
 .nw-tipf { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; }
 .nw-tipb { display: flex; gap: 8px; margin-top: 10px; }
 .nw-tipb .mini { display: inline-flex; align-items: center; }
+/* Karten sehr unterschiedlich hoch: Spalten statt Raster, damit keine Löcher bleiben */
+.nw-up .nw-grid { display: block; columns: 330px; column-gap: 10px; }
+.nw-up .nw-card { break-inside: avoid; margin-bottom: 10px; }

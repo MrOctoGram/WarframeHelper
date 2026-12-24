@@ -35,7 +35,7 @@ window.WFH_NEUES = function (api) {
   function deadlineRow(f) {
     const soon = Date.parse(f.von) > Date.now(), done = isSeen(f.id);
     return `<div class="nw-dl${done ? " done" : ""}">
-      <button class="dchk" data-news="${esc(f.id)}" aria-pressed="${done}" aria-label="${done ? "Nicht erledigt" : "Erledigt"}: ${esc(f.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/><path class="ck" d="M7.5 12.2l3 3 6-6.4"/></svg></button>
+      <button class="dchk" data-newsdone="${esc(f.id)}" aria-pressed="${done}" aria-label="${done ? "Nicht erledigt" : "Erledigt"}: ${esc(f.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/><path class="ck" d="M7.5 12.2l3 3 6-6.4"/></svg></button>
       <div class="nw-dlb"><b>${esc(f.t)}</b><div class="m">${esc(f.s)} <a href="${esc(f.url)}" target="_blank" rel="noopener">Ankündigung</a></div></div>
       <div class="nw-end${soon ? " later" : ""}"><b>${soon ? `ab ${when(f.von)}` : left(f.until)}</b><small>bis ${when(f.until)}</small></div></div>`;
   }
@@ -74,7 +74,7 @@ window.WFH_NEUES = function (api) {
     const done = isSeen(t.id);
     return `<article class="nw-card${done ? " done" : ""}${t.fav && !done ? " fav" : ""}" id="nw-${esc(t.id)}">
       <header><span class="nw-kind">${kindDe[t.k] || ""}</span>${t.fav ? `<span class="tag ready">für dich: ${esc(t.fav)}</span>` : ""}
-        <button class="mini nw-know" data-news="${esc(t.id)}" aria-pressed="${done}">${done ? "Wieder zeigen" : "Kenn ich"}</button></header>
+        <button class="mini nw-know" data-newsdone="${esc(t.id)}" aria-pressed="${done}">${done ? "Wieder zeigen" : "Kenn ich"}</button></header>
       <h3>${esc(t.t)}</h3>${done ? "" : `<p>${api.linkify(t.s)}</p>${standHtml(t, st)}
       ${t.d ? `<details><summary>So geht’s und was sich ändert</summary><ul>${t.d.map((x) => `<li>${api.linkify(x)}</li>`).join("")}</ul></details>` : ""}
       ${t.link ? `<a class="m" href="${esc(t.link[0])}">${esc(t.link[1])} ›</a>` : ""}`}</article>`;
@@ -151,9 +151,9 @@ window.WFH_NEUES = function (api) {
   // ---------- Klicks ----------
   document.addEventListener("click", (ev) => {
     const at = (s) => ev.target.closest?.(s);
-    const s = at("[data-news]");
-    if (s && s.dataset.news) {
-      const m = (state.parts.newsSeen ||= {}), id = s.dataset.news;
+    const s = at("[data-newsdone]");
+    if (s) {
+      const m = (state.parts.newsSeen ||= {}), id = s.dataset.newsdone;
       if (m[id]) delete m[id]; else m[id] = dayKey();
       api.touchParts();
       return;
