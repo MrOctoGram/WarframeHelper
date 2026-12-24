@@ -1233,7 +1233,8 @@
     const buildsHtml = (window.WFHBuilds ? WFHBuilds.itemSection(i) : "") + (window.WFHRiven ? WFHRiven.itemSection(i) : "");
     // Im Spiel schon gestartet: nur Restzeit eintragen, ohne Teile abzuziehen
     const forgeForm = !inFoundry && !done && !st.built && buildNeeds(i).bt ? FY().form(id) : "";
-    return head + `<div class="pgrid"><div class="pcol">${level}${partsHtml}${st.status === "forge" ? "" : buildHtml(i)}${foundryBtn}${forgeForm}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
+    const woher = done || !window.WFHWissen?.woher ? "" : WFHWissen.woher(W(), i);
+    return head + `<div class="pgrid"><div class="pcol">${level}${woher}${partsHtml}${st.status === "forge" ? "" : buildHtml(i)}${foundryBtn}${forgeForm}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
   function partPage(arg) {

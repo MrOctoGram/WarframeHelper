@@ -93,7 +93,7 @@ window.WFHBuilds = (() => {
     if (noRender) setTimeout(syncLine, 2600);
   }
   function syncLine() { const el = document.getElementById("b-sync"); if (el) el.innerHTML = S().partsSync || ""; }
-  function rerender() { if (S().page?.kind?.startsWith("b") || S().view === "builds" || S().page?.kind === "i" || S().page?.kind === "mod") A.render(); if (pick) renderPick(); }
+  function rerender() { if (S().page?.kind?.startsWith("b") || S().view === "builds" || ["i", "m", "mod", "topic"].includes(S().page?.kind)) A.render(); if (pick) renderPick(); }
   const newId = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
   function createBuild(itemId, data = {}) {
