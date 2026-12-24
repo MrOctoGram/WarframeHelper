@@ -1,0 +1,554 @@
+{
+ "_hinweis": "Tipp des Tages (app/tips.js, #/heute und #/tipps). Jeder Tipp ist am Wiki geprüft (q = Quelle). Neue Tipps hinten anhängen, id eindeutig.",
+ "stand": "2026-12-25",
+ "tipps": [
+  {
+   "id": "virus",
+   "k": "Schaden",
+   "t": "Virus verdoppelt den Schaden sofort",
+   "x": "Schon der erste Virus-Status verdoppelt den Schaden an der Gesundheit eines Gegners. Mit zehn Stapeln sind es 325 Prozent mehr. Gegen Schilde und Überschutz hilft Virus nicht.",
+   "q": "https://wiki.warframe.com/w/Damage/Viral_Damage"
+  },
+  {
+   "id": "korrosion",
+   "k": "Schaden",
+   "t": "Korrosion schmilzt Rüstung",
+   "x": "Der erste Korrosions-Status nimmt 26 Prozent Rüstung, zehn Stapel nehmen 80 Prozent. Gut gegen gepanzerte Gegner wie Grineer.",
+   "q": "https://wiki.warframe.com/w/Damage/Corrosive_Damage"
+  },
+  {
+   "id": "hitze",
+   "k": "Schaden",
+   "t": "Hitze halbiert die Rüstung",
+   "x": "Brennende Gegner verlieren in zwei Sekunden die Hälfte ihrer Rüstung und geraten in Panik. Deshalb ist Hitze auf der Ignis Wraith auch gegen Grineer stark.",
+   "q": "https://wiki.warframe.com/w/Damage/Heat_Damage"
+  },
+  {
+   "id": "magnetismus",
+   "k": "Schaden",
+   "t": "Magnetismus gegen Überschutz",
+   "x": "Eximus-Gegner haben Überschutz. Magnetismus (Kälte + Elektrizität) verstärkt den Schaden daran um bis zu 325 Prozent und wirkt genauso auf Schilde.",
+   "q": "https://wiki.warframe.com/w/Damage/Magnetic_Damage"
+  },
+  {
+   "id": "blutung",
+   "k": "Schaden",
+   "t": "Blutungen ignorieren Rüstung",
+   "x": "Der Schnitt-Status lässt Gegner sechs Sekunden bluten, und dieser Schaden geht an der Rüstung vorbei.",
+   "q": "https://wiki.warframe.com/w/Damage/Slash_Damage"
+  },
+  {
+   "id": "gift-schild",
+   "k": "Schaden",
+   "t": "Gift geht durch Schilde",
+   "x": "Gift-Schaden trifft bei normalen Schilden direkt die Gesundheit darunter. Praktisch gegen Corpus.",
+   "q": "https://wiki.warframe.com/w/Shield"
+  },
+  {
+   "id": "ruestung-90",
+   "k": "Schaden",
+   "t": "Warum manche Gegner so zäh sind",
+   "x": "Rüstung ist bei Gegnern bei 90 Prozent Schadensreduktion gedeckelt. Rüstung entfernen bringt dort deshalb mehr als noch ein Schadens-Mod.",
+   "q": "https://wiki.warframe.com/w/Armor"
+  },
+  {
+   "id": "operator-ueberschutz",
+   "k": "Schaden",
+   "t": "Operator gegen Überschutz",
+   "x": "Void-Schaden macht an Überschutz 50 Prozent mehr Schaden. Ein paar Schüsse mit dem Verstärker des Operators helfen gegen dicke Eximus.",
+   "q": "https://wiki.warframe.com/w/Overguard"
+  },
+  {
+   "id": "krit-farben",
+   "k": "Schaden",
+   "t": "Was gelbe, orange und rote Zahlen bedeuten",
+   "x": "Gelb ist ein normaler kritischer Treffer. Ab über 100 Prozent kritischer Chance können orange Zahlen kommen, ab über 200 Prozent rote. Jede Stufe macht mehr Schaden.",
+   "q": "https://wiki.warframe.com/w/Critical_Hit"
+  },
+  {
+   "id": "tau-status",
+   "k": "Schaden",
+   "t": "Tau macht Gegner anfällig",
+   "x": "Jeder Tau-Status erhöht die Chance auf weitere Statuseffekte bei diesem Gegner um 10 Prozent, bis zu zehnmal.",
+   "q": "https://wiki.warframe.com/w/Tau_Damage"
+  },
+  {
+   "id": "bind",
+   "k": "Schaden",
+   "t": "Bind zieht Gegner zusammen",
+   "x": "Tau-Mod plus Einschlag-Mod ergibt Bind: Stirbt ein Gegner, zieht er andere im Umkreis zu sich. Angenehm für Flächenwaffen.",
+   "q": "https://wiki.warframe.com/w/Bind_Damage"
+  },
+  {
+   "id": "rend",
+   "k": "Schaden",
+   "t": "Rend für mehr Energie",
+   "x": "Tau-Mod plus Schnitt-Mod ergibt Rend: Je Stapel lassen Gegner mit 20 Prozent Chance eine Gesundheitskugel und mit 5 Prozent eine Energiekugel fallen.",
+   "q": "https://wiki.warframe.com/w/Rend_Damage"
+  },
+  {
+   "id": "sonar",
+   "k": "Schaden",
+   "t": "Banshees Sonar löst Schwachpunkt-Mods aus",
+   "x": "Seit September zählen Sonar-Stellen als echte Schwachpunkte. Mods und Arkanas „bei Schwachpunkt“ funktionieren damit am ganzen Körper.",
+   "q": "https://wiki.warframe.com/w/Banshee"
+  },
+  {
+   "id": "incarnon-laden",
+   "k": "Schaden",
+   "t": "Incarnon-Form schneller laden",
+   "x": "Bei den meisten Incarnon-Schusswaffen füllt sich die Leiste durch Schwachpunkt-Treffer. Torid und Angstrum laden auch mit normalen Treffern.",
+   "q": "https://wiki.warframe.com/w/Incarnon"
+  },
+  {
+   "id": "schwerer-angriff",
+   "k": "Schaden",
+   "t": "Erst Kombo, dann schwerer Angriff",
+   "x": "Ein schwerer Nahkampf-Angriff wird mit deinem Kombo-Multiplikator malgenommen. Bei 4x Kombo trifft er viermal so hart, verbraucht dafür aber die Kombo.",
+   "q": "https://wiki.warframe.com/w/Melee"
+  },
+  {
+   "id": "tennokai",
+   "k": "Schaden",
+   "t": "Tennokai: das Schwert-Symbol nutzen",
+   "x": "Mit einem Tennokai-Mod blitzt bei 15 Prozent der Nahkampftreffer ein Schwert auf. Dann hast du zwei Sekunden für einen schnellen schweren Angriff, der keine Kombo kostet.",
+   "q": "https://wiki.warframe.com/w/Melee"
+  },
+  {
+   "id": "rollen",
+   "k": "Überleben",
+   "t": "Rollen schluckt drei Viertel des Schadens",
+   "x": "Während einer Rolle bekommst du 75 Prozent weniger Schaden und kannst nicht umgeworfen werden. Das klappt auch in der Luft.",
+   "q": "https://wiki.warframe.com/w/Maneuvers"
+  },
+  {
+   "id": "rollender-schutz",
+   "k": "Überleben",
+   "t": "Rollender Schutz rettet Leben",
+   "x": "Mit diesem Mod macht dich eine Rolle kurz unverwundbar und entfernt alle Statuseffekte. Danach gibt es eine kurze Abklingzeit.",
+   "q": "https://wiki.warframe.com/w/Rolling_Guard",
+   "l": [
+    "#/mods",
+    "Mods"
+   ]
+  },
+  {
+   "id": "schild-sperre",
+   "k": "Überleben",
+   "t": "Leere Schilde schützen einen Moment",
+   "x": "Brechen deine Schilde, bist du kurz unverwundbar: mindestens 0,33 Sekunden, mit 1.150 Schilden bis zu 2,5 Sekunden. In dieser Zeit wegrollen oder Schilde auffüllen.",
+   "q": "https://wiki.warframe.com/w/Shield"
+  },
+  {
+   "id": "schild-regen",
+   "k": "Überleben",
+   "t": "Schilde nie ganz leer werden lassen",
+   "x": "Angeschlagene Schilde laden nach einer Sekunde ohne Treffer wieder auf. Sind sie ganz leer, dauert es vier Sekunden.",
+   "q": "https://wiki.warframe.com/w/Shield"
+  },
+  {
+   "id": "adaptation",
+   "k": "Überleben",
+   "t": "Adaptation wächst mit dem Kampf",
+   "x": "Der Mod macht dich gegen genau die Schadensarten zäh, die dich gerade treffen, bis zu 90 Prozent. Stark, wenn du lange im Getümmel stehst.",
+   "q": "https://wiki.warframe.com/w/Adaptation",
+   "l": [
+    "#/mods",
+    "Mods"
+   ]
+  },
+  {
+   "id": "gleichgewicht",
+   "k": "Überleben",
+   "t": "Nekros nie ohne Energie",
+   "x": "Mit dem Mod Gleichgewicht geben Gesundheitskugeln auch Energie. Nekros erzeugt mit Entweihen ständig Gesundheitskugeln und versorgt sich so selbst.",
+   "q": "https://wiki.warframe.com/w/Equilibrium",
+   "l": [
+    "#/mods",
+    "Mods"
+   ]
+  },
+  {
+   "id": "adrenalin",
+   "k": "Überleben",
+   "t": "Schaden in Energie verwandeln",
+   "x": "Zorn und Jäger: Adrenalin machen aus verlorener Gesundheit Energie. Das lohnt sich bei Warframes mit viel Gesundheit und Rüstung.",
+   "q": "https://wiki.warframe.com/w/Energy",
+   "l": [
+    "#/mods",
+    "Mods"
+   ]
+  },
+  {
+   "id": "gnadenstoss",
+   "k": "Überleben",
+   "t": "Gnadenstoß als Atempause",
+   "x": "Beim roten Parazon-Symbol über einem Gegner lohnt sich der Gnadenstoß doppelt: Du bist dabei unverwundbar und der Gegner sofort tot.",
+   "q": "https://wiki.warframe.com/w/Parazon"
+  },
+  {
+   "id": "einschlag-gnade",
+   "k": "Überleben",
+   "t": "Früher zum Gnadenstoß",
+   "x": "Jeder Einschlag-Status erhöht die Schwelle für den Gnadenstoß um 8 Prozent. So kannst du starke Gegner viel früher erledigen.",
+   "q": "https://wiki.warframe.com/w/Parazon"
+  },
+  {
+   "id": "ueberschutz",
+   "k": "Überleben",
+   "t": "Überschutz stoppt auch Umwerfen",
+   "x": "Solange du Überschutz hast, bist du gegen Niederschlag und die meisten Lähmungen immun. Das gilt leider auch für Eximus.",
+   "q": "https://wiki.warframe.com/w/Overguard"
+  },
+  {
+   "id": "begleiter",
+   "k": "Überleben",
+   "t": "Begleiter kommen von selbst zurück",
+   "x": "Geht dein Begleiter zu Boden, steht er spätestens nach 60 Sekunden wieder auf, so oft wie nötig. Für eine Rettung musst du nichts riskieren.",
+   "q": "https://wiki.warframe.com/w/Companion"
+  },
+  {
+   "id": "schiedsgericht-tod",
+   "k": "Überleben",
+   "t": "Schiedsgericht: kein zweiter Versuch",
+   "x": "Im Schiedsgericht bist du ohne Gesundheit sofort tot und kannst dich nicht selbst wiederbeleben. Nimm dort lieber zähe Warframes mit.",
+   "q": "https://wiki.warframe.com/w/Arbitrations"
+  },
+  {
+   "id": "wellspring",
+   "k": "Überleben",
+   "t": "Kostenlose Energie mit Zenurik",
+   "x": "Die erste Fähigkeit der Fokus-Schule Zenurik (Wellspring) legt ein Feld. Einmal durchlaufen gibt voll ausgebaut 5 Energie je Sekunde, 30 Sekunden lang.",
+   "q": "https://wiki.warframe.com/w/Zenurik",
+   "l": [
+    "#/fokus",
+    "Fokus"
+   ]
+  },
+  {
+   "id": "entweihen",
+   "k": "Farmen",
+   "t": "Entweihen heißt zweite Chance auf Beute",
+   "x": "Nekros' Entweihen würfelt die Beute einer Leiche mit 54 Prozent Chance noch einmal aus, im Umkreis von 25 Metern. Reichweite macht die Fähigkeit größer.",
+   "q": "https://wiki.warframe.com/w/Desecrate"
+  },
+  {
+   "id": "ausrauben",
+   "k": "Farmen",
+   "t": "Entweihen ohne Energie",
+   "x": "Mit dem Augment Ausrauben kostet Entweihen Gesundheit statt Energie. Die Gesundheitskugeln aus den Leichen füllen sie wieder auf.",
+   "q": "https://wiki.warframe.com/w/Despoil",
+   "l": [
+    "#/mods",
+    "Mods"
+   ]
+  },
+  {
+   "id": "lebenserhaltung",
+   "k": "Farmen",
+   "t": "Kapseln im Überleben aufheben",
+   "x": "Alle 90 Sekunden landet eine Kapsel mit 30 Prozent Lebenserhaltung, bis zu acht bleiben liegen. Aktiviere sie erst, wenn du unter 70 Prozent bist, sonst verschenkst du etwas.",
+   "q": "https://wiki.warframe.com/w/Survival"
+  },
+  {
+   "id": "verteidigung-3",
+   "k": "Farmen",
+   "t": "Verteidigung lohnt sich alle 3 Wellen",
+   "x": "Seit der Umstellung gibt es in der Verteidigung nach jeweils drei Wellen eine Belohnung. Danach kannst du auch alleine gehen.",
+   "q": "https://wiki.warframe.com/w/Defense",
+   "l": [
+    "#/missionen",
+    "Missionen"
+   ]
+  },
+  {
+   "id": "stahlpfad-beute",
+   "k": "Farmen",
+   "t": "Stahlpfad: doppelte Chance auf Beute",
+   "x": "Auf dem Stahlpfad ist die Dropchance für Ressourcen und Mods um 100 Prozent höher als in derselben normalen Mission. Bei Mods gilt das nicht für Railjack.",
+   "q": "https://wiki.warframe.com/w/The_Steel_Path"
+  },
+  {
+   "id": "vorstoesse",
+   "k": "Farmen",
+   "t": "Schnelle Stahlessenz jeden Tag",
+   "x": "Jeden Tag gibt es markierte Stahlpfad-Vorstöße mit je 5 Stahlessenz. Du kannst sie auch spielen, wenn du den Knoten noch nicht freigeschaltet hast.",
+   "q": "https://wiki.warframe.com/w/The_Steel_Path",
+   "l": [
+    "#/heute",
+    "Heute"
+   ]
+  },
+  {
+   "id": "riss-stahl",
+   "k": "Farmen",
+   "t": "Stahlessenz nebenbei",
+   "x": "Öffnest du dein eigenes Relikt in einem Riss auf dem Stahlpfad, bekommst du garantiert eine Stahlessenz dazu.",
+   "q": "https://wiki.warframe.com/w/Void_Fissure"
+  },
+  {
+   "id": "void-spuren",
+   "k": "Farmen",
+   "t": "Void-Spuren auch ohne Relikt",
+   "x": "10 Reaktanten im Riss bringen 6 bis 30 Void-Spuren, selbst wenn du gar kein Relikt ausgerüstet hast.",
+   "q": "https://wiki.warframe.com/w/Void_Fissure"
+  },
+  {
+   "id": "relikt-teilen",
+   "k": "Farmen",
+   "t": "Fremde Belohnung wählen ist nett",
+   "x": "Nimmst du im Riss die Belohnung eines Mitspielers, bekommt er 5 Void-Spuren extra. Du nimmst ihm nichts weg.",
+   "q": "https://wiki.warframe.com/w/Void_Fissure"
+  },
+  {
+   "id": "strahlend",
+   "k": "Farmen",
+   "t": "Wann sich Strahlend lohnt",
+   "x": "Für 100 Void-Spuren steigt die Chance auf das seltene Teil von 2 auf 10 Prozent. Für gewöhnliche Teile lässt du Relikte besser intakt.",
+   "q": "https://wiki.warframe.com/w/Void_Relic",
+   "l": [
+    "#/relics",
+    "Relikte"
+   ]
+  },
+  {
+   "id": "risse-lang",
+   "k": "Farmen",
+   "t": "Lange Risse geben bessere Relikte",
+   "x": "In endlosen Rissen bekommst du bei jeder fünften Belohnung ein bereits verbessertes Relikt, etwa nach 25 Minuten Überleben.",
+   "q": "https://wiki.warframe.com/w/Void_Relic"
+  },
+  {
+   "id": "invasion",
+   "k": "Farmen",
+   "t": "Invasionen: drei Missionen reichen",
+   "x": "Mach drei Missionen für eine Seite. Die Belohnung dieser Seite bekommst du am Ende, auch wenn sie verliert. Mehr Missionen bringen nichts.",
+   "q": "https://wiki.warframe.com/w/Invasion",
+   "l": [
+    "#/live",
+    "Live für dich"
+   ]
+  },
+  {
+   "id": "ayatan",
+   "k": "Farmen",
+   "t": "Ayatan-Skulpturen erst füllen",
+   "x": "Setze Ayatan-Sterne ein, bevor du eine Skulptur bei Maroo eintauschst. Eine volle Anasa bringt 3.450 Endo.",
+   "q": "https://wiki.warframe.com/w/Ayatan_Treasures"
+  },
+  {
+   "id": "endo-schiedsgericht",
+   "k": "Farmen",
+   "t": "Endo aus dem Schiedsgericht",
+   "x": "Eine Stunde Schiedsgericht bringt laut Wiki im Schnitt knapp 11.800 Endo, wenn du die Skulpturen füllst. Der Ort wechselt jede volle Stunde.",
+   "q": "https://wiki.warframe.com/w/Endo",
+   "l": [
+    "#/kalender",
+    "Kalender"
+   ]
+  },
+  {
+   "id": "riven-scherben",
+   "k": "Farmen",
+   "t": "35.000 Kuva pro Woche bei Palladino",
+   "x": "Palladino in der Eisenwacht (Erde) tauscht einmal pro Woche 10 Riven-Scherben gegen 35.000 Kuva.",
+   "q": "https://wiki.warframe.com/w/Kuva"
+  },
+  {
+   "id": "voidfedern",
+   "k": "Farmen",
+   "t": "35.000 Kuva pro Woche auf der Zariman",
+   "x": "Archimedean Yonta im Chrysalith tauscht einmal pro Woche 5 Void-Federn der Sorte Flug gegen 35.000 Kuva.",
+   "q": "https://wiki.warframe.com/w/Kuva"
+  },
+  {
+   "id": "kuva-siphon",
+   "k": "Farmen",
+   "t": "Kuva Siphons lohnen sich wieder",
+   "x": "Seit Dezember geben Siphons doppelt so viel: 1.100 bis 1.400 Kuva, bei einer Kuva-Flut 2.000 bis 2.800.",
+   "q": "https://wiki.warframe.com/w/Update_45:_Tau"
+  },
+  {
+   "id": "aya",
+   "k": "Farmen",
+   "t": "Aya ohne Zufall",
+   "x": "Nach der Tau-Quest tauscht Catulast auf Perita Destilliertes Lashali gegen Aya. Jede Woche sind bis zu 30 Stück drin.",
+   "q": "https://wiki.warframe.com/w/Update_45:_Tau"
+  },
+  {
+   "id": "extraktor",
+   "k": "Farmen",
+   "t": "Ressourcen im Schlaf",
+   "x": "Extraktoren sammeln ohne dich: der Titan Extraktor braucht 4 Stunden, der Destillier Extraktor 8. Zu früh abholen setzt die Zeit zurück und bringt nichts.",
+   "q": "https://wiki.warframe.com/w/Resource_Drone"
+  },
+  {
+   "id": "suchimpulse",
+   "k": "Woche",
+   "t": "Fünf Suchimpulse pro Woche",
+   "x": "Eine Netrazelle kostet einen Suchimpuls, eine Archimedea zwei. Alle teilen sich dieselben fünf, neu gibt es sie montags um 0 Uhr UTC.",
+   "q": "https://wiki.warframe.com/w/Deep_Archimedea",
+   "l": [
+    "#/heute",
+    "Heute"
+   ]
+  },
+  {
+   "id": "vogel3",
+   "k": "Woche",
+   "t": "Jede Woche eine sichere Archon Scherbe",
+   "x": "Vogel 3 im Sanctum Anatomica verkauft jede Woche eine Archon Scherbe für 30.000 Ansehen. Dafür brauchst du Rang 5 bei den Cavia.",
+   "q": "https://wiki.warframe.com/w/Archon_Shard"
+  },
+  {
+   "id": "scherben-fusion",
+   "k": "Woche",
+   "t": "Archon Scherben verschmelzen",
+   "x": "Aus zwei verschiedenfarbigen Scherben wird eine neue Farbe mit anderen Boni: Orange, Violett oder Smaragd.",
+   "q": "https://wiki.warframe.com/w/Archon_Shard"
+  },
+  {
+   "id": "tau-scherben",
+   "k": "Woche",
+   "t": "Tau-gefertigte Scherben zuerst einsetzen",
+   "x": "Tau-gefertigte Archon Scherben geben 50 Prozent mehr als normale. Sie gehören in deine Lieblings-Warframes.",
+   "q": "https://wiki.warframe.com/w/Archon_Shard"
+  },
+  {
+   "id": "rundkurs",
+   "k": "Woche",
+   "t": "Rundkurs: jede Woche ein Warframe",
+   "x": "Im normalen Rundkurs wählst du jede Woche einen von drei Warframes und erspielst dir alle seine Blaupausen.",
+   "q": "https://wiki.warframe.com/w/The_Circuit",
+   "l": [
+    "#/heute",
+    "Heute"
+   ]
+  },
+  {
+   "id": "rundkurs-sp",
+   "k": "Woche",
+   "t": "Zwei Incarnon-Adapter pro Woche",
+   "x": "Im Rundkurs auf dem Stahlpfad suchst du dir jede Woche zwei von fünf Incarnon-Genesis aus. Welche dran sind, wechselt wöchentlich.",
+   "q": "https://wiki.warframe.com/w/The_Circuit",
+   "l": [
+    "#/heute",
+    "Heute"
+   ]
+  },
+  {
+   "id": "kraeftigung",
+   "k": "Woche",
+   "t": "Kostenlose Kräftigung bei Helminth",
+   "x": "Mit dem Kräftigungs-Segment bietet Helminth jede Woche drei zufälligen Warframes starke Boni für sieben Tage an. Schau montags kurz vorbei, ob einer deiner Lieblinge dabei ist.",
+   "q": "https://wiki.warframe.com/w/Helminth"
+  },
+  {
+   "id": "nightwave-auren",
+   "k": "Woche",
+   "t": "Auren im Nightwave-Laden",
+   "x": "Viele Auren, zum Beispiel Ätzende Projektion und Energie-Regeneration, stehen seit August dauerhaft im Nightwave-Laden. Warten auf die Rotation entfällt.",
+   "q": "https://wiki.warframe.com/w/Nightwave"
+  },
+  {
+   "id": "helminth-prime",
+   "k": "Ausrüstung",
+   "t": "Nur normale Warframes an Helminth geben",
+   "x": "Helminth nimmt keine Primes. Bring den normalen Warframe vorher auf Rang 30, sonst verschenkst du seine Mastery, denn danach ist er weg.",
+   "q": "https://wiki.warframe.com/w/Helminth"
+  },
+  {
+   "id": "xp-eine-waffe",
+   "k": "Ausrüstung",
+   "t": "Eine Waffe schneller leveln",
+   "x": "75 Prozent der Erfahrung aus Mitspieler-Kills und Missionen teilen sich deine Waffen. Hast du nur eine dabei, bekommt sie alles davon.",
+   "q": "https://wiki.warframe.com/w/Affinity",
+   "l": [
+    "#/mr",
+    "Weg zum nächsten MR"
+   ]
+  },
+  {
+   "id": "xp-50m",
+   "k": "Ausrüstung",
+   "t": "Nah beim Trupp bleiben",
+   "x": "Tötet ein Mitspieler im Umkreis von 50 Metern einen Gegner, bekommst du dieselbe Erfahrung. Niemand verliert dadurch etwas.",
+   "q": "https://wiki.warframe.com/w/Affinity"
+  },
+  {
+   "id": "begleiter-xp",
+   "k": "Ausrüstung",
+   "t": "Begleiter leveln mit",
+   "x": "Seit Juni bekommen Warframe und Begleiter beide die volle Erfahrung, wenn beide den Gegner getroffen haben.",
+   "q": "https://wiki.warframe.com/w/Companion"
+  },
+  {
+   "id": "mr-ueberschuss",
+   "k": "Ausrüstung",
+   "t": "Mastery verfällt nicht",
+   "x": "Mastery-Punkte über der Grenze zum nächsten Rang gehen nicht verloren. Du kannst also weiter leveln, bevor du den Test machst.",
+   "q": "https://wiki.warframe.com/w/Mastery_Rank",
+   "l": [
+    "#/mr",
+    "Weg zum nächsten MR"
+   ]
+  },
+  {
+   "id": "umbra-sekundaer",
+   "k": "Ausrüstung",
+   "t": "Umbra Forma auf Pistolen",
+   "x": "Seit Dezember geht Umbra Forma auch auf Sekundärwaffen. Gedacht ist das für die neuen Kinbound-Mods.",
+   "q": "https://wiki.warframe.com/w/Update_45:_Tau"
+  },
+  {
+   "id": "riven-sperre",
+   "k": "Ausrüstung",
+   "t": "Guten Riven-Wert behalten",
+   "x": "Sperre beim Neurollen den Wert, den du behalten willst. Das kostet doppelt so viel Kuva, und die Anzahl der Werte bleibt gleich.",
+   "q": "https://wiki.warframe.com/w/Riven_Mods",
+   "l": [
+    "#/riven",
+    "Riven-Hilfe"
+   ]
+  },
+  {
+   "id": "munition-75",
+   "k": "Ausrüstung",
+   "t": "Munitionseffizienz über 75 Prozent bringt nichts",
+   "x": "Seit Oktober ist bei 75 Prozent Schluss. Alles darüber kannst du gegen etwas Nützlicheres tauschen.",
+   "q": "https://wiki.warframe.com/w/Update_44:_Iceblade_of_Narin"
+  },
+  {
+   "id": "arkana-aufloesen",
+   "k": "Ausrüstung",
+   "t": "Überzählige Arkanas auflösen",
+   "x": "Loid macht aus doppelten Arkanas Vosfor. Für 200 Vosfor und 50.000 Credits gibt es ein Paket mit neuen, zufälligen Arkanas.",
+   "q": "https://wiki.warframe.com/w/Arcane_Enhancement"
+  },
+  {
+   "id": "fokus-gebunden",
+   "k": "Ausrüstung",
+   "t": "Manche Fokus-Knoten gelten überall",
+   "x": "Weggebundene Knoten (Way-Bound) wirken nach dem Lösen in jeder Fokus-Schule, nicht nur in ihrer eigenen.",
+   "q": "https://wiki.warframe.com/w/Focus",
+   "l": [
+    "#/fokus",
+    "Fokus"
+   ]
+  },
+  {
+   "id": "simulacrum",
+   "k": "Ausrüstung",
+   "t": "Builds gefahrlos testen",
+   "x": "Im Simulacrum bei Cephalon Simaris stellst du dir Gegner zum Üben auf. Der Zugang kostet einmalig 50.000 Ansehen, die Gegner musst du vorher gescannt haben.",
+   "q": "https://wiki.warframe.com/w/Simulacrum"
+  },
+  {
+   "id": "kamera",
+   "k": "Ausrüstung",
+   "t": "Kamera weiter weg stellen",
+   "x": "In den Einstellungen unter Benutzeroberfläche gibt es seit Juni eine Kameraposition: normal, seitlicher oder weiter hinten.",
+   "q": "https://wiki.warframe.com/w/Update_43:_Jade_Shadows:_Constellations"
+  }
+ ]
+}

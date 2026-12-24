@@ -71,7 +71,7 @@ const part = Object.keys(parts.have)[0];
 const ROUTES = [
   "#/", "#/wiki",
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
-  "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/bauen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
+  "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/tipps", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/bauen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/start%3Anekros-desecrate", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
   `#/i/${encodeURIComponent(runItem.id)}`, `#/i/${encodeURIComponent(partItem.id)}`, `#/p/${encodeURIComponent(runKey)}`, `#/p/${encodeURIComponent(bpKey)}`,
@@ -206,6 +206,19 @@ function serve() {
     await page.waitForTimeout(400);
     must((await page.locator("#b-name").count()) === 1 && /Dein Build/.test(await page.locator(".bguide").innerText()), "Anleitung übernehmen");
     if (errors.length) failures.push(`${vp.name} Build-Anleitung: ${errors.join(" | ")}`);
+    // Neuerungen: „Kenn ich“ klappt die Karte zu, Filter und Tipp des Tages funktionieren
+    errors = [];
+    must(/Banshee spielt sich komplett anders/.test(await view("#/wiedereinstieg")), "Neuerungen fehlen");
+    await page.locator('#nw-banshee [data-newsdone]').click();
+    must((await page.locator("#nw-banshee.done details").count()) === 0 && (await page.locator("#nw-banshee.done").count()) === 1, "Kenn ich");
+    await page.locator('[data-newskind="waffe"]').click();
+    must((await page.locator("#nw-tau-quest").count()) === 0 && (await page.locator("#nw-tau-waffen").count()) === 1, "Neuerungen filtern");
+    await page.locator('[data-newskind="alle"]').click();
+    must(/Tipp des Tages/i.test(await view("#/heute")), "Tipp des Tages fehlt");
+    const tip1 = await page.locator(".nw-tip h2").innerText();
+    await page.locator("[data-tipnext]").click();
+    must((await page.locator(".nw-tip h2").innerText()) !== tip1, "Noch ein Tipp");
+    if (errors.length) failures.push(`${vp.name} Neuerungen: ${errors.join(" | ")}`);
     if (process.env.SHOTS) {
       for (const [n, h] of [["plan", "#/plan"], ["item", `#/i/${encodeURIComponent(partItem.id)}`], ["laeuft", `#/i/${encodeURIComponent(runItem.id)}`], ["teil", `#/p/${encodeURIComponent(bpKey)}`], ["mastery", "#/mastery"], ["wiki", "#/wiki"], ["mehr", "#/mehr"], ["relikte", "#/relics"], ["heute", "#/heute"]]) {
         await view(h);

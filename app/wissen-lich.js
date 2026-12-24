@@ -42,7 +42,7 @@
           ${card("kuva", "3. Kuva Lich", "Der längste Weg, aber auch die größte Gruppe. Lohnt sich, sobald du alle Requiem-Mods hast.")}
           ${card("inkarnon", "Inkarnon-Waffen", "Natürliche Inkarnon bringen Mastery, Genesis-Adapter machen alte Waffen wieder stark.")}
         </div>
-        ${want.length ? `<h2>Jetzt bei Eleanor</h2><div class="m sub">Das Angebot wechselt am ${B.date(c.to)}. Davon ${want.length === 1 ? "fehlt dir eine Waffe" : `fehlen dir ${want.length}`}:</div>${B.weapons(want)}` : ""}
+        ${want.length ? `<h2>Jetzt bei Eleanor</h2><div class="m sub">Das Angebot wechselt am ${B.date(c.to)}, davon ${want.length === 1 ? "fehlt dir eine Waffe" : `fehlen dir ${want.length}`}:</div>${B.weapons(want)}` : ""}
         ${B.blocks(d.start)}${B.sources(["Adversary System", "Valence Fusion", "Elemental Vice"])}`;
     };
 
