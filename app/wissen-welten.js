@@ -48,6 +48,13 @@
           "Ist ein Syndikat auf Rang 5, kannst du weiter Ansehen sammeln und es für Waffen und Teile ausgeben."] }])}`;
     }
 
+    // Querverweise auf Fische, Bergbau, Tiere und die Syndikat-Seiten
+    const REG = { cetus: "poe", fortuna: "vallis", deimos: "deimos" };
+    const more = (w) => {
+      const l = [...(REG[w.id] ? [["fische", "Fische"], ["bergbau", "Bergbau"], ["tiere", "Tiere"]].map(([p, t]) => [`#/${p}/${REG[w.id]}`, t]) : []), ...w.syn.map((t) => [`#/syndikat/${t}`, `Angebote: ${SYN[t] || t}`])];
+      return l.length ? `<div class="linkrow small">${l.map(([h, t]) => `<a class="pill" href="${h}">${esc(t)}</a>`).join("")}</div>` : "";
+    };
+
     function world() {
       const m = missing(w).sort((a, b) => can(b) - can(a) || a.need - b.need), c = cycle(w);
       const now = m.filter(can), later = m.filter((x) => !can(x));
@@ -56,6 +63,7 @@
       return `${c ? `<div class="note">Gerade: <b>${esc(c.t)}</b>, noch ${esc(c.left)}${c.next ? `. Danach: ${esc(c.next)}` : ""}.</div>` : ""}
         ${B.reqs(w.req.map(([k, t]) => [k === "mr14" ? mr >= 14 : k, t]))}
         ${known && w.syn.length ? `<h2>Dein Ruf</h2><div class="wfacts">${w.syn.map((t) => { const a = B.rankOf(t); return `<div><small>${esc(SYN[t] || t)}</small><span>${a ? `Rang ${a.Title || 0}${(a.Title || 0) >= 5 ? ", höchster Rang" : " von 5"}` : "noch nicht begonnen"}</span></div>`; }).join("")}</div>` : ""}
+        ${more(w)}
         <h2>Was dir hier fehlt</h2>${m.length ? `<div class="m sub">${m.length} Items, zusammen +${fmt(mastery(m))} Mastery.</div>${now.length ? grid(now) : ""}${later.length ? `<h3>Dafür brauchst du erst einen höheren Rang</h3>${grid(later)}` : ""}` : `<div class="note">Hier hast du alles, was Mastery bringt.</div>`}
         ${B.blocks(w.blocks)}${B.sources(w.quellen)}`;
     }

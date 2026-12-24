@@ -64,3 +64,14 @@
 .bossc.hot { border-color: rgba(217,180,106,.5); }
 table.dtab tr.hot { background: var(--gold-dim); }
 .combos { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 10px 0; }
+
+/* Fische, Bergbau, Tiere, Syndikate, Archon-Scherben */
+.natc { cursor: default; }
+.natc:hover { border-color: var(--line); }
+.natc small { line-height: 1.5; }
+.shard { border-left: 4px solid var(--sc); }
+.shard h3 { margin: 0; color: color-mix(in srgb, var(--sc) 75%, white); }
+table.dtab .num.wrap { white-space: normal; min-width: 9em; }
+a.ex-syn { color: inherit; text-decoration: none; }
+a.ex-syn:hover, a.ex-syn:focus-visible { border-color: var(--gold); }
+@media (max-width: 480px) { .shard { padding: 12px 10px; } .shard table.dtab th, .shard table.dtab td { padding-left: 6px; padding-right: 6px; overflow-wrap: anywhere; } .shard table.dtab .num { overflow-wrap: normal; } }
