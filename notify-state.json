@@ -17,7 +17,9 @@
   "foundry:res|Fieldron:2026-12-22T19:03:29.000Z": 1797966413914,
   "foundry:res|Mutagen Mass:2026-12-22T19:03:46.000Z": 1797966413914,
   "inv:6b2b9116aa74a67785758786:attacker": 1798023441546,
-  "inv:6b2b9116aa74a67785758786:defender": 1798023441546
+  "inv:6b2b9116aa74a67785758786:defender": 1798023441546,
+  "inv:6b2c1c8b9b418ea2b1c4e8c4:defender": 1798130896760,
+  "foundry:/Lotus/Powersuits/Temple/Temple:2026-12-24T15:54:19.000Z": 1798130896760
  },
  "welcomed": [
   "1ef20e625010f46e"
