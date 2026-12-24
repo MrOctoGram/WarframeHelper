@@ -94,7 +94,13 @@
     const daily = Object.fromEntries(Object.entries(r).filter(([k]) => k.startsWith("DailyAffiliation")));
     const missions = {};
     for (const m of r.Missions || []) { const x = (missions[m.Tag] ||= { c: 0 }); if (m.Tier) x.sp = m.Completes; else x.c = m.Completes; }
-    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses, aff, daily, missions };
+    // Spuren von Quests und Fragmenten für app/lore.js: Scans aus der Statistik, dazu Quest-Waffen und Clems Wochenmission
+    const stats = raw.Stats || {};
+    const lore = {
+      scans: Object.fromEntries((stats.Scans || []).filter((x) => /\/Types\/Lore\//.test(x.type)).map((x) => [x.type, x.scans])),
+      types: [...(stats.Weapons || []), ...(stats.Missions || [])].map((x) => x.type || "").filter((t) => /\/JadeShadowsPart2Constellations\/|\/TauPrequel\/Quest\/|GetClemWeeklyMission/.test(t)),
+    };
+    return { name, mr: r.PlayerLevel ?? 0, xp, fetchedAt, source, skills: r.PlayerSkills || null, focusSchool: r.LoadOutPreset?.FocusSchool || "", dailyFocus: r.DailyFocus ?? null, lenses, aff, daily, missions, lore: raw.Stats ? lore : undefined };
   }
 
   WFHStore.init({ available: () => bridgeAvailable(), save: (file, content) => saveViaBridge(file, content) });
@@ -2507,7 +2513,7 @@
     resCount, resKnown, foundryList, byId, itemHref, partHref, imgHtml, resLink, resWhereHtml });
   // Themenseiten (Mechaniken, Arkana …): app/wissen.js, Seiten melden sich dort selbst an
   let wissenApi = null;
-  const W = () => wissenApi ||= { state, esc: escapeHtml, fmt, render, rich: richText, linkify, loadMods, modById, modCount, imgHtml, itemHref, partHref, missionHref, modHref, relicHref, nodeTypeDe, itemStatusMap,
+  const W = () => wissenApi ||= { state, esc: escapeHtml, fmt, render, touchParts, rich: richText, linkify, loadMods, modById, modCount, imgHtml, itemHref, partHref, missionHref, modHref, relicHref, nodeTypeDe, itemStatusMap,
     byId, partDe, partHas, resLink, elChip, factions: FACTIONS, load: WFHWissen.makeLoad(render) };
   let liveApi = null, cockpitApi = null;
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, foundry: FY(), itemHref, partHref, relicHref, missionHref, nodeTypeDe,

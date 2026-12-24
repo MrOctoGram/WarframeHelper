@@ -69,6 +69,7 @@ const fake = { "profile.json": profile, "owned-parts.json": parts, "owned-relics
 const firstMission = Object.keys(missions.nodes)[0];
 const part = Object.keys(parts.have)[0];
 const ROUTES = [
+  "#/lore", "#/lore/zeit", "#/fragmente", "#/quest/gibtsnicht", ...read("data/lore.json").quests.map((q) => `#/quest/${q.id}`),
   "#/", "#/wiki",
   "#/plan", "#/heute", "#/mastery", "#/parts", "#/parts?chain", "#/parts?cleanup", "#/parts?res", "#/parts?buy",
   "#/mehr", "#/live", "#/benachrichtigungen", "#/verlauf", "#/wiedereinstieg", "#/tipps", "#/mr", "#/finden", "#/syndikate", "#/sternenkarte", "#/kalender", "#/bauen", "#/relics", "#/mods", "#/builds", "#/sell", "#/fokus", "#/ziele", "#/riven", "#/missionen", "#/inventur", "#/speichern", "#/cockpit",
