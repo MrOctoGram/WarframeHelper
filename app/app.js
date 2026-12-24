@@ -1518,7 +1518,7 @@
     if (kind === "missions" && document.activeElement?.id === "mission-search") { $("#mission-groups").innerHTML = missionGroupsHtml(); return; }
     if (kind === "resall" && document.activeElement?.id === "res-search") { R().search(document.activeElement.value); return; }
     $("#back").hidden = kind === "today" || kind === "more" || kind === "cockpit";
-    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? H().returnPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : "";
+    el.innerHTML = kind === "i" ? itemPage(arg) : kind === "p" ? partPage(arg) : kind === "r" ? relicPage(arg) : kind === "inv" ? inventurPage() : kind === "today" ? D().page() : kind === "goals" ? G().page() : kind === "b" || kind === "bi" ? WFHBuilds.page(kind, arg) : kind === "riven" ? WFHRiven.page(arg) : kind === "m" ? missionPage(arg) : kind === "missions" ? missionsIndexPage() : kind === "mod" ? modPage(arg) : kind === "res" ? R().page(arg) : kind === "resall" ? R().indexPage() : kind === "sync" ? syncPage() : kind === "more" ? morePage() : kind === "live" ? L().page() : kind === "push" ? L().pushPage() : kind === "history" ? H().page() : kind === "return" ? NE().returnPage() : kind === "tips" ? NE().tipsPage() : kind === "mr" ? X().mrPage() : kind === "find" ? X().findPage() : kind === "syn" ? X().synPage() : kind === "star" ? C().starPage() : kind === "cal" ? C().calPage() : kind === "forge" ? FG().page() : kind === "cockpit" ? K().page() : "";
     const t = el.querySelector("h1");
     document.title = kind === "cockpit" ? "Cockpit · WarframeHelper" : t ? `${t.textContent} · WarframeHelper` : "WarframeHelper";
   }
@@ -1814,7 +1814,7 @@
       live: ["#/live", "Live für dich", (() => { const n = L().liveEvents().length; return n ? `${n} Sache${n > 1 ? "n" : ""} für dich` : "Invasionen, Alarme, Jetzt bauen"; })()],
       push: ["#/benachrichtigungen", "Benachrich&shy;tigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
       hist: ["#/verlauf", "Verlauf & Rückblick", (() => { const w = H().waves().pop(); return w ? `Diese Welle: +${w.sum.done} gemeistert` : "Fortschritt über die Zeit"; })()],
-      ret: ["#/wiedereinstieg", "Seit du weg warst", "Neue Items und große Updates"],
+      ret: ["#/wiedereinstieg", "Seit du weg warst", "Neuerungen und was dir davon fehlt"],
       mr: ["#/mr", "Weg zum nächsten MR", (() => { const p = X().mrPlan(); return p ? `höchstens ${fmt(p.need)} Mastery bis MR ${p.mr + 1}` : "Schnellste Items für den Rang"; })()],
       find: ["#/finden", "Finden", "Items mit Filtern und Markierungen"],
       syn: ["#/syndikate", "Syndikate", "Ränge und Tages-Ansehen"],
@@ -1986,7 +1986,7 @@
   // Tages-/Wochen-Checkliste und Vault-Hinweis stehen in app/daily.js
   let dailyApi = null;
   const D = () => dailyApi ||= window.WFH_DAILY({ state, esc: escapeHtml, gloss: glossCell, fmt, render, loadWorld, touchParts, itemStatusMap, partProgress,
-    partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId });
+    partRelics, partKey, partDe, partHref, relicHref, itemHref, linkItem, byId, tipCard: () => NE().tipCard(), deadlines: () => NE().todayDeadlines() });
   // Lockere Ziele stehen in app/goals.js
   let goalsApi = null;
   const G = () => goalsApi ||= window.WFH_GOALS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partRelics, partKey, partDe,
@@ -2538,6 +2538,9 @@
   // Verlauf, Wellen-Rückblick, Wiedereinstieg, Pech-Zähler: app/history.js
   let historyApi = null;
   const H = () => historyApi ||= window.WFH_HISTORY({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partsOf, partRelics, missionIdx, linkify, itemHref, imgHtml, byId });
+  // Neuerungen seit der Pause, Fristen und Tipps: app/neues.js
+  let neuesApi = null;
+  const NE = () => neuesApi ||= window.WFH_NEUES({ state, esc: escapeHtml, render, touchParts, itemStatusMap, partsOf, linkify, itemHref, imgHtml });
   // MR-Weg, Markierungen/Notizen, Finden, Syndikate: app/extras.js
   let extrasApi = null;
   const X = () => extrasApi ||= window.WFH_EXTRAS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partDe, buildCheck, foundryList, itemHref, imgHtml,
@@ -2564,7 +2567,7 @@
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
   // Bereiche ohne eigenen Tab: im Tab "Mehr" markiert
   const TAB_TITLES = { plan: "Plan", today: "Heute", mastery: "Mastery", parts: "Teile", relics: "Relikte", mods: "Mods", builds: "Builds", more: "Mehr", sell: "Verkaufen", fokus: "Fokus & Intrinsics", goals: "Ziele", missions: "Missionen", resall: "Ressourcen", inv: "Inventur", sync: "Speichern & Geräte", pc: "PC-Programm", riven: "Riven-Hilfe", live: "Live für dich", push: "Benachrichtigungen", history: "Verlauf", return: "Seit du weg warst", mr: "Weg zum nächsten MR", find: "Finden", syn: "Syndikate", star: "Sternenkarte", cal: "Kalender", forge: "Was soll ich bauen?", cockpit: "Cockpit" };
-  const MORE_KINDS = ["more", "goals", "riven", "missions", "res", "resall", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "mr", "find", "syn", "star", "cal", "forge"];
+  const MORE_KINDS = ["more", "goals", "riven", "missions", "res", "resall", "inv", "sync", "pc", "sell", "fokus", "live", "push", "history", "return", "tips", "mr", "find", "syn", "star", "cal", "forge"];
   const VIEWS = ["plan", "mastery", "parts", "relics", "mods", "builds", "sell", "fokus"];
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -2587,6 +2590,7 @@
     else if (path === "benachrichtigungen") { state.page = { kind: "push" }; }
     else if (path === "verlauf") { state.page = { kind: "history" }; }
     else if (path === "wiedereinstieg") { state.page = { kind: "return" }; }
+    else if (path === "tipps") { state.page = { kind: "tips" }; }
     else if (path === "mr") { state.page = { kind: "mr" }; }
     else if (path === "finden") { state.page = { kind: "find" }; }
     else if (path === "syndikate") { state.page = { kind: "syn" }; }
