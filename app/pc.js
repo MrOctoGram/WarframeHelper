@@ -82,15 +82,8 @@
     return tipsOut;
   }
 
-  // Belohnungen der Mission je Rotation (data/missions.json aus warframe-public-export-plus)
+  // Belohnungen der Mission je Rotation (data/missions.json, offizielle Drop-Tabelle)
   let missions = null, lootKey = "", lootOut = "";
-  const ROT_INFO = {
-    MT_DEFENSE: "Belohnung alle 3 Wellen: A, A, B, C, dann wieder A, A, B, C …",
-    MT_SURVIVAL: "Belohnung alle 5 Minuten: A (5:00), A (10:00), B (15:00), C (20:00), dann wieder A, A, B, C …",
-    MT_EXCAVATE: "Je Bohrer-Runde (100 Kryotik): A, A, B, C …",
-    MT_TERRITORY: "Je Runde: A, A, B, C …", MT_ARTIFACT: "Je Runde: A, A, B, C …",
-    MT_MOBILE_DEFENSE: "Eine Belohnung am Ende", MT_INTEL: "Eine Belohnung am Ende",
-  };
   function lootHtml(m) {
     if (!m.node) return "";
     if (!missions) {
@@ -111,10 +104,10 @@
       const sub = b ? (b.needs.length ? `<span class="need">fehlt dir: ${esc(b.needs.join(", "))}</span>` : b.top ? `bestes: ${esc(b.top)}` : "") : "";
       return `<li${b && b.needs.length ? ' class="hot"' : ""}><b>${esc(e[0])}</b>${e[2] > 1 ? ` ×${e[2]}` : ""} <span class="muted">${String(e[1]).replace(".", ",")} %${b ? ` · hast ${b.count}` : ""}</span>${sub ? `<div class="m">${sub}</div>` : ""}</li>`;
     };
-    const cols = decks.map((rots) => rots.map((r, i) => `<div class="pcrot"><h4>${rotName(i, rots.length)}</h4>${r.length ? `<ul>${r.map(cell).join("")}</ul>` : `<div class="m">Keine Belohnung</div>`}</div>`).join("")).join("");
+    const cols = decks.map((rots, di) => rots.map((r, i) => `<div class="pcrot"><h4>${n.dn?.[di] === "Caches" ? `${i + 1}. Versteck` : rotName(i, rots.length)}</h4>${r.length ? `<ul>${r.map(cell).join("")}</ul>` : `<div class="m">Keine Belohnung</div>`}</div>`).join("")).join("");
     lootKey = key;
     lootOut = `<section class="pccard"><div class="pccard-h"><h2>Belohnungen dieser Mission</h2></div>
-      <div class="m">${esc(ROT_INFO[n.t] || "Rotation je nach Missionstyp")}. Türkis = Relikt mit Teilen, die dir fehlen.${m.tier ? " Im Riss gibt es zusätzlich nach jeder Runde die Relikt-Belohnung." : ""}</div>
+      <div class="m">${esc(WFHRot.info(n) || "Rotation je nach Missionstyp")}. Türkis = Relikt mit Teilen, die dir fehlen.${m.tier ? " Im Riss gibt es zusätzlich nach jeder Runde die Relikt-Belohnung." : ""}</div>
       <div class="pcrots">${cols}</div></section>`;
     return lootOut;
   }

@@ -500,7 +500,7 @@
       }).join("");
       result = `<div class="pickbox">Nimm: <b>${linkify(rwName(pick, statusMap))}</b><div class="m">${escapeHtml(pick.val.label)}</div></div>
         ${mine}<div class="rwlist">${rows}</div>${vaultInfo}
-        <div class="src">Reihenfolge: letztes fehlendes Teil eines Items → fehlt dir für Mastery (seltene zuerst) → Forma → Dukaten. Abgehakte Teile aus dem Tab „Teile“ zählen als vorhanden. Plat-Preise kann die Seite ohne Erweiterung nicht abfragen.</div>`;
+        <div class="src">Reihenfolge: letztes fehlendes Teil eines Items → fehlt dir für Mastery (seltene zuerst) → Forma → Dukaten. Abgehakte Teile aus dem Tab „Teile“ zählen als vorhanden. Chancen gelten für intakte Relikte.</div>`;
     }
     $("#relic-result").innerHTML = result;
 
@@ -516,9 +516,10 @@
       .sort((a, b) => b.score - a.score);
     if (state.relicMode === "farm") renderEras(worth.map((x) => ({ era: x.name.split(" ")[0], n: 1 })), "lohnend");
     worth = worth.filter((x) => state.relicEra === "Alle" || x.name.startsWith(state.relicEra + " ")).slice(0, 30);
+    const stand = state.relicsAsOf ? `<div class="src">Offizielle Drop-Tabelle, Stand ${new Date(state.relicsAsOf).toLocaleDateString("de-DE")}. „Prime Legends“: droppt nur auf Perita, erst nach der Tau-Quest erreichbar.</div>` : "";
     $("#relic-farm").innerHTML = worth.length
-      ? worth.map((x) => { const e = x.name.split(" ")[0]; return `<div class="item relic-row e-${e.toLowerCase()}" data-relic="${escapeHtml(x.name)}"><div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a><div class="m">${escapeHtml(e)}</div></div>
-          <div><div class="n">${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für: ${linkify(x.items.join(", "))}</div>
+      ? stand + worth.map((x) => { const e = x.name.split(" ")[0]; return `<div class="item relic-row e-${e.toLowerCase()}" data-relic="${escapeHtml(x.name)}"><div class="rname"><span class="eraglyph">${escapeHtml(e === "Requiem" ? "R" : e[0])}</span><a href="${relicHref(x.name)}">${escapeHtml(x.name.replace(e + " ", ""))}</a><div class="m">${escapeHtml(e)}</div></div>
+          <div><div class="n">${x.needed.length} Teil${x.needed.length > 1 ? "e" : ""} für: ${linkify(x.items.join(", "))}${x.r.pl ? ` <span class="tag">Prime Legends</span>` : ""}</div>
           <div class="m">${linkify(x.r.best[0]?.text || "")}</div>${x.r.best[0]?.tip ? `<div class="tipline">Tipp: ${linkify(x.r.best[0].tip)}</div>` : ""}</div>
           <div class="pts"><b>${Math.round(x.score)} %</b>Chance</div></div>`; }).join("")
       : `<div class="empty">Keine aktuellen Relikte mit Teilen, die dir fehlen.</div>`;
@@ -558,6 +559,7 @@
   // Tipp passend zu Toms Lieblingswaffen: Ignis Wraith (Hitze) und Amprex (Elektrizität).
   const FACTIONS = {
     FC_GRINEER: { n: "Grineer", weak: ["Einschlag", "Korrosion"], tip: "Amprex mit Gift-Mod → Korrosion" },
+    FC_GRINEER_KUVA: { n: "Kuva-Grineer", weak: ["Einschlag", "Korrosion"], res: ["Hitze"], tip: "Hier ausnahmsweise nicht Feuer: Amprex mit Gift-Mod → Korrosion" },
     FC_CORPUS: { n: "Corpus", weak: ["Durchschlag", "Magnetismus"], tip: "Amprex mit Kälte-Mod → Magnetismus" },
     FC_INFESTATION: { n: "Befallene", weak: ["Schnitt", "Hitze"], tip: "Ignis Wraith (Hitze) passt pur, Ember auch" },
     FC_INFESTATION_DEIMOS: { n: "Befallene (Deimos)", weak: ["Explosion", "Gas"], res: ["Virus"], tip: "Ignis Wraith mit Gift-Mod → Gas" },
@@ -1013,7 +1015,7 @@
   // Item-Namen (englisch und deutsch) und Relikt-Namen im Fließtext anklickbar machen.
   // Arbeitet auf reinem Text, gibt sicheres HTML zurück.
   const LINK_SKIP = new Set(["Fang", "Gram", "Item", "Forma", "Kunai", "Lato", "Skana"]);
-  const RELIC_RX = "(?:Lith|Meso|Neo|Axi) [A-Z]\\d{1,2}|Requiem (?:IV|III|II|I)\\b";
+  const RELIC_RX = "(?:Lith|Meso|Neo|Axi) [A-Z]\\d{1,2}|Requiem (?:IV|III|II|I|Eterna)\\b";
   // Dazu Ressourcen (#/res/…) und Mods mit mehrteiligem Namen (#/mod/…), sobald deren Daten geladen sind.
   function linkIndex() {
     const resData = window.WFH_RES ? R().names() : null;
@@ -1088,7 +1090,7 @@
   // Aktive Void-Risse je Stufe (normal zuerst, Überleben/Verteidigung bevorzugt)
   function fissuresFor(era) {
     const now = Date.now();
-    return (state.world?.fissures || []).filter((f) => new Date(f.expiry) > now && (f.tier === era || f.tier === "Omnia"))
+    return (state.world?.fissures || []).filter((f) => new Date(f.expiry) > now && (f.tier === era || (f.tier === "Omnia" && era !== "Requiem")))
       .sort((a, b) => (a.isHard - b.isHard) || (PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)));
   }
   function varziaRelics() {
@@ -1257,39 +1259,40 @@
     const statusMap = itemStatusMap();
     const count = state.owned.counts[name] || 0;
     const w = relicWorth(r, statusMap);
+    const era = name.split(" ")[0];
+    const refinable = era !== "Requiem"; // bei Requiem-Relikten sind alle Mods gleich wahrscheinlich
+    const lvl = refinable ? state.relicRefine || 0 : 0;
+    const chance = (rw) => (refinable && lvl && rw.r ? WFHRot.REFINE[lvl][rw.r] : rw.c);
     const rows = r.rw.map((rw) => {
       const v = rewardValue(rw, statusMap);
       const st = rw.i ? statusMap[rw.i] : null;
       const p = st ? rewardPart(rw, st.item) : null;
       const label = p ? `<a href="${partHref(st.item.id, p.part)}">${escapeHtml(rwName(rw, statusMap))}</a>` : st ? `<a href="${itemHref(st.item.id)}">${escapeHtml(rw.n)}</a>` : escapeHtml(rwDe(rw.n));
+      const c = chance(rw), diff = lvl && c != null ? c - rw.c : 0;
       // Tabellen-Zeile: Bild | Belohnung | Seltenheit | Chance | Dukaten | Bekommen
       return `<div class="rw rwt ${v.cls}">${st ? imgHtml(st.item, "th") : `<span class="th"></span>`}<div class="rwn"><b>${label}</b><div class="m">${escapeHtml(v.label)}</div></div>
-        <span class="rar ${escapeHtml((rw.r || "").toLowerCase())}">${RARITY_DE[rw.r] || ""}</span><span class="num">${rw.c != null ? `${String(rw.c).replace(".", ",")} %` : ""}</span><span class="num">${rw.d ? `${rw.d}<small> Dukaten</small>` : ""}</span>
+        <span class="rar ${escapeHtml((rw.r || "").toLowerCase())}">${RARITY_DE[rw.r] || ""}</span><span class="num${diff > 0 ? " up" : diff < 0 ? " down" : ""}">${c != null ? pctTxt(c) : ""}</span><span class="num">${rw.d ? `${rw.d}<small> Dukaten</small>` : ""}</span>
         ${count ? `<button class="mini got" data-got="${escapeHtml(name)}" data-rw="${escapeHtml(rw.n)}">Bekommen</button>` : ""}</div>`;
     }).join("");
-    const where = r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
-      : `<h2>Wo farmen</h2><ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>`;
-    const era = name.split(" ")[0];
+    const refine = refinable ? `<div class="refine" role="group" aria-label="Veredelung">${WFHRot.REFINE.map((x, k) => `<button data-refine="${k}" class="${k === lvl ? "on" : ""}" aria-pressed="${k === lvl}">${x.n}<small>${x.cost ? `${x.cost} Spuren` : "gratis"}</small></button>`).join("")}</div>
+      <div class="m sub">${w.needed.length ? (w.needed.some((rw) => rw.r === "Rare") ? "Dir fehlt das seltene Teil: Strahlend lohnt sich (10 statt 2 %)." : w.needed.every((rw) => rw.r === "Common") ? "Dir fehlen nur gewöhnliche Teile: am besten intakt öffnen, Veredeln senkt ihre Chance." : "Dir fehlt ein ungewöhnliches Teil: Strahlend hebt es von 11 auf 20 %.") : "Dir fehlt hier nichts, Veredeln lohnt sich nur für das seltene Teil zum Tauschen."}</div>` : "";
+    const oldRequiem = /^Requiem I/.test(name);
+    const where = oldRequiem && r.v ? `<div class="note">Droppt nicht mehr, es wurde durch <a href="${relicHref("Requiem Eterna")}">Requiem Eterna</a> ersetzt. Die alten Requiem-Relikte gibt es noch bei Palladino (Eisenwacht, Erde).</div>`
+      : r.v ? `<div class="note">Im Vault: droppt aktuell nicht. Nur per Handel oder bei Varzia (Prime Resurgence).</div>`
+      : `<h2>Wo farmen</h2>${r.pl ? `<div class="note">Prime Legends: droppt dauerhaft auf Perita im Tau-System (nach der Tau-Quest). Bei Catulast gibt es das Relikt auch für Ansehen.</div>` : ""}<ul class="opts">${r.best.map((o, k) => `<li class="${k ? "alt" : "best"}">${linkify(o.text)}${o.rh ? `<small class="ch-rh">${escapeHtml(o.rh)}</small>` : ""}${o.tip ? `<span class="tip">Tipp: ${linkify(o.tip)}</span>` : ""}</li>`).join("")}</ul>${state.relicsAsOf ? `<div class="src">Offizielle Drop-Tabelle, Stand ${new Date(state.relicsAsOf).toLocaleDateString("de-DE")}. Angegeben ist die Chance je Belohnung.</div>` : ""}`;
     const fis = fissuresFor(era);
-    let fisHtml = `<h2>Öffnen</h2>${fis.length ? `<div class="linkrow small">${fis.slice(0, 4).map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${fisLine(f)}</span>`).join("")}</div>` : `<div class="m">Gerade kein ${escapeHtml(era)}-Riss offen. Risse wechseln laufend, schau später nochmal.</div>`}`;
+    let fisHtml = `<h2>Öffnen</h2>${era === "Requiem" ? `<div class="m">Nur in Requiem-Rissen auf der Kuva-Festung, nicht in Omnia-Rissen.</div>` : ""}${fis.length ? `<div class="linkrow small">${fis.slice(0, 4).map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${fisLine(f)}</span>`).join("")}</div>` : `<div class="m">Gerade kein ${escapeHtml(era)}-Riss offen. Risse wechseln laufend, schau später nochmal.</div>`}`;
     if (count) fisHtml += C().squadHtml(name, w.items || []);
-    return `<header class="phead"><div class="relicbadge ${escapeHtml(name.split(" ")[0].toLowerCase())}">${escapeHtml(name.split(" ")[0])}</div>
-        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? "" : `<span class="tag ok">droppt aktuell</span>`}${D().badge(D().relicVault(name))}</div></div></header>
+    return `<header class="phead"><div class="relicbadge ${escapeHtml(era.toLowerCase())}">${escapeHtml(era)}</div>
+        <div><h1>${escapeHtml(name)}</h1><div class="tags">${r.v ? "" : `<span class="tag ok">droppt aktuell</span>`}${r.pl ? `<span class="tag">Prime Legends</span>` : ""}${D().badge(D().relicVault(name))}</div></div></header>
       <div class="pstat${w.needed.length ? " ready" : ""}"><div><b>${w.needed.length ? `${w.needed.length} Teil${w.needed.length > 1 ? "e" : ""} für dich` : "Nichts mehr für Mastery"}</b><div class="m">${count ? `Du hast ${count}×` : "Nicht in deinem Bestand"}</div></div>${stepperHtml(name, count, "r")}</div>
-      <h2>Belohnungen</h2>${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist rwtab${count ? " got" : ""}"><div class="rwhead"><span></span><span>Belohnung</span><span>Seltenheit</span><span class="num">Chance</span><span class="num">Dukaten</span>${count ? "<span></span>" : ""}</div>${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
+      <h2>Belohnungen</h2>${refine}${count ? `<div class="m sub">Relikt geöffnet? Tipp bei der Belohnung auf „Bekommen“: Das zieht ein ${escapeHtml(name)} ab und trägt das Teil ein.</div>` : ""}<div class="rwlist rwtab${count ? " got" : ""}"><div class="rwhead"><span></span><span>Belohnung</span><span>Seltenheit</span><span class="num">Chance</span><span class="num">Dukaten</span>${count ? "<span></span>" : ""}</div>${rows}</div>${state.lastGot ? `<div class="note">${state.lastGot}</div>` : ""}${where}${fisHtml}`;
   }
 
   // ---------- Missionen (#/m/<Knoten>) und Mods (#/mod/<id>): eigene Seiten mit Querverweisen ----------
-  // Daten: data/missions.json (Belohnungen je Rotation, aus warframe-public-export-plus), data/mods.json
+  // Daten: data/missions.json (Belohnungen je Rotation aus der offiziellen Drop-Tabelle), data/mods.json
   const missionHref = (node) => `#/m/${encodeURIComponent(node)}`;
   const modHref = (id) => `#/mod/${encodeURIComponent(id)}`;
-  const ROT_INFO = {
-    MT_DEFENSE: "Belohnung alle 5 Wellen: A, A, B, C, dann wieder A, A, B, C …",
-    MT_SURVIVAL: "Belohnung alle 5 Minuten: A (5:00), A (10:00), B (15:00), C (20:00), dann wieder A, A, B, C …",
-    MT_EXCAVATE: "Je Bohrer-Runde (100 Kryotik): A, A, B, C …",
-    MT_TERRITORY: "Je Runde: A, A, B, C …", MT_ARTIFACT: "Je Runde: A, A, B, C …", MT_ALCHEMY: "Je Runde: A, A, B, C …",
-    MT_MOBILE_DEFENSE: "Eine Belohnung am Ende", MT_INTEL: "Je geknacktem Tresor eine Stufe mehr: 1 = A, 2 = B, 3 = C",
-  };
   // Name ("Apollodorus (Merkur)") -> Knoten-Schlüssel, und Mod-ID -> Missionen mit dieser Mod
   function missionIdx() {
     const ms = state.missions;
@@ -1302,7 +1305,7 @@
       n.d.forEach((di, dn) => ms.decks[di].forEach((rot, ri) => rot.forEach((e) => {
         const ref = e[4];
         if (!ref) return;
-        const where = { node: k, rot: ms.decks[di].length === 1 ? "" : `Rotation ${"ABCDEFGH"[ri]}`, c: e[1], stage: many ? dn + 1 : 0 };
+        const where = { node: k, rot: n.dn?.[dn] === "Caches" ? `${ri + 1}. Versteck` : ms.decks[di].length === 1 ? "" : `Rotation ${"ABCDEFGH"[ri]}`, c: e[1], stage: many && !n.dn?.[dn] && dn ? dn + 1 : 0 };
         (ref.startsWith("~/") ? modWhere : partWhere)[ref] ||= [];
         (ref.startsWith("~/") ? modWhere : partWhere)[ref].push(where);
       })));
@@ -1377,7 +1380,7 @@
     if (window.WFH_RES) R().load();
     const statusMap = itemStatusMap();
     const decks = n.d.map((i) => state.missions.decks[i]);
-    const f = FACTIONS[n.f];
+    const f = FACTIONS[factionOf(n.n)] || FACTIONS[n.f];
     const planet = (n.n.match(/\(([^)]+)\)$/) || [])[1] || "";
     const all = decks.flat(2);
     const uniq = (cls) => new Set(all.filter((e) => lootCell(e, statusMap).includes(`class="${cls}"`)).map((e) => e[0])).size;
@@ -1387,12 +1390,12 @@
       PREFERRED.test(n.t || "") ? `<span class="tag ok">dein Missionstyp</span>` : ""].join("");
     const fis = (state.world?.fissures || []).filter((x) => new Date(x.expiry) > Date.now() && glossCell(x.node) === n.n);
     const rotName = (i, len) => (len === 1 ? "Belohnung" : `Rotation ${"ABCDEFGH"[i] || i + 1}`);
-    const tables = decks.map((rots, di) => `${decks.length > 1 ? `<h3 class="h3">Tabelle ${di + 1}</h3>` : ""}<div class="lootrots">${rots.map((r, i) => `<div class="lootrot"><h4>${rotName(i, rots.length)}</h4>${r.length ? `<ul class="loot">${r.map((e) => lootCell(e, statusMap)).join("")}</ul>` : `<div class="m">Keine Belohnung in dieser Rotation.</div>`}</div>`).join("")}</div>`).join("");
+    const tables = decks.map((rots, di) => `${WFHRot.deckName(n, di) ? `<h3 class="h3">${WFHRot.deckName(n, di)}</h3>` : ""}<div class="lootrots">${rots.map((r, i) => `<div class="lootrot"><h4>${rotName(i, rots.length)}</h4>${r.length ? `<ul class="loot">${r.map((e) => lootCell(e, statusMap)).join("")}</ul>` : `<div class="m">Keine Belohnung in dieser Rotation.</div>`}</div>`).join("")}</div>`).join("");
     const same = Object.entries(state.missions.nodes).filter(([kk, x]) => kk !== k && x.n.endsWith(`(${planet})`) && x.d.length).sort((a, b) => a[1].n.localeCompare(b[1].n, "de"));
     return `<header class="phead"><div class="relicbadge mission">${escapeHtml((planet || "?").slice(0, 2))}</div>
         <div><div class="m"><a href="#/missionen">Alle Missionen</a>${planet ? ` · ${escapeHtml(planet)}` : ""}</div><h1>${escapeHtml(n.n.replace(/ \([^)]+\)$/, ""))}</h1><div class="tags">${tags}</div></div></header>
       <div class="pstat${hot ? " ready" : ""}"><div><b>${hot ? `${hot} Belohnung${hot > 1 ? "en" : ""} mit Teilen für dich` : want ? `${want} Mod${want > 1 ? "s" : ""}, die dir fehlen` : "Nichts, was dir fehlt"}</b>
-        <div class="m">${escapeHtml(ROT_INFO[n.t] || (decks[0]?.length > 1 ? "Rotation je nach Fortschritt in der Mission" : "Belohnung am Ende der Mission"))}</div></div></div>
+        <div class="m">${escapeHtml(WFHRot.info(n) || (decks[0]?.length > 1 ? "Rotation je nach Fortschritt in der Mission" : "Belohnung am Ende der Mission"))}</div></div></div>
       ${f ? elemHtml(n.n) || `<div class="elem"><b>${escapeHtml(f.n)}</b> · schwach gegen ${f.weak.map(elChip).join(" ")}<span class="muted"> · ${richText(f.tip)}</span></div>` : ""}
       ${fis.length ? `<div class="note">Gerade Void-Riss hier: ${fis.map(fisLine).join(" · ")}</div>` : ""}
       ${window.WFHBuilds?.loadoutHtml ? WFHBuilds.loadoutHtml(f, n.t) : ""}
@@ -1971,7 +1974,7 @@
     const w = state.world;
     if (!w) return "";
     const eras = new Set(eraList);
-    const fis = (w.fissures || []).filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || f.tier === "Omnia"))
+    const fis = (w.fissures || []).filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || (f.tier === "Omnia" && [...eras].some((e) => e !== "Requiem"))))
       .sort((a, b) => PREFERRED.test(b.missionType) - PREFERRED.test(a.missionType)).slice(0, 4);
     if (!fis.length) return "";
     return `<div class="pline"><b>${title}</b><div class="linkrow small">${fis.map((f) => `<span class="pill${PREFERRED.test(f.missionType) ? " ready" : ""}">${escapeHtml(f.tier === "Omnia" ? "Alle Stufen" : f.tier)}: ${escapeHtml(glossCell(f.missionType))} · ${escapeHtml(glossCell(f.node))}<small>bis ${new Date(f.expiry).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></span>`).join("")}</div></div>`;
@@ -2786,6 +2789,8 @@
       if (e.target.id === "load-buy-prices") { loadPrices(buyCandidates().slice(0, 150)); return; }
       const bt = e.target.closest("[data-built]");
       if (bt) { const id = bt.dataset.built; state.parts.built ||= {}; if (bt.dataset.v === "1") state.parts.built[id] = true; else delete state.parts.built[id]; touchParts(); return; }
+      const rf = e.target.closest("[data-refine]");
+      if (rf) { state.relicRefine = +rf.dataset.refine; render(); return; }
       const got = e.target.closest("[data-got]");
       if (got) { gotReward(got.dataset.got, got.dataset.rw); return; }
       const tk = e.target.closest("[data-taken]");
@@ -2862,6 +2867,7 @@
       .then((r) => r.json())
       .then((d) => {
         state.relics = d.relics;
+        state.relicsAsOf = d.asOf || "";
         ducatMap = null;
         pcIndex = null;
         resetIndexes();
