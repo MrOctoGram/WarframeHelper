@@ -78,7 +78,7 @@ window.WFH_COCKPIT = function (api) {
     const statusMap = api.itemStatusMap();
     const eras = new Set(Object.entries(state.owned.counts || {}).filter(([n, c]) => c && state.relics[n] && api.relicWorth(state.relics[n], statusMap).needed.length).map(([n]) => n.split(" ")[0]));
     const pref = /Survival|Defense|Überleben|Verteidigung/i;
-    const list = w.fissures.filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || f.tier === "Omnia"))
+    const list = w.fissures.filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || (f.tier === "Omnia" && [...eras].some((e) => e !== "Requiem"))))
       .sort((a, b) => pref.test(b.missionType) - pref.test(a.missionType) || new Date(b.expiry) - new Date(a.expiry)).slice(0, 4);
     if (!list.length) return "";
     return card("Void-Risse für deine Relikte", list.map((f) => `<div class="ck-row${pref.test(f.missionType) ? " pref" : ""}"><span><b>${esc(f.tier === "Omnia" ? "Alle" : f.tier)}</b> · ${esc(api.gloss(f.missionType))} · ${esc(api.gloss(f.node))}</span><span class="m">noch ${esc(dur(new Date(f.expiry) - Date.now()))}</span></div>`).join(""));

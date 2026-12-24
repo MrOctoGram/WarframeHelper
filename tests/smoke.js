@@ -74,6 +74,7 @@ const ROUTES = [
   `#/i/${encodeURIComponent(items[0].id)}`, `#/p/${encodeURIComponent(part)}`, `#/r/${encodeURIComponent(relicNames[0])}`,
   `#/m/${firstMission}`, "#/m/SolNode119", "#/b/bt1", "#/b/start%3Anekros-desecrate", "#/b/bt2", `#/mod/${encodeURIComponent(mods[0].id)}`,
   `#/i/${encodeURIComponent(runItem.id)}`, `#/i/${encodeURIComponent(partItem.id)}`, `#/p/${encodeURIComponent(runKey)}`, `#/p/${encodeURIComponent(bpKey)}`,
+  `#/r/${encodeURIComponent("Requiem Eterna")}`, ...["pl", "v"].map((k) => `#/r/${encodeURIComponent(Object.keys(relics).find((n) => relics[n][k]))}`),
   "#/ressourcen", "#/res/Orokin%20Cell", "#/res/Neurodes", "#/res/Tellurium", "#/res/Titanium", "#/res/Fish%20Scales", "#/res/Gibtsnicht",
 ];
 
@@ -125,6 +126,12 @@ function serve() {
       console.log(`${problem ? "FEHLER" : "ok    "} ${vp.name} ${r}${problem ? ` → ${problem}` : ""}`);
       if (problem) failures.push(`${vp.name} ${r}: ${problem}`);
     }
+    // Relikt-Seite: Veredelung umschalten ändert die Chancen
+    errors = [];
+    await page.evaluate((h) => { location.hash = h; }, `#/r/${encodeURIComponent(relicNames.find((n) => !n.startsWith("Requiem")))}`);
+    await page.waitForTimeout(300);
+    await page.locator('[data-refine="3"]').click();
+    if (!(await page.locator(".rwtab .num.up", { hasText: "10" }).count()) || errors.length) failures.push(`${vp.name} Relikt: Veredelung schaltet nicht um ${errors.join(" | ")}`);
     // Ein Klick, der speichert: Relikt +1 (geht ohne Schlüssel nur lokal, darf aber nicht abstürzen)
     errors = [];
     await page.evaluate(() => { location.hash = "#/relics"; });
