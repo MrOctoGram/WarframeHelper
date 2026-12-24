@@ -1,0 +1,372 @@
+{
+ "stahlpfad": {
+  "sources": [
+   "The Steel Path",
+   "Steel Essence",
+   "Teshin"
+  ],
+  "blocks": [
+   {
+    "h": "So läuft es"
+   },
+   {
+    "steps": [
+     [
+      "Freischalten",
+      "Schließ alle Missionen der Sternenkarte ab und sprich dann mit Teshin in einem Relais. Danach schaltest du auf der Sternenkarte oben zwischen normal und Stahlpfad um."
+     ],
+     [
+      "Was sich ändert",
+      "Die Gegner sind 100 Stufen höher und haben das 2,5-Fache an Leben und Schilden. Dafür fallen Ressourcen und Mods doppelt so oft."
+     ],
+     [
+      "Vorstöße machen",
+      "Jeden Tag gibt es sechs Vorstöße (Wechsel um Mitternacht UTC). Jeder bringt 5 Stahlessenz, zusammen also 30. Das ist der schnellste Weg."
+     ],
+     [
+      "Akolythen mitnehmen",
+      "In normalen Missionen erscheint immer wieder ein Akolyth. Er lässt 2 Stahlessenz und eine Arkana fallen."
+     ],
+     [
+      "Bei Teshin ausgeben",
+      "Er tauscht Stahlessenz gegen ein festes Angebot und einen Artikel, der jede Woche wechselt."
+     ]
+    ]
+   },
+   {
+    "h": "Woher kommt Stahlessenz?"
+   },
+   {
+    "table": {
+     "head": [
+      "Quelle",
+      "Menge",
+      "Wie oft"
+     ],
+     "rows": [
+      [
+       "Stahlpfad-Vorstoß",
+       "5",
+       "sechs am Tag"
+      ],
+      [
+       "Akolyth",
+       "2",
+       "immer wieder in einer Mission"
+      ],
+      [
+       "Planet abgeschlossen",
+       "25",
+       "einmal je Planet"
+      ],
+      [
+       "Relikt im Stahlpfad-Riss",
+       "1",
+       "unbegrenzt, im Railjack 2"
+      ],
+      [
+       "Kopfgeld auf dem Stahlpfad",
+       "1",
+       "je Abschnitt"
+      ],
+      [
+       "Orowyrm in Duviri",
+       "5",
+       "je Durchlauf"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Immer bei Teshin"
+   },
+   {
+    "table": {
+     "head": [
+      "Artikel",
+      "Stahlessenz",
+      "Lohnt sich?"
+     ],
+     "rows": [
+      [
+       "Riven-Chiffre",
+       "20",
+       "Einmal pro Woche. Löst eine Riven-Aufgabe sofort."
+      ],
+      [
+       "Primär- oder Sekundär-Arkana-Adapter",
+       "15",
+       "Ja, wenn du eine Waffe dauerhaft spielst."
+      ],
+      [
+       "Relikt-Paket",
+       "15",
+       "Gut, wenn dir Relikte fehlen."
+      ],
+      [
+       "10.000 Kuva",
+       "15",
+       "Nur wenn du Rivens würfelst."
+      ],
+      [
+       "Stance Forma",
+       "10",
+       "Für Nahkampfwaffen mit falschem Haltungs-Slot."
+      ]
+     ]
+    }
+   },
+   {
+    "note": "Der Stahlpfad bringt auch eigene Mastery: Jede Mission zählt noch einmal, zusammen gut 27.500 Punkte. Welche dir fehlen, zeigt die [Sternenkarte](#/sternenkarte)."
+   }
+  ]
+ },
+ "archon": {
+  "sources": [
+   "Archon Hunt",
+   "Archon Shard"
+  ],
+  "blocks": [
+   {
+    "h": "So läuft es"
+   },
+   {
+    "steps": [
+     [
+      "Mission 1 und 2",
+      "Gegner Stufe 130 bis 140. Die Missionsarten wechseln jede Woche."
+     ],
+     [
+      "Mission 3: der Archon",
+      "Gegner Stufe 145 bis 150. Er erhält höchstens eine bestimmte Menge Schaden auf einmal. Gleichmäßiger, schneller Schaden ist besser als ein großer Schuss."
+     ],
+     [
+      "Belohnung",
+      "Eine Archon Scherbe ist sicher. Mit 20 % ist sie Tau-gefertigt, also stärker. Ist sie es nicht, steigt die Chance in der nächsten Woche um 20 %."
+     ]
+    ]
+   },
+   {
+    "h": "Regeln"
+   },
+   {
+    "list": [
+     "Dein Warframe muss Rang 30 haben.",
+     "Du kannst dich nicht selbst wiederbeleben, und Phantome sind nicht erlaubt. Teamkollegen können dich aufheben, solange du am Boden liegst.",
+     "Teamvorräte haben drei Minuten Abklingzeit.",
+     "Du kannst die Jagd so oft versuchen, wie du willst. Die Scherbe gibt es einmal pro Woche."
+    ]
+   },
+   {
+    "h": "Was mitnehmen?"
+   },
+   {
+    "table": {
+     "head": [
+      "Gegner",
+      "Schwach gegen",
+      "Vermeiden"
+     ],
+     "rows": [
+      [
+       "Narmer-Truppen",
+       "Schnitt, Gift",
+       "Magnetismus"
+      ],
+      [
+       "Sentients und Archon",
+       "Kälte, Strahlung",
+       "Korrosion"
+      ]
+     ]
+    }
+   },
+   {
+    "list": [
+     "Rüstung entfernen wirkt beim Archon nicht. Bring lieber Waffen mit viel Dauerschaden mit.",
+     "Allein hilft ein Warframe, der sich selbst heilt oder unverwundbar machen kann.",
+     "Jede Woche bekommen einige Warframes und Waffen einen Bonus: 300 % mehr Fähigkeitsstärke und 500 Leben oder 300 % mehr Waffenschaden. Schau vor dem Start nach, ob du sie hast."
+    ]
+   }
+  ]
+ },
+ "netzellen": {
+  "sources": [
+   "Netracells",
+   "Tagfer",
+   "Archon Shard"
+  ],
+  "blocks": [
+   {
+    "h": "So läuft es"
+   },
+   {
+    "steps": [
+     [
+      "Bei Tagfer starten",
+      "Er steht im Sanctum Anatomica auf Deimos."
+     ],
+     [
+      "Vier Schlüsselglyphen aufheben",
+      "Jede gibt dir einen Nachteil, zum Beispiel weniger Energie. Allein trägst du alle vier, in der Gruppe teilt ihr sie auf."
+     ],
+     [
+      "Tresor finden",
+      "Drei markierte Terminals grenzen die Suche ein, wenn du sie hackst. Der Tresor liegt oft in der Nähe des dritten. Setz dort die passende Glyphe ein."
+     ],
+     [
+      "In der Zone kämpfen",
+      "Bleib in der markierten Fläche und besiege Gegner. Nur Kills darin zählen, jeder etwa 0,5 %. Zwischendurch kommen zweimal Necramiten, die du abwehren musst."
+     ],
+     [
+      "Beute holen",
+      "Am Ende bekommst du sicher eine Entrati Latorne und dazu eine Archon Scherbe, eine Nahkampf-Arkana oder einen Adapter. Obendrauf gibt es 5.000 Ansehen bei den Cavia."
+     ]
+    ]
+   },
+   {
+    "h": "Regeln"
+   },
+   {
+    "list": [
+     "Pro Woche hast du fünf Suchimpulse. Eine Netrazelle kostet einen, eine Archimedea zwei.",
+     "Selbst wiederbeleben geht nicht. Stirbst du allein, ist der Lauf vorbei.",
+     "Suchimpulse werden nicht angespart, sie verfallen am Montag."
+    ]
+   },
+   {
+    "h": "Was mitnehmen?"
+   },
+   {
+    "p": "Gegner ist Das Raunen: schwach gegen Elektrizität und Strahlung, Virus wirkt schlecht. Gut sind Warframes mit viel Flächenschaden und Schutz, weil du lange an einer Stelle stehst."
+   }
+  ]
+ },
+ "archimedea": {
+  "sources": [
+   "Deep Archimedea",
+   "Temporal Archimedea",
+   "Archimedea"
+  ],
+  "blocks": [
+   {
+    "h": "Tief oder temporal?"
+   },
+   {
+    "table": {
+     "head": [
+      "",
+      "Tiefenarchimedea",
+      "Temporale Archimedea"
+     ],
+     "rows": [
+      [
+       "Wo",
+       "Sanctum Anatomica, bei Tagfer",
+       "Höllvania, bei Kaya"
+      ],
+      [
+       "Zugang",
+       "Cavia Rang 5 und eine geschaffte Netrazelle",
+       "The Hex Rang 5"
+      ],
+      [
+       "Gegner",
+       "Stufe 250 bis 275, Elite 375 bis 400",
+       "Stufe 350 bis 375, Elite 475 bis 500"
+      ],
+      [
+       "Kosten",
+       "2 Suchimpulse",
+       "2 Suchimpulse"
+      ],
+      [
+       "Ansehen",
+       "15.000 für alle drei Missionen",
+       "15.000 für alle drei Missionen"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "So läuft es"
+   },
+   {
+    "steps": [
+     [
+      "Ausrüstung wählen",
+      "Jede Woche sind je drei Warframes und Waffen vorgegeben. Du musst sie nicht nehmen. Jeder Platz, den du passend besetzt (Warframe, Primär, Sekundär, Nahkampf), bringt aber einen Punkt pro Mission, und passende Ausrüstung bekommt einen Bonus."
+     ],
+     [
+      "Nachteile einschalten",
+      "Dazu kommen vier persönliche Nachteile. Jeder, den du einschaltest, bringt ebenfalls einen Punkt pro Mission."
+     ],
+     [
+      "Drei Missionen am Stück",
+      "Du spielst alle drei mit derselben Ausrüstung. Ein Versuch zählt für sich, Punkte aus mehreren Versuchen werden nicht addiert."
+     ],
+     [
+      "Punkte abrechnen",
+      "Alle drei Missionen geschafft bringt 3 Punkte, die Vorgaben bis zu 24, Elite noch einmal 10. Ohne Elite sind also höchstens 27 möglich."
+     ]
+    ]
+   },
+   {
+    "h": "Belohnungen nach Punkten"
+   },
+   {
+    "table": {
+     "head": [
+      "Punkte",
+      "Was es gibt"
+     ],
+     "rows": [
+      [
+       "5 und 10",
+       "je eine Ziehung aus der ersten Beutegruppe"
+      ],
+      [
+       "15",
+       "Tief: 3 Entrati Latornen. Temporal: ein Peely Pak"
+      ],
+      [
+       "20",
+       "eine Ziehung aus der seltenen Beutegruppe"
+      ],
+      [
+       "25",
+       "Elite wird dauerhaft freigeschaltet"
+      ],
+      [
+       "28 (Elite)",
+       "Tief: 20 Vosfor. Temporal: 6 Pix-Chips"
+      ],
+      [
+       "31 (Elite)",
+       "noch eine Ziehung aus der seltenen Beutegruppe"
+      ],
+      [
+       "34 (Elite)",
+       "legendäre Beutegruppe"
+      ],
+      [
+       "37 (Elite)",
+       "Tief: 50 Vosfor. Temporal: 9 Pix-Chips"
+      ]
+     ]
+    }
+   },
+   {
+    "p": "In den Beutegruppen stecken vor allem Archon Scherben (auch Tau-gefertigte), Arkanas und Adapter."
+   },
+   {
+    "list": [
+     "Mit nur drei passenden Vorgaben hast du schon 12 Punkte (3 mal 3 plus 3) und damit zwei Ziehungen.",
+     "Phantome sind hier erlaubt. Selbst wiederbeleben geht nicht. In der Tiefenarchimedea erscheint nach 30 Sekunden ein Void-Engel: Besiegt ihn das Team, bist du wieder dabei.",
+     "Wer länger als drei Minuten am Boden liegt, bekommt einen Verweis. Nach drei Verweisen gibt es für diesen Lauf nichts mehr.",
+     "Kannst du eine Mission nicht schaffen, behältst du die Stufen, die du vorher erreicht hast."
+    ]
+   }
+  ]
+ }
+}
