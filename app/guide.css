@@ -29,6 +29,8 @@
 
 .bg-abils { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .bg-ab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font-size: 12.5px; line-height: 1.2; cursor: pointer; }
+.bg-abn { max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .bg-abn { font-size: 11.5px; } .bguide .bstate { bottom: 12%; font-size: 8.5px; } }
 .bg-abi { position: relative; width: 58px; height: 58px; display: grid; place-items: center; background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)), #0a0f17; box-shadow: inset 0 0 0 1px var(--line-2); }
 .bg-abi::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line-2); }
 .bg-abi .abico { width: 46px; height: 46px; }
@@ -98,4 +100,14 @@
   .bg-abils { justify-content: start; grid-template-columns: repeat(4, 128px); }
   .bg-abi { width: 68px; height: 68px; } .bg-abi .abico { width: 54px; height: 54px; }
   .bg-abd { min-height: 70px; }
+}
+
+/* Waffen: kein Fähigkeiten-Balken, dafür liegt das Bild quer */
+.bg-hero.weapon .bg-frame { height: 190px; }
+.bg-facts .abico { width: 24px; height: 24px; vertical-align: -6px; margin-right: 6px; }
+.bg-els { margin: 4px 0 8px; }
+@media (min-width: 820px) {
+  .bg-hero.weapon { min-height: 300px; }
+  .bg-hero.weapon .bg-frame { height: 100%; }
+  .bg-hero.weapon .bg-frame img { object-position: center; padding: 24px; }
 }

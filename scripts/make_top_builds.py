@@ -17,7 +17,7 @@ POL = {1: "Madurai", 2: "Vazarin", 3: "Naramon", 4: "Zenurik", 5: "Unairu", 6: "
 MODS = dict(l.split("|", 1) for l in """64|Coaction Drift
 65|Cunning Drift
 67|Power Drift
-77|Resonating Quake
+77|Gaseous Quake
 80|Resonance
 83|Eternal War
 84|Hysterical Assault
@@ -258,7 +258,7 @@ MODS = dict(l.split("|", 1) for l in """64|Coaction Drift
 7581|Arcane Concentration
 8004|Arcane Sculptor
 8071|Cold Front
-8155|Caustic Scope
+8155|Caustic Fortuity
 8157|Sensate Shot
 8190|Arcane Thermodynamic""".splitlines())
 
@@ -389,7 +389,7 @@ B = [
  ("nezha", "Nezha", "f", "226443/nezha-prime/divine-shield-lotus-general-use-and-endurance-steel-path-nuke-infinite-energy", 910, 1,
   "1:806:5:0 2:791:5:0 3:792:10:1 4:802:10:3 5:677:5:0 6:6490:3:0 7:794:5:2 8:831:10:3 9:303:5:3 10:65:5:0 11:6065:5:0 12:5866:5:0",
   "Göttlicher Lotus: Nuke und Energie",
-  "{Divine Spears} mit [Divine Retribution] und einer Status-Waffe: festgesetzte Gegner bekommen deinen Schaden in großer Reichweite. Plündern aus dem Helminth ist ideal."),
+  "{Divine Spears} mit [Divine Retribution] und einer Status-Waffe: festgesetzte Gegner bekommen deinen Schaden in großer Reichweite. Schildraub von Hildryn aus dem Helminth ist ideal."),
  ("nidus", "Nidus", "f", "216805/nidus-prime/critical-infestation-nidus-general-use-steel-path-arcane-persistence", 1740, 4,
   "1:2468:3:0 2:6488:3:0 3:122:3:0 4:806:5:0 5:690:5:1 6:5921:10:1 7:794:5:2 8:792:10:1 9:303:5:9 10:851:10:3 11:7574:5:0 12:7177:5:0",
   "Kritischer Befall",
@@ -470,7 +470,7 @@ B = [
  ("ignis-wraith", "Ignis Wraith", "g", "798/ignis-wraith/pestilence-carrier", 3222, 4,
   "1:582:5:3 2:589:3:0 3:592:3:0 4:591:3:0 5:625:5:1 6:584:5:0 7:5521:10:2 8:5520:10:1 9:620:3:1 10:5505:5:0",
   "Seuchenträger",
-  "Krit- und Status-Build mit Korrosion und Hitze: Der Flammenstrahl verteilt Status in der Fläche, [Sinister Reach] verlängert die Reichweite."),
+  "Krit- und Status-Build mit Virus und Hitze: Der Flammenstrahl verteilt Status in der Fläche, [Sinister Reach] verlängert die Reichweite."),
  ("amprex", "Amprex", "g", "3567/amprex/amprex-critical-gun", 226, 5,
   "1:590:3:2 2:625:5:0 3:624:5:1 4:592:3:0 5:696:5:0 6:636:5:1 7:583:10:1 8:626:10:1",
   "Krit-Amprex",
@@ -506,7 +506,7 @@ B = [
  ("nukor", "Nukor", "g", "47547/nukor/nukor-general-use", 60, 7,
   "1:1407:10:1 2:401:3:1 3:416:10:3 4:403:3:0 5:405:3:0 6:402:5:1 7:5517:10:1 8:5518:10:2 9:417:10:3 10:5508:5:0",
   "Allround-Nukor",
-  "Der Strahl springt auf mehrere Gegner und verteilt viel Status. Fraktions-Mod je nach Gegner tauschen."),
+  "Der Strahl verteilt viel Status auf ein Ziel. Fraktions-Mod je nach Gegner tauschen."),
  ("pyrana-prime", "Pyrana Prime", "g", "841/pyrana-prime/meat-slasher", 833, 4,
   "1:413:10:1 2:405:3:0 3:4995:5:0 4:402:5:1 5:415:10:1 6:433:5:2 7:5518:10:2 8:5517:10:1 9:445:3:3 10:5508:5:0",
   "Fleischschnetzler",
@@ -522,7 +522,7 @@ B = [
  ("orthos-prime", "Orthos Prime", "m", "8564/orthos-prime/melee-30-blend-the-world-100-status-armor-strip-viral-slash-300-crits", 689, 2,
   "1:346:5:0 2:335:3:0 3:338:3:0 4:337:3:0 5:358:5:0 6:360:5:0 7:352:10:1 8:345:10:1 9:884:3:4",
   "Alles zerkleinern: Virus und Schnitt",
-  "100 % Status mit drei 60/60-Mods, Virus und Schnitt, dazu Krits über Combo. Große Reichweite durch Stangenwaffe und Hochgerüstete Reichweite."),
+  "100 % Status mit drei 60/60-Mods, Virus und Schnitt, dazu Krits über Combo. Große Reichweite durch Stangenwaffe und Primed Reichweite."),
  ("gram-prime", "Gram Prime", "m", "956/gram-prime/orange-crits-wow-gram-so-stronk-much-killing", 585, 2,
   "1:766:5:0 2:347:5:0 3:349:10:1 4:358:5:0 5:327:3:0 6:345:10:1 7:352:10:1 8:360:5:1",
   "Orange Krits",
@@ -543,8 +543,9 @@ B = [
 
 
 def slot_key(kind, n):
+    # Overframe zählt die acht Plätze von unten rechts nach oben links (Reihenfolge entscheidet über die Elemente)
     if n <= 8:
-        return str(n - 1)
+        return str(8 - n)
     if kind == "f":
         return {9: "aura", 10: "ex"}.get(n, "arc")
     if kind == "g":

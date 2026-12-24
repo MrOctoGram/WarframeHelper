@@ -198,13 +198,15 @@ function serve() {
     if (errors.length) failures.push(`${vp.name} Navigation: ${errors.join(" | ")}`);
     // Build-Anleitung: umschalten, übernehmen, danach bearbeitbar
     errors = [];
-    must(/So spielst du ihn/i.test(await view("#/b/start%3Anekros-desecrate")), "Build-Anleitung fehlt");
+    must(/So spielst du den Build/i.test(await view("#/b/start%3Anekros-desecrate")), "Build-Anleitung fehlt");
     must((await page.locator(".bg-ab").count()) === 4, "Fähigkeiten-Leiste");
     await page.locator('[data-bgstage="final"]').click();
     must((await page.locator('.arsenal [data-tipmod]').count()) === 10, "Endausbau unvollständig");
     await page.locator(".bguide [data-bstart]").click();
     await page.waitForTimeout(400);
     must((await page.locator("#b-name").count()) === 1 && /Dein Build/.test(await page.locator(".bguide").innerText()), "Anleitung übernehmen");
+    must(/So spielst du den Build/i.test(await view("#/b/start%3Aof-wisp")), "Anleitung für Overframe-Build fehlt");
+    must(/So benutzt du die Waffe/i.test(await view("#/b/start%3Aof-ignis-wraith")) && /Elemente im Endausbau[\s\S]*Virus[\s\S]*Hitze/i.test(await page.locator(".bguide").innerText()), "Waffen-Anleitung");
     if (errors.length) failures.push(`${vp.name} Build-Anleitung: ${errors.join(" | ")}`);
     // Neuerungen: „Kenn ich“ klappt die Karte zu, Filter und Tipp des Tages funktionieren
     errors = [];

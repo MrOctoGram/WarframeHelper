@@ -1,129 +1,1295 @@
 {
- "_hinweis": "Anleitungen zu den Vorschlägen aus app/builds.js (STARTERS), Schlüssel = key. Mod-, Arkana- und Fähigkeitsnamen in alts/order/where/why/perCorpse englisch, Texte deutsch. {range:25} = Grundreichweite in m, wird mit der Reichweite des Builds verrechnet.",
- "guides": {
+"_hinweis": "Anleitungen zu allen Vorschlägen (STARTERS in app/builds.js und data/top-builds.json), Schlüssel = key. mods = Grund, Ersatz (alts) und Fundort je Mod/Arkana für alle Builds, ein Build kann why/alts/where selbst überschreiben. fill = allgemeiner Ersatz je Slot, wenn kein alts-Eintrag im Bestand ist. Mod- und Arkana-Namen englisch, Texte deutsch. Platzhalter in Texten: {range:25} m, {dur:20} s, {str:35:90} % mit Obergrenze, {num:5} mal Stärke (Grundwerte auf Maximalrang laut Wiki), {m:Name} Mod, {a:Name} Arkana. helminth = {frame, ab, for: ersetzte Fähigkeit, opt}.",
+"fill": {
+  "frame": ["Vitality", "Umbral Vitality", "Constitution", "Umbral Fiber", "Steel Fiber", "Primed Flow", "Flow", "Stretch", "Intensify", "Redirection", "Fast Deflection"],
+  "aura": ["Corrosive Projection", "Energy Siphon"],
+  "ex": ["Cunning Drift", "Mobilize", "Sure Footed", "Ice Spring", "Handspring"],
+  "Gewehr": ["Serration", "Split Chamber", "Vital Sense", "Point Strike", "Malignant Force", "Thermite Rounds", "High Voltage", "Shred"],
+  "Schrotflinte": ["Point Blank", "Hell's Chamber", "Primed Ravage", "Blunderbuss", "Incendiary Coat", "Shotgun Barrage"],
+  "Pistole": ["Hornet Strike", "Barrel Diffusion", "Lethal Torrent", "Pistol Gambit", "Target Cracker", "Pistol Pestilence", "Primed Heated Charge", "Primed Convulsion", "Heated Charge"],
+  "Nahkampf": ["Pressure Point", "Fury", "Organ Shatter", "Reach", "Virulent Scourge", "Voltaic Strike", "Sacrificial Steel"],
+  "Warframe": ["Molt Augmented", "Arcane Guardian", "Arcane Avenger"],
+  "Primär": ["Primary Merciless", "Primary Deadhead"],
+  "Sekundär": ["Secondary Merciless", "Secondary Deadhead"]
+},
+"mods": {
+  "Umbral Intensify": {"why": "Viel Stärke. Zusammen mit anderen Umbral-Mods wird sie noch stärker.", "alts": ["Intensify", "Augur Secrets", "Transient Fortitude"]},
+  "Umbral Vitality": {"why": "Mehr Gesundheit als Puffer. Zusammen mit anderen Umbral-Mods wird sie noch stärker.", "alts": ["Vitality", "Gladiator Resolve", "Vigor"]},
+  "Umbral Fiber": {"why": "Viel Rüstung, damit deine Gesundheit länger hält.", "alts": ["Steel Fiber", "Gladiator Aegis"]},
+  "Transient Fortitude": {"why": "Viel Stärke. Dafür halten Fähigkeiten etwas kürzer.", "alts": ["Intensify", "Umbral Intensify", "Augur Secrets"]},
+  "Blind Rage": {"why": "Sehr viel Stärke. Dafür kosten Fähigkeiten mehr Energie.", "alts": ["Transient Fortitude", "Intensify", "Umbral Intensify"]},
+  "Augur Secrets": {"why": "Etwas mehr Stärke ohne Nachteil.", "alts": ["Intensify", "Umbral Intensify", "Transient Fortitude"]},
+  "Intensify": {"why": "Mehr Stärke ohne Nachteil.", "alts": ["Umbral Intensify", "Augur Secrets", "Transient Fortitude"]},
+  "Precision Intensify": {"why": "Sehr viel Stärke, aber nur für die vierte Fähigkeit.", "alts": ["Intensify", "Umbral Intensify", "Transient Fortitude"]},
+  "Archon Intensify": {"why": "Mehr Stärke, und wenn eine Fähigkeit heilt, kurz noch einmal 30 % dazu.", "alts": ["Intensify", "Umbral Intensify", "Augur Secrets"]},
+  "Stretch": {"why": "Mehr Reichweite ohne Nachteil.", "alts": ["Archon Stretch", "Augur Reach", "Overextended"]},
+  "Archon Stretch": {"why": "Mehr Reichweite. Fähigkeiten mit Elektrizität geben dazu Energie zurück.", "alts": ["Stretch", "Augur Reach"]},
+  "Augur Reach": {"why": "Noch etwas mehr Reichweite ohne Nachteil.", "alts": ["Stretch", "Overextended"]},
+  "Overextended": {"why": "Sehr viel Reichweite. Die verlorene Stärke holen andere Mods wieder herein.", "alts": ["Stretch", "Augur Reach"]},
+  "Primed Continuity": {"why": "Fähigkeiten halten viel länger.", "alts": ["Continuity", "Constitution", "Augur Message"]},
+  "Continuity": {"why": "Fähigkeiten halten länger.", "alts": ["Constitution", "Augur Message"]},
+  "Archon Continuity": {"why": "Fähigkeiten halten viel länger. Gift von Fähigkeiten bringt zusätzlich Korrosion.", "alts": ["Primed Continuity", "Continuity", "Constitution", "Augur Message"]},
+  "Constitution": {"why": "Etwas mehr Dauer, und du stehst nach einem Sturz schneller wieder.", "alts": ["Augur Message", "Continuity"]},
+  "Augur Message": {"why": "Etwas mehr Dauer ohne Nachteil.", "alts": ["Constitution", "Continuity"]},
+  "Narrow Minded": {"why": "Viel mehr Dauer. Dafür sinkt die Reichweite.", "alts": ["Constitution", "Augur Message", "Continuity"]},
+  "Fleeting Expertise": {"why": "Fähigkeiten kosten viel weniger Energie. Dafür halten sie kürzer.", "alts": ["Streamline"]},
+  "Streamline": {"why": "Fähigkeiten kosten weniger Energie."},
+  "Primed Flow": {"why": "Großer Energievorrat, damit immer genug zum Wirken da ist.", "alts": ["Archon Flow", "Flow"]},
+  "Flow": {"why": "Mehr Energievorrat.", "alts": ["Primed Flow"]},
+  "Archon Flow": {"why": "Großer Energievorrat. Durch Kälte Getötete lassen manchmal Energie fallen.", "alts": ["Primed Flow", "Flow"]},
+  "Preparation": {"why": "Du startest mit voller Energie in die Mission.", "alts": ["Cunning Drift", "Mobilize"], "where": "Schiedsgericht-Händler im Relais, 30 Vitus-Essenz"},
+  "Equilibrium": {"why": "Gesundheitskugeln geben auch Energie und umgekehrt. So hilft dir jede Kugel.", "alts": ["Flow", "Primed Flow", "Hunter Adrenaline"]},
+  "Hunter Adrenaline": {"why": "Ein Teil des Schadens an deiner Gesundheit wird zu Energie.", "alts": ["Rage", "Equilibrium"]},
+  "Quick Thinking": {"why": "Wärst du tot, zahlst du zuerst mit Energie.", "alts": ["Vitality", "Umbral Vitality"]},
+  "Adaptation": {"why": "Nach ein paar Treffern steckst du bis zu 90 % weniger von derselben Schadensart ein.", "alts": ["Umbral Fiber", "Steel Fiber", "Vitality"], "where": "Schiedsgericht, Rotation A und B"},
+  "Vitality": {"why": "Mehr Gesundheit als Puffer.", "alts": ["Umbral Vitality", "Vigor"]},
+  "Archon Vitality": {"why": "Mehr Gesundheit, und Hitze von Fähigkeiten wirkt doppelt.", "alts": ["Vitality", "Umbral Vitality"]},
+  "Gladiator Resolve": {"why": "Mehr Gesundheit als Puffer.", "alts": ["Vitality", "Umbral Vitality", "Vigor"]},
+  "Health Conversion": {"why": "Gesundheitskugeln geben Rüstung, bis zu dreimal stapelbar.", "alts": ["Umbral Fiber", "Steel Fiber", "Gladiator Aegis"], "where": "Cephalon Simaris, 100.000 Ansehen"},
+  "Primed Redirection": {"why": "Viel mehr Schilde.", "alts": ["Redirection"]},
+  "Catalyzing Shields": {"why": "Kleinere Schilde, dafür bist du bei jedem Schildbruch 1,33 Sekunden unverwundbar. Fähigkeiten füllen sie schnell wieder.", "alts": ["Fast Deflection", "Redirection", "Vigilante Vigor"]},
+  "Fast Deflection": {"why": "Die Schilde laden schneller nach.", "alts": ["Vigilante Vigor", "Redirection"]},
+  "Vigilante Vigor": {"why": "Die Schilde laden schneller nach.", "alts": ["Fast Deflection", "Redirection"]},
+  "Rolling Guard": {"why": "Beim Rollen 3 Sekunden unverwundbar, und alle Statuseffekte sind weg.", "alts": ["Rapid Resilience", "Adaptation", "Vitality"], "where": "Schiedsgericht-Händler im Relais, 20 Vitus-Essenz"},
+  "Natural Talent": {"why": "Fähigkeiten wirken schneller, du stehst kürzer still.", "alts": ["Constitution", "Vitality"]},
+  "Vigorous Swap": {"why": "Nach einem Waffenwechsel 3 Sekunden lang viel mehr Waffenschaden.", "alts": ["Intensify", "Vitality"], "where": "Schiedsgericht-Händler im Relais, 20 Vitus-Essenz"},
+  "Mecha Pulse": {"why": "Tötest du den markierten Gegner, bekommst du viel Rüstung.", "alts": ["Umbral Fiber", "Steel Fiber"]},
+  "Aviator": {"why": "Weniger Schaden in der Luft.", "alts": ["Mobilize", "Cunning Drift"]},
+  "Cunning Drift": {"why": "Mehr Reichweite, ohne einen normalen Slot zu belegen.", "alts": ["Power Drift", "Mobilize", "Sure Footed"], "where": "Orokin-Prüfung der List auf Lua"},
+  "Power Drift": {"why": "Mehr Stärke, ohne einen normalen Slot zu belegen.", "alts": ["Cunning Drift", "Sure Footed", "Mobilize"], "where": "Orokin-Prüfung der Kraft auf Lua"},
+  "Coaction Drift": {"why": "Verstärkt die Wirkung deiner Aura.", "alts": ["Power Drift", "Cunning Drift", "Mobilize"], "where": "Orokin-Prüfung der Zusammenarbeit auf Lua"},
+  "Mobilize": {"why": "Springen und Gleiten gehen schneller und weiter.", "alts": ["Ice Spring", "Toxic Flight", "Cunning Drift"]},
+  "Rush": {"why": "Du läufst schneller.", "alts": ["Armored Agility", "Mobilize", "Cunning Drift"]},
+  "Ice Spring": {"why": "Springen und Gleiten gehen schneller und weiter.", "alts": ["Toxic Flight", "Mobilize"]},
+  "Lightning Dash": {"why": "Springen und Gleiten gehen schneller und weiter.", "alts": ["Ice Spring", "Toxic Flight", "Mobilize"]},
+  "Toxic Flight": {"why": "Springen und Gleiten gehen schneller und weiter.", "alts": ["Ice Spring", "Mobilize"]},
+  "Primed Sure Footed": {"why": "Nichts wirft dich mehr um.", "alts": ["Sure Footed", "Handspring", "Cunning Drift"]},
+  "Catapult": {"why": "Auswalzen schleudert dich in Blickrichtung davon. Rang 0 reicht.", "alts": ["Mobilize", "Cunning Drift"]},
+  "Cold Front": {"why": "Die Schneekugel läuft mit dir mit und wird mit Kills an Gefrorenen dicker.", "alts": ["Cunning Drift", "Mobilize"]},
+  "Hysterical Assault": {"why": "Du stürzt dich mit den Klauen auf Gegner bis 50 Meter Entfernung.", "alts": ["Mobilize", "Cunning Drift"]},
+  "Steel Charge": {"why": "Mehr Nahkampfschaden für das ganze Team.", "alts": ["Corrosive Projection", "Ready Steel"]},
+  "Corrosive Projection": {"why": "Alle Gegner verlieren Rüstung, davon hat das ganze Team etwas.", "alts": ["Energy Siphon", "Growing Power"]},
+  "Energy Siphon": {"why": "Gibt dauerhaft etwas Energie.", "alts": ["Corrosive Projection"]},
+  "Rejuvenation": {"why": "Heilt dich und das Team dauerhaft ein wenig.", "alts": ["Physique", "Corrosive Projection"], "where": "Nightwave-Angebote, 20 Creds (wechselndes Angebot)"},
+  "Physique": {"why": "Mehr Gesundheit für das ganze Team.", "alts": ["Corrosive Projection", "Rejuvenation"]},
+  "Brief Respite": {"why": "Verbrauchte Energie füllt deine Schilde. Damit überlebst du durch Zaubern.", "alts": ["Corrosive Projection", "Energy Siphon"]},
+  "Growing Power": {"why": "Statuseffekte deiner Waffe geben 6 Sekunden lang 25 % Stärke.", "alts": ["Corrosive Projection", "Energy Siphon"]},
+  "Combat Discipline": {"why": "Kills heilen Verbündete und kosten dich etwas Gesundheit.", "alts": ["Corrosive Projection"]},
+  "Worthy Comradery": {"why": "Mehr kritische Chance auf Schwachstellen für das Team.", "alts": ["Dead Eye", "Corrosive Projection"]},
+  "Mecha Empowered": {"why": "Mehr Schaden an markierten Gegnern.", "alts": ["Corrosive Projection"]},
+  "Summoner's Wrath": {"why": "Begleiter und gerufene Helfer machen deutlich mehr Schaden.", "alts": ["Corrosive Projection"]},
+  "Sprint Boost": {"why": "Das ganze Team läuft schneller.", "alts": ["Corrosive Projection"]},
+  "Aerodynamic": {"why": "Weniger Schaden in der Luft für das ganze Team.", "alts": ["Corrosive Projection"]},
+  "Teleport Rush": {"why": "Kills mit Teleport verlängern deine Rauchwolke um 5 Sekunden."},
+  "Rubble Heap": {"why": "Ab 1.400 Schutt kostet Erdrutsch nichts und macht doppelten Schaden."},
+  "Ore Gaze": {"why": "Versteinerte Gegner lassen zu 25 % zusätzliche Beute fallen."},
+  "Path Of Statues": {"why": "Du hinterlässt eine Spur, die Gegner versteinert."},
+  "Resonance": {"why": "Ein Kill an der leuchtenden Stelle löst das nächste Sonar aus."},
+  "Gaseous Quake": {"why": "Der Kern des Builds: Schallbeben macht Gasschaden, der jede Sekunde steigt."},
+  "Reactive Storm": {"why": "Viel mehr Statuschance für die Fäuste, und die Schadensart passt sich dem Gegner an."},
+  "Elusive Retribution": {"why": "Ausgewichene Angriffe machen deine Schläge schneller und härter."},
+  "Razor Mortar": {"why": "Klingenwirbel zieht Gegner zusammen, und die Ortholysten feuern darauf."},
+  "Recrystalize": {"why": "Stirbt ein Gegner am Kristall, wächst er auf Gegner in 16 Metern weiter."},
+  "Prismatic Companion": {"why": "Das Juwel hängt an deinem Begleiter und kommt überall mit hin."},
+  "Healing Flame": {"why": "Jeder von Flammenstoß Getroffene heilt dich. Bei voller Gesundheit gibt es Überschutz."},
+  "Exothermic": {"why": "In Inferno Getötete lassen zu 15 % eine Energiekugel fallen. Das bezahlt das nächste Inferno."},
+  "Energy Transfer": {"why": "Die gesammelte Ladung bleibt beim Wechsel zwischen Tag und Nacht erhalten."},
+  "Chromatic Blade": {"why": "Die Klinge bekommt das Element deiner Energiefarbe und viel mehr Statuschance."},
+  "Biting Frost": {"why": "200 % kritische Chance und 100 % kritischer Schaden gegen eingefrorene Gegner."},
+  "Icy Avalanche": {"why": "Jeder von Lawine Getroffene gibt dir und Verbündeten Überschutz."},
+  "Freeze Force": {"why": "Einfrieren aufgeladen gibt den Waffen des Teams 40 Sekunden lang Kälteschaden."},
+  "Shattered Storm": {"why": "Zerschlägst du den Glasring, bekommen Getroffene auch Splittersturm ab."},
+  "Spectrosiphon": {"why": "Wer in Spektrarage stirbt, lässt zu 50 % eine Energiekugel fallen."},
+  "Blending Talons": {"why": "Suchende Klauen antippen erzeugt einen Schadensbereich um dich, und die Klauen bauen schneller Combo auf."},
+  "Thermal Transfer": {"why": "Thermale Zweisamkeit gibt dem Team 30 Sekunden lang 75 % mehr Elementarschaden."},
+  "Hearty Nourishment": {"why": "Nähren entfernt Statuseffekte und macht eine Zeit lang immun."},
+  "Gastro": {"why": "Ausgespuckte Gegner prallen bis zu 3-mal ab und hinterlassen Gaswolken."},
+  "Conductive Sphere": {"why": "Schüsse durch die Bogensphäre bekommen sicher Elektrizität und 75 % mehr Schaden davon."},
+  "Cathode Current": {"why": "Jeder Kill während Kathoden-Gnade löst eine weitere Entladung mit doppeltem Schaden aus."},
+  "Pilfering Swarm": {"why": "Von Tentakeln Gehaltene lassen immer zusätzliche Beute fallen. Der Grund für diesen Build."},
+  "Viral Tempest": {"why": "Jedes Geschoss von Sturmfeuer verursacht sicher Virus."},
+  "Tidal Impunity": {"why": "Springflut macht 12 Sekunden immun gegen Statuseffekte und kostet nur noch 15 Energie."},
+  "Swift Bite": {"why": "Triffst du 4 Gegner mit Schlangenbiss, warten alle Fähigkeiten 4 Sekunden kürzer."},
+  "Valence Formation": {"why": "Das Element der letzten Mischung wandert 20 Sekunden lang auf deine Waffen."},
+  "Rift Torrent": {"why": "Mehr Schaden für jeden Gegner mit Riftwoge."},
+  "Irradiating Disarm": {"why": "Entwaffnete Gegner greifen 9 Sekunden lang einander an."},
+  "Magnetized Discharge": {"why": "Nochmal wirken sprengt die Blase sofort, dazu wird sie 45 % größer."},
+  "Hall Of Malevolence": {"why": "Deine Doppelgänger machen mit jedem Kill 5 % mehr Schaden."},
+  "Total Eclipse": {"why": "Auch Verbündete bekommen Eklipse."},
+  "Shield Of Shadows": {"why": "Jeder Schatten nimmt dir 6 % deines Schadens ab."},
+  "Despoil": {"why": "Entweihen kostet Gesundheit statt Energie, deine Energie bleibt frei.", "alts": ["Streamline", "Fleeting Expertise"]},
+  "Creeping Terrify": {"why": "Verängstigte Gegner sind 60 % langsamer."},
+  "Divine Retribution": {"why": "Statuseffekte springen auf alle Aufgespießten über."},
+  "Teeming Virulence": {"why": "Virulenz gibt Primärwaffen viel kritische Chance."},
+  "Parasitic Vitality": {"why": "Wer mit Nidus verbunden ist, bekommt pro Mutationsstapel 4 % mehr Gesundheit."},
+  "Larva Burst": {"why": "Du kannst die Larve sprengen und triffst alle Gefangenen auf einmal."},
+  "Molecular Fission": {"why": "Kills füllen die Teilchen von Nullstern wieder auf. So bleibt dein Schutz oben."},
+  "Assimilate": {"why": "Du bleibst in der Blase beweglich und kannst weiterkämpfen."},
+  "Pacifying Bolts": {"why": "Drei Bolzen mehr, und Getroffene greifen 10 Sekunden ihre Freunde an."},
+  "Mind Freak": {"why": "Dein gedankenkontrollierter Gegner macht viel mehr Schaden und ist schneller."},
+  "Mesmer Shield": {"why": "Mehr Ladungen für Wechselnder Balg."},
+  "Thrall Pact": {"why": "25 % mehr Primärschaden für jeden Lakaien."},
+  "Ironclad Charge": {"why": "Jeder beim Ansturm Getroffene gibt 50 % Rüstung. Wirke direkt danach Eisenhaut."},
+  "Iron Shrapnel": {"why": "Du kannst eine angeschlagene Eisenhaut sprengen und sofort erneuern."},
+  "Venom Dose": {"why": "Aufgeladene Sporen geben den Waffen des Teams Korrosion."},
+  "Shadow Haze": {"why": "50 % mehr kritische Chance gegen Gegner, die Ernten getroffen hat."},
+  "Dark Propagation": {"why": "Stirbt jemand mit Todessaat, springt sie auf alle in 15 Metern über."},
+  "Razorwing Blitz": {"why": "Fähigkeiten im Flug machen dich schneller, bis zu 4-mal gestapelt."},
+  "Vampire Leech": {"why": "Überschüssige Energie wird zu Schilden."},
+  "Abating Link": {"why": "Verbundene Gegner verlieren ihre Rüstung."},
+  "Champion's Blessing": {"why": "Segen gibt Primär- und Sekundärwaffen 30 Sekunden lang kritische Chance."},
+  "Eternal War": {"why": "Jeder Nahkampf-Kill verlängert Kriegsschrei um 2 Sekunden."},
+  "Capacitance": {"why": "Schaden von Entladen wird zu Schilden für dich und Verbündete."},
+  "Prey Of Dynar": {"why": "Dynars Schleier macht einen Gegner 50 % anfälliger."},
+  "Ulfrun's Endurance": {"why": "Sterben Gegner an Blutungen, bekommst du Sprünge zurück."},
+  "Primal Rage": {"why": "Jeder Kill mit dem Stab erhöht die kritische Chance um 15 %."},
+  "Serration": {"why": "Der Grundschaden. Ohne diese Mod wirkt alles andere nur halb so gut.", "alts": ["Amalgam Serration", "Heavy Caliber"]},
+  "Amalgam Serration": {"why": "Der Grundschaden, dazu läufst du schneller.", "alts": ["Serration"], "where": "Event Thermia-Brüche (kommt regelmäßig), 25 Punkte"},
+  "Heavy Caliber": {"why": "Viel mehr Schaden, dafür streut die Waffe stärker.", "alts": ["Serration"]},
+  "Hornet Strike": {"why": "Der Grundschaden. Ohne diese Mod wirkt alles andere nur halb so gut.", "alts": ["Augur Pact"]},
+  "Augur Pact": {"why": "Noch mehr Grundschaden.", "alts": ["Magnum Force"]},
+  "Split Chamber": {"why": "Schießt oft doppelt. Das verdoppelt fast alles andere mit.", "alts": ["Galvanized Chamber"]},
+  "Galvanized Chamber": {"why": "Schießt oft doppelt, und mit jedem Kill öfter.", "alts": ["Split Chamber"]},
+  "Vigilante Armaments": {"why": "Etwas mehr Mehrfachschuss.", "alts": ["Shred", "Speed Trigger"]},
+  "Galvanized Hell": {"why": "Mehr Kugeln pro Schuss, und mit jedem Kill noch mehr.", "alts": ["Hell's Chamber"]},
+  "Galvanized Diffusion": {"why": "Schießt oft doppelt, und mit jedem Kill öfter.", "alts": ["Barrel Diffusion"]},
+  "Amalgam Barrel Diffusion": {"why": "Schießt oft doppelt, und du weichst schneller aus.", "alts": ["Barrel Diffusion", "Galvanized Diffusion"], "where": "Event Thermia-Brüche (kommt regelmäßig), 50 Punkte"},
+  "Lethal Torrent": {"why": "Schnellere Feuerrate und mehr Kugeln in einer Mod.", "alts": ["Barrel Diffusion", "Gunslinger"]},
+  "Point Strike": {"why": "Viel kritische Chance.", "alts": ["Critical Delay"]},
+  "Critical Delay": {"why": "Sehr viel kritische Chance. Dafür feuert die Waffe etwas langsamer.", "alts": ["Point Strike"]},
+  "Critical Deceleration": {"why": "Sehr viel kritische Chance. Dafür feuert die Waffe etwas langsamer.", "alts": ["Blunderbuss"]},
+  "Vital Sense": {"why": "Kritische Treffer machen viel mehr Schaden.", "alts": ["Hammer Shot"]},
+  "Hammer Shot": {"why": "Mehr kritischer Schaden und Statuschance zugleich.", "alts": ["Vital Sense", "Rifle Aptitude"]},
+  "Primed Ravage": {"why": "Kritische Treffer machen viel mehr Schaden.", "alts": ["Ravage"]},
+  "Primed Pistol Gambit": {"why": "Sehr viel kritische Chance.", "alts": ["Pistol Gambit"]},
+  "Primed Target Cracker": {"why": "Kritische Treffer machen viel mehr Schaden.", "alts": ["Target Cracker"]},
+  "Galvanized Aptitude": {"why": "Mehr Statuschance. Nach Kills mehr Schaden für jeden Statuseffekt auf dem Gegner.", "alts": ["Rifle Aptitude"]},
+  "Galvanized Savvy": {"why": "Mehr Statuschance. Nach Kills mehr Schaden für jeden Statuseffekt auf dem Gegner.", "alts": ["Shotgun Savvy"]},
+  "Galvanized Shot": {"why": "Mehr Statuschance. Nach Kills mehr Schaden für jeden Statuseffekt auf dem Gegner.", "alts": ["Sure Shot"]},
+  "Galvanized Acceleration": {"why": "Strahlen und Kugeln reichen weiter, nach Kills noch mehr.", "alts": ["Fatal Acceleration"]},
+  "Vile Acceleration": {"why": "Viel schnellere Feuerrate für etwas weniger Schaden.", "alts": ["Speed Trigger", "Shred"]},
+  "Shotgun Barrage": {"why": "Viel schnellere Feuerrate.", "alts": ["Accelerated Blast"]},
+  "Repeater Clip": {"why": "Nach dem Nachladen feuerst du beim Zielen doppelt so schnell.", "alts": ["Shotgun Barrage", "Accelerated Blast"]},
+  "Hunter Munitions": {"why": "Kritische Treffer lösen zu 30 % eine Blutung aus. Die geht durch Rüstung hindurch.", "alts": ["Hammer Shot", "Vital Sense"]},
+  "Thermite Rounds": {"why": "Hitze und Statuschance in einer Mod.", "alts": ["Hellfire"]},
+  "Rime Rounds": {"why": "Kälte und Statuschance in einer Mod.", "alts": ["Cryo Rounds", "Primed Cryo Rounds"]},
+  "High Voltage": {"why": "Elektrizität und Statuschance in einer Mod.", "alts": ["Stormbringer"]},
+  "Malignant Force": {"why": "Gift und Statuschance in einer Mod.", "alts": ["Infected Clip"]},
+  "Primed Cryo Rounds": {"why": "Sehr viel Kälte. Zusammen mit einem anderen Element wird daraus Virus, Explosion oder Magnetismus.", "alts": ["Cryo Rounds", "Rime Rounds"]},
+  "Magnetic Capacity": {"why": "Magnetismus gegen Schilde und dazu ein größeres Magazin.", "alts": ["Cryo Rounds"]},
+  "Scattering Inferno": {"why": "Hitze und Statuschance in einer Mod.", "alts": ["Incendiary Coat"]},
+  "Incendiary Coat": {"why": "Hitze: Gegner brennen und verlieren etwas Rüstung.", "alts": ["Scattering Inferno"]},
+  "Frigid Blast": {"why": "Kälte und Statuschance in einer Mod.", "alts": ["Chilling Grasp"]},
+  "Toxic Barrage": {"why": "Gift und Statuschance in einer Mod.", "alts": ["Contagious Spread"]},
+  "Primed Chilling Grasp": {"why": "Sehr viel Kälte. Zusammen mit Gift wird daraus Virus.", "alts": ["Chilling Grasp", "Frigid Blast"]},
+  "Scorch": {"why": "Hitze und Statuschance in einer Mod.", "alts": ["Heated Charge"]},
+  "Primed Heated Charge": {"why": "Sehr viel Hitze: Gegner brennen und verlieren etwas Rüstung.", "alts": ["Heated Charge", "Scorch"]},
+  "Frostbite": {"why": "Kälte und Statuschance in einer Mod.", "alts": ["Deep Freeze", "Ice Storm"]},
+  "Deep Freeze": {"why": "Kälte. Zusammen mit Gift wird daraus Virus.", "alts": ["Frostbite", "Ice Storm"]},
+  "Pistol Pestilence": {"why": "Gift und Statuschance in einer Mod.", "alts": ["Pathogen Rounds"]},
+  "Primed Convulsion": {"why": "Sehr viel Elektrizität. Zusammen mit Gift wird daraus Korrosion.", "alts": ["Convulsion"]},
+  "Accelerated Isotope": {"why": "Strahlung und mehr Feuerrate.", "alts": ["Gunslinger"]},
+  "Magnetic Might": {"why": "Magnetismus gegen Schilde und mehr kritischer Schaden.", "alts": ["Target Cracker"]},
+  "Caustic Fortuity": {"why": "Korrosion gegen Rüstung und mehr kritische Chance.", "alts": ["Primed Convulsion", "Pistol Gambit"]},
+  "Sensate Shot": {"why": "Tau-Schaden als weiterer Statuseffekt.", "alts": ["Sure Shot"]},
+  "Saxum Spittle": {"why": "Einschlag und 60 % mehr Statuschance.", "alts": ["Concussion Rounds", "Sure Shot"]},
+  "Carnis Stinger": {"why": "Mehr Schnittschaden und Statuschance, also mehr Blutungen.", "alts": ["Razor Shot", "Sure Shot"]},
+  "Pistol Elementalist": {"why": "Statuseffekte machen mehr Schaden, und du lädst schneller nach.", "alts": ["Quickdraw"]},
+  "Primed Fulmination": {"why": "Größerer Explosionsradius.", "alts": ["Fulmination", "Ruinous Extension"]},
+  "Lethal Momentum": {"why": "Die Geschosse fliegen schneller.", "alts": ["Hydraulic Crosshairs", "Steady Hands"]},
+  "Steady Hands": {"why": "Viel weniger Rückstoß.", "alts": ["Targeting Subsystem"]},
+  "Primed Bane Of Grineer": {"why": "55 % mehr Schaden an Grineer, und Blutung, Gift und Hitze verstärkt sie noch einmal.", "alts": ["Bane Of Grineer"]},
+  "Primed Cleanse Grineer": {"why": "55 % mehr Schaden an Grineer, und Blutung, Gift und Hitze verstärkt sie noch einmal.", "alts": ["Cleanse Grineer"]},
+  "Primed Expel Grineer": {"why": "55 % mehr Schaden an Grineer, und Blutung, Gift und Hitze verstärkt sie noch einmal.", "alts": ["Expel Grineer"]},
+  "Primed Smite Grineer": {"why": "55 % mehr Schaden an Grineer, und Blutung, Gift und Hitze verstärkt sie noch einmal.", "alts": ["Smite Grineer"]},
+  "Primed Smite Orokin": {"why": "55 % mehr Schaden an Orokin, und Blutung, Gift und Hitze verstärkt sie noch einmal.", "alts": ["Smite Orokin"]},
+  "Vigilante Supplies": {"why": "Sammelst du falsche Munition, wird ein Teil davon passend gemacht.", "alts": ["Primed Rifle Ammo Mutation", "Rifle Ammo Mutation", "Stabilizer"]},
+  "Primed Shotgun Ammo Mutation": {"why": "Fast jede falsche Munition wird passend gemacht. Die Waffe wird so nicht leer.", "alts": ["Shotgun Ammo Mutation"]},
+  "Primed Pistol Ammo Mutation": {"why": "Fast jede falsche Munition wird passend gemacht. Die Waffe wird so nicht leer.", "alts": ["Pistol Ammo Mutation", "Steady Hands"]},
+  "Sinister Reach": {"why": "Der Strahl reicht 12 Meter weiter.", "alts": ["Combustion Beam", "Terminal Velocity"]},
+  "Blood Rush": {"why": "Je höher die Combo, desto mehr kritische Chance. Das Herz fast jeder Nahkampfwaffe.", "alts": ["True Steel", "Sacrificial Steel"]},
+  "Weeping Wounds": {"why": "Je höher die Combo, desto mehr Statuschance.", "alts": ["Melee Prowess", "Virulent Scourge"]},
+  "Condition Overload": {"why": "80 % mehr Schaden für jede Art von Statuseffekt auf dem Gegner.", "alts": ["Primed Pressure Point", "Pressure Point", "Sacrificial Pressure"]},
+  "Organ Shatter": {"why": "Kritische Treffer machen viel mehr Schaden.", "alts": ["Gladiator Might"]},
+  "Galvanized Steel": {"why": "Viel kritische Chance. Nach Kills auch mehr kritischer Schaden.", "alts": ["Sacrificial Steel", "True Steel"]},
+  "Galvanized Elementalist": {"why": "Statuseffekte machen mehr Schaden. Nach Kills steigt die Statuschance.", "alts": ["Melee Elementalist"]},
+  "Primed Reach": {"why": "3 Meter mehr Reichweite. Du triffst viel mehr Gegner mit einem Schlag.", "alts": ["Reach"]},
+  "Primed Fury": {"why": "Du schlägst viel schneller.", "alts": ["Fury", "Berserker Fury"]},
+  "Quickening": {"why": "Schnellere Schläge, und die Combo wächst schneller.", "alts": ["Fury", "Gladiator Rush"]},
+  "Body Count": {"why": "Die Combo hält 12 Sekunden länger.", "alts": ["Drifting Contact", "Gladiator Rush"]},
+  "Spring-Loaded Blade": {"why": "Statuseffekte geben bis zu 2 Meter mehr Reichweite.", "alts": ["Reach"]},
+  "Shocking Touch": {"why": "Elektrizität springt auf Gegner in der Nähe über und löst {a:Melee Influence} aus.", "alts": ["Voltaic Strike"]},
+  "Virulent Scourge": {"why": "Gift und Statuschance in einer Mod.", "alts": ["Fever Strike"]},
+  "Vicious Frost": {"why": "Kälte und Statuschance in einer Mod.", "alts": ["North Wind"]},
+  "Volcanic Edge": {"why": "Hitze und Statuschance in einer Mod.", "alts": ["Molten Impact"]},
+  "Carnis Mandible": {"why": "Mehr Schnittschaden und Statuschance, also mehr Blutungen.", "alts": ["Jagged Edge", "Buzz Kill"]},
+  "Discipline's Merit": {"why": "Jeder 4. Treffer erlaubt einen starken schweren Angriff ohne Combo-Verlust.", "alts": ["Dispatch Overdrive"]},
+  "Crossing Snakes": {"why": "Haltung für Doppelschwerter. Bestimmt deine Schlagfolgen und gibt Kapazität."},
+  "Reaping Spiral": {"why": "Haltung für Sensen. Bestimmt deine Schlagfolgen und gibt Kapazität."},
+  "Shimmering Blight": {"why": "Haltung für Stangenwaffen mit weiten Kreisen. Gibt außerdem Kapazität."},
+  "Sovereign Outcast": {"why": "Haltung für Tonfas. Bestimmt deine Schlagfolgen und gibt Kapazität."},
+  "Arcane Aegis": {"why": "Treffer auf die Schilde lassen sie zeitweise viel schneller laden.", "alts": ["Arcane Barrier"]},
+  "Arcane Arachne": {"why": "Halte dich kurz an einer Wand fest, dann machen deine Waffen 30 Sekunden lang viel mehr Schaden."},
+  "Arcane Avenger": {"why": "Nach Treffern zeitweise 45 % mehr kritische Chance."},
+  "Arcane Battery": {"why": "Deine Rüstung wird zu Energievorrat."},
+  "Arcane Bellicose": {"why": "Je mehr Gesundheit, desto mehr Stärke, bis zu 72 %."},
+  "Arcane Blessing": {"why": "Jede Gesundheitskugel erhöht deine maximale Gesundheit, voll gestapelt um 1.200.", "alts": ["Arcane Grace"], "where": "Circulus (Lua), Rotation C, oder bei Archimedean Yonta"},
+  "Arcane Camisado": {"why": "Angriffe deiner Helfer geben bis zu 60 % Stärke für die nächste Fähigkeit."},
+  "Arcane Circumvent": {"why": "Rollst du durch Gegner, stiehlst du ihnen Rüstung."},
+  "Arcane Concentration": {"why": "Nach jeder Fähigkeit 3 Sekunden lang 60 % mehr Dauer. Wer zügig hintereinander wirkt, bekommt alles länger.", "alts": ["Molt Efficiency"]},
+  "Arcane Crepuscular": {"why": "Unsichtbar bekommst du 30 % Stärke und dreifachen kritischen Schaden.", "alts": ["Arcane Avenger"]},
+  "Arcane Energize": {"why": "Energiekugeln füllen oft noch einmal 150 Energie auf, auch für Verbündete."},
+  "Arcane Eruption": {"why": "Energiekugeln werfen Gegner in der Nähe um."},
+  "Arcane Expertise": {"why": "Deine Stärke erhöht auch die Schilde.", "alts": ["Arcane Barrier"]},
+  "Arcane Fury": {"why": "Nach kritischen Treffern viel mehr Nahkampfschaden.", "alts": ["Arcane Avenger"]},
+  "Arcane Grace": {"why": "Heilt dich nach Treffern über Zeit.", "alts": ["Arcane Guardian"]},
+  "Arcane Guardian": {"why": "Nach Treffern zeitweise 900 Rüstung."},
+  "Arcane Ice Storm": {"why": "Eingefrorene Gegner geben Stärke und Dauer, bis zu 40 %."},
+  "Arcane Impetus": {"why": "Jeder neue Statuseffekt durch Fähigkeiten gibt Stärke und Effizienz."},
+  "Arcane Persistence": {"why": "Du verlierst alle Schilde, nimmst aber höchstens 500 Schaden pro Sekunde. Braucht über 700 Rüstung.", "alts": ["Arcane Guardian"]},
+  "Arcane Pistoleer": {"why": "Treffer an Schwachstellen geben zeitweise unendliche Pistolenmunition."},
+  "Arcane Reaper": {"why": "Nahkampf-Kills heilen dich und geben Rüstung."},
+  "Arcane Sculptor": {"why": "Erschafft eine Fähigkeit ein Objekt, kosten alle Fähigkeiten 12 Sekunden lang kaum etwas."},
+  "Arcane Steadfast": {"why": "Fähigkeiten haben 20 % Chance, dass die nächsten 3 keine Energie kosten."},
+  "Arcane Strike": {"why": "Treffer erhöhen oft das Angriffstempo im Nahkampf."},
+  "Arcane Thermodynamic": {"why": "Energiekugeln geben deinen Waffen Kälteschaden."},
+  "Arcane Truculence": {"why": "Bei 3.000 Überschutz trifft ein Schlag alles in 30 Metern mit Virus."},
+  "Arcane Universal Fallout": {"why": "Gegner mit Strahlung aus deinen Fähigkeiten lassen beim Tod oft Universalkugeln fallen."},
+  "Arcane Velocity": {"why": "Nach kritischen Treffern feuern Pistolen viel schneller."},
+  "Molt Augmented": {"why": "Mit jedem Kill mehr Stärke, bis zu 60 %. Hält die ganze Mission."},
+  "Molt Efficiency": {"why": "Solange Schilde da sind, halten Fähigkeiten bis zu 36 % länger."},
+  "Primary Merciless": {"why": "Jeder Kill gibt 30 % Schaden, bis zu 12-mal. Dazu schnelleres Nachladen.", "alts": ["Primary Deadhead"]},
+  "Secondary Merciless": {"why": "Jeder Kill gibt 30 % Schaden, bis zu 12-mal. Dazu schnelleres Nachladen.", "alts": ["Secondary Deadhead"]},
+  "Secondary Fortifier": {"why": "Trifft Überschutz viel härter und nimmt ihn dem Gegner für dich ab.", "alts": ["Secondary Merciless"]},
+  "Cascadia Flare": {"why": "Jeder Hitze-Effekt gibt 12 % Schaden, bis zu 480 %.", "alts": ["Secondary Merciless"]},
+  "Melee Influence": {"why": "Elektrizität im Nahkampf verteilt deine Statuseffekte auf alle in 20 Metern."},
+  "Steel Fiber": {"why": "Mehr Rüstung schützt deine Gesundheit."},
+  "Gladiator Aegis": {"why": "Noch etwas Rüstung obendrauf."},
+  "Rapid Resilience": {"why": "Brand, Gift und andere Statuseffekte klingen schneller ab."},
+  "Dreamer's Bond": {"why": "Gibt dauerhaft etwas Gesundheit und Energie."},
+  "Vigor": {"why": "Mehr Gesundheit und Schilde."},
+  "Redirection": {"why": "Mehr Schilde."},
+  "Sure Footed": {"why": "Du wirst seltener umgeworfen."},
+  "Handspring": {"why": "Nach einem Sturz stehst du sofort wieder."},
+  "Rage": {"why": "Ein Teil des Schadens an deiner Gesundheit wird zu Energie."},
+  "Point Blank": {"why": "Der Grundschaden. Ohne diese Mod wirkt alles andere nur halb so gut."},
+  "Pressure Point": {"why": "Der Grundschaden für Nahkampf."},
+  "Fury": {"why": "Du schlägst schneller."},
+  "Reach": {"why": "Mehr Reichweite, du triffst mehr Gegner mit einem Schlag."},
+  "Barrel Diffusion": {"why": "Schießt oft doppelt. Das verdoppelt fast alles andere mit."},
+  "Hell's Chamber": {"why": "Mehr Kugeln pro Schuss."},
+  "Pistol Gambit": {"why": "Mehr kritische Chance."},
+  "Target Cracker": {"why": "Kritische Treffer machen mehr Schaden."},
+  "True Steel": {"why": "Mehr kritische Chance."},
+  "Sacrificial Steel": {"why": "Viel kritische Chance."}
+},
+"guides": {
+  "equinox-maim": {
+    "lead": "Tagform an, Verstümmeln einschalten, laufen lassen. Beim Ausschalten entlädt sich der gesammelte Schaden auf alles in der Nähe.",
+    "good": ["Überleben", "Verteidigung", "Fokus farmen"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 1, "t": "In die Tagform wechseln", "d": "Nur in der hellen Tagform macht Heilen & Verstümmeln Schaden. In der dunklen Nachtform lädt es Schilde."},
+      {"ab": 4, "t": "Verstümmeln einschalten", "d": "Gegner im Umkreis von {range:18} bluten. Stirbt einer in der Aura, wird Schaden gespeichert."},
+      {"icon": "place", "t": "Dort stehen, wo Gegner durchlaufen", "d": "Je mehr in der Aura sterben, desto größer wird der Vorrat."},
+      {"ab": 4, "t": "Ausschalten und alles trifft es", "d": "Der Vorrat entlädt sich als Schnittschaden im selben Umkreis. Danach gleich wieder einschalten."},
+      {"icon": "orb", "t": "Energie im Blick behalten", "d": "Schalte aus, bevor die Energie leer ist, sonst verpufft der Vorrat ohne Entladung."}
+    ],
+    "statNote": "Reichweite und Effizienz zählen am meisten. Stärke ist hier fast egal.",
+    "order": ["Stretch", "Primed Flow", "Streamline", "Overextended", "Primed Continuity", "Augur Reach"],
+    "why": {"Streamline": "Verstümmeln kostet weniger Energie pro Sekunde und läuft länger durch.", "Primed Continuity": "Längere Dauer senkt auch den Verbrauch pro Sekunde.", "Overextended": "Sehr viel mehr Reichweite. Die verlorene Stärke merkt man bei diesem Build kaum."}
+  },
   "nekros-desecrate": {
-   "lead": "Holt aus jeder Leiche eine zweite Chance auf Beute. Einmal einschalten, dann läuft er fast von selbst.",
-   "good": [
-    "Überleben",
-    "Verteidigung",
-    "Ressourcen farmen"
-   ],
-   "ease": 5,
-   "easeText": "sehr einfach",
-   "key": 3,
-   "perCorpse": "Desecrate",
-   "steps": [
-    {
-     "ab": 3,
-     "t": "Entweihen einschalten und anlassen",
-     "d": "Es läuft weiter, bis du es ausschaltest. Mit Ausrauben kostet jede Leiche ein wenig Gesundheit statt Energie."
-    },
-    {
-     "icon": "place",
-      "t": "Bei den Leichen bleiben",
-     "d": "Alles im Umkreis von {range:25} wird verwertet, bis zu 3 Leichen pro Sekunde. Such dir einen Platz, an dem die Gegner zu dir kommen."
-    },
-    {
-     "icon": "orb",
-      "t": "Gesundheitskugeln einsammeln",
-     "d": "Sie zahlen Entweihen zurück und füllen dank Gleichgewicht auch deine Energie. Lauf also regelmäßig durch die Beute."
-    },
-    {
-     "ab": 4,
-     "t": "Energie in Schatten der Toten stecken",
-     "d": "Nach einigen Kills rufst du bis zu 7 Schatten, die mitkämpfen und Feuer abfangen. Nochmal wirken heilt sie."
-    },
-    {
-     "ab": 2,
-     "t": "Wird es eng: Schrecken",
-     "d": "Gegner im Umkreis von {range:15} fliehen, greifen nicht an und verlieren Rüstung. Gut zum Wiederbeleben."
-    }
-   ],
-   "statNote": "Für die Beute zählt nur die Reichweite. Stärke und Dauer helfen den Schatten und Schrecken. Im Endausbau kommt die Rüstung aus den Gesundheitskugeln, bis zu 1.350 zusätzlich.",
-   "alts": {
-    "Rejuvenation": [
-     "Dreamer's Bond",
-     "Energy Siphon",
-     "Corrosive Projection"
+    "lead": "Holt aus jeder Leiche eine zweite Chance auf Beute. Einmal einschalten, dann läuft er fast von selbst.",
+    "good": ["Überleben", "Verteidigung", "Ressourcen farmen"],
+    "ease": 5,
+    "key": 3,
+    "perCorpse": "Desecrate",
+    "steps": [
+      {"ab": 3, "t": "Entweihen einschalten und anlassen", "d": "Es läuft weiter, bis du es ausschaltest. Mit Ausrauben kostet jede Leiche ein wenig Gesundheit statt Energie."},
+      {"icon": "place", "t": "Bei den Leichen bleiben", "d": "Alles im Umkreis von {range:25} wird verwertet, bis zu 3 Leichen pro Sekunde. Such dir einen Platz, an dem die Gegner zu dir kommen."},
+      {"icon": "orb", "t": "Gesundheitskugeln einsammeln", "d": "Sie zahlen Entweihen zurück und füllen dank Gleichgewicht auch deine Energie. Lauf also regelmäßig durch die Beute."},
+      {"ab": 4, "t": "Energie in Schatten der Toten stecken", "d": "Nach einigen Kills rufst du bis zu 7 Schatten, die mitkämpfen und Feuer abfangen. Nochmal wirken heilt sie."},
+      {"ab": 2, "t": "Wird es eng: Schrecken", "d": "Gegner im Umkreis von {range:15} fliehen, greifen nicht an und verlieren Rüstung. Gut zum Wiederbeleben."}
     ],
-    "Cunning Drift": [
-     "Power Drift",
-     "Sure Footed"
+    "statNote": "Für die Beute zählt nur die Reichweite. Stärke und Dauer helfen den Schatten und Schrecken. Im Endausbau kommt die Rüstung aus den Gesundheitskugeln, bis zu 1.350 zusätzlich.",
+    "alts": {"Rejuvenation": ["Dreamer's Bond", "Energy Siphon", "Corrosive Projection"], "Cunning Drift": ["Power Drift", "Sure Footed"], "Despoil": ["Streamline", "Fleeting Expertise"], "Primed Flow": ["Flow"], "Augur Reach": ["Overextended", "Intensify"], "Vitality": ["Umbral Vitality", "Vigor"], "Adaptation": ["Steel Fiber", "Umbral Fiber"], "Health Conversion": ["Gladiator Aegis", "Rapid Resilience"], "Arcane Blessing": ["Arcane Grace", "Arcane Guardian"]},
+    "order": ["Despoil", "Equilibrium", "Health Conversion", "Augur Reach", "Stretch", "Vitality", "Adaptation", "Rejuvenation", "Primed Flow", "Cunning Drift"],
+    "why": {"Rejuvenation": "Heilt dauerhaft und gleicht aus, was Entweihen an Gesundheit kostet. Heilt auch deine Schatten.", "Dreamer's Bond": "Gibt dauerhaft etwas Gesundheit und Energie.", "Energy Siphon": "Gibt dauerhaft Energie für Schatten und Schrecken.", "Corrosive Projection": "Nimmt Gegnern Rüstung, damit sie schneller fallen und mehr Leichen liegen.", "Cunning Drift": "Mehr Reichweite, ohne einen normalen Slot zu belegen.", "Power Drift": "Etwas Stärke für die Schatten und mehr Standfestigkeit.", "Despoil": "Der Kern des Builds: Entweihen kostet Gesundheit statt Energie, deine Energie bleibt frei.", "Equilibrium": "Gesundheitskugeln geben auch Energie. Davon lässt Entweihen reichlich fallen.", "Primed Flow": "Großer Energievorrat, damit Schatten der Toten immer bereitsteht.", "Flow": "Mehr Energievorrat für Schatten der Toten.", "Stretch": "Entweihen erreicht Leichen weiter weg.", "Augur Reach": "Noch mehr Reichweite, ohne Nachteil.", "Overextended": "Sehr viel Reichweite, dafür schwächere Schatten.", "Intensify": "Bringt der Beute nichts, macht aber die Schatten stärker.", "Vitality": "Mehr Gesundheit als Puffer, weil Entweihen davon lebt.", "Umbral Vitality": "Mehr Gesundheit als Puffer, weil Entweihen davon lebt.", "Adaptation": "Du steckst nach ein paar Treffern bis zu 90 % weniger von derselben Schadensart ein.", "Steel Fiber": "Mehr Rüstung schützt deine Gesundheit.", "Umbral Fiber": "Mehr Rüstung schützt deine Gesundheit.", "Gladiator Aegis": "Noch etwas Rüstung obendrauf.", "Health Conversion": "Jede Gesundheitskugel gibt Rüstung, bis zu dreimal stapelbar. Der Verbrauch durch Entweihen baut die Stapel nicht ab.", "Rapid Resilience": "Brand, Gift und andere Statuseffekte klingen schneller ab.", "Arcane Blessing": "Jede Gesundheitskugel erhöht deine maximale Gesundheit, voll gestapelt um 1.200. Hält bis zum Tod.", "Arcane Grace": "Heilt dich nach Treffern über Zeit.", "Arcane Guardian": "Gibt nach Treffern zeitweise viel Rüstung.", "Molt Augmented": "Mit jedem Kill mehr Stärke, das macht die Schatten kräftiger."}
+  },
+  "octavia-afk": {
+    "lead": "Schläger hinstellen, ducken, unsichtbar werden. Die Gegner töten sich an deiner Musik selbst.",
+    "good": ["Verteidigung", "Überleben", "Abfangen"],
+    "ease": 5,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Schläger hinwerfen", "d": "Er zieht Beschuss an, vervielfacht den Schaden und gibt ihn an alle im Umkreis von {range:10} zurück."},
+      {"ab": 2, "t": "Resonator dazu", "d": "Er rollt los, lockt Gegner an und trägt den Schläger mit sich."},
+      {"ab": 3, "t": "Metronom an und im Takt ducken", "d": "Triffst du den Takt, wirst du unsichtbar. Springen, Schießen und Schlagen im Takt geben weitere Boni."},
+      {"ab": 4, "t": "Verstärker, wenn es laut wird", "d": "Je lauter es um dich herum ist, desto mehr Schaden macht das ganze Team."},
+      {"icon": "place", "t": "Alles rechtzeitig erneuern", "d": "Schläger und Resonator halten {dur:20}."}
     ],
-    "Despoil": [
-     "Streamline",
-     "Fleeting Expertise"
+    "statNote": "Dauer und Reichweite tragen den Build. Der Schaden wächst mit der Stufe der Gegner von allein mit.",
+    "order": ["Stretch", "Narrow Minded", "Primed Continuity", "Streamline", "Augur Reach"]
+  },
+  "of-ash": {
+    "lead": "Unsichtbar werden, Gegner markieren, Schattenklone schicken. Trifft einzelne Gruppen sehr hart und bleibt selbst kaum sichtbar.",
+    "good": ["Stahlpfad", "Einzelne starke Gegner", "Spionage"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Unsichtbar werden", "d": "Rauchwolke hält {dur:12}. Unsichtbar kosten die Markierungen für Klingensturm nur die Hälfte."},
+      {"ab": 4, "t": "Gegner markieren", "d": "Klingensturm einschalten und über die Gegner schauen, bis zu {range:50} weit. Jede Markierung kostet Energie."},
+      {"ab": 4, "t": "Nochmal drücken", "d": "Zwei Schattenklone schlagen auf jeden Markierten ein. Sie nutzen die Nahkampf-Mods, die du auf Klingensturm legst."},
+      {"ab": 3, "t": "Mit Teleport nachsetzen", "d": "Auf markierte Gegner kostet er nichts. Mit {m:Teleport Rush} verlängert ein Kill deine Rauchwolke um 5 Sekunden."}
     ],
-    "Primed Flow": [
-     "Flow"
+    "statNote": "Stärke bringt Schaden, Dauer hält dich länger unsichtbar.",
+    "order": ["Teleport Rush", "Transient Fortitude", "Umbral Intensify", "Primed Continuity"],
+    "why": {"Steel Charge": "Mehr Nahkampfschaden für das Team und damit auch für die Schattenklone.", "Narrow Minded": "Viel mehr Dauer für Rauchwolke. Die kürzere Reichweite stört Ash kaum."}
+  },
+  "of-atlas": {
+    "lead": "Mit Steinfäusten von Gegner zu Gegner springen. Versteinerte Gegner lassen dabei extra Beute fallen.",
+    "good": ["Überleben", "Ressourcen farmen", "Sternenkarte"],
+    "ease": 4,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Erdrutsch auf Erdrutsch", "d": "Atlas springt bis zu 12 Meter weit zum Ziel und schlägt zu, jeder Folgeschlag trifft einen größeren Bereich."},
+      {"icon": "place", "t": "Pfad aus Stein hinter dir", "d": "Mit {m:Path Of Statues} versteinert deine Spur Gegner, die darüberlaufen, für 6 Sekunden."},
+      {"ab": 3, "t": "Gruppen versteinern", "d": "Versteinern trifft alles vor dir bis {range:14}. Mit {m:Ore Gaze} lassen versteinerte Gegner zu 25 % zusätzliche Beute fallen."},
+      {"icon": "orb", "t": "Schutt einsammeln", "d": "Er heilt dich und baut Rüstung auf. Ab 1.400 Schutt kostet Erdrutsch dank {m:Rubble Heap} keine Energie."}
     ],
-    "Augur Reach": [
-     "Overextended",
-     "Intensify"
+    "statNote": "Stärke gibt den Fäusten Schaden, Reichweite vergrößert Schläge und Versteinern.",
+    "order": ["Rubble Heap", "Ore Gaze", "Path Of Statues", "Overextended"],
+    "why": {"Steel Charge": "Erdrutsch zählt als Nahkampf, also schlägt Atlas härter zu."}
+  },
+  "of-banshee": {
+    "lead": "Macht Schwachstellen sichtbar, an denen deine Waffen ein Vielfaches an Schaden anrichten. Eine Assassine für gute Schützen.",
+    "good": ["Alle Missionen", "Waffen verstärken", "Bosse"],
+    "ease": 3,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Sonar auslösen", "d": "Alle Gegner bis {range:35} bekommen eine leuchtende Stelle. Treffer dort machen {num:5}-fachen Schaden."},
+      {"icon": "aim", "t": "Auf die leuchtenden Stellen schießen", "d": "Stirbt ein Gegner daran, löst {m:Resonance} sofort ein neues Sonar aus. So läuft es fast von selbst weiter."},
+      {"ab": 3, "t": "Stille anlassen", "d": "Gegner im Umkreis von {range:20} werden kurz betäubt und können keine Spezialfähigkeiten einsetzen."},
+      {"ab": 1, "t": "Schallexplosion gegen Rüstung", "d": "Nimmt allem vor dir bis {range:15} dauerhaft Rüstung."}
     ],
-    "Vitality": [
-     "Umbral Vitality",
-     "Vigor"
+    "statNote": "Stärke macht die Schwachstellen wertvoller, Dauer erspart das Nachwirken.",
+    "order": ["Resonance", "Umbral Intensify", "Primed Continuity"]
+  },
+  "of-banshee-quake": {
+    "lead": "Die alte Banshee-Spielweise: hinstellen, Schallbeben halten und alles im Umkreis mit Gas auflösen.",
+    "good": ["Überleben", "Verteidigung", "Fokus farmen"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"helminth": true, "t": "Lichthaube werfen", "d": "Der Pilz gibt alle 3 Sekunden Energie und etwas Stärke, solange du bei ihm stehst."},
+      {"ab": 2, "t": "Sonar auslösen", "d": "Die Gaswolken können die leuchtenden Schwachstellen treffen und machen dann viel mehr Schaden."},
+      {"ab": 4, "t": "Schallbeben halten", "d": "Mit {m:Gaseous Quake} kanalisierst du es: Umkreis {range:20}, der Schaden steigt jede Sekunde. Währenddessen bist du unverwundbar, kannst dich aber nicht bewegen."},
+      {"icon": "place", "t": "Freie Sicht suchen", "d": "Mit {m:Gaseous Quake} muss Banshee die Gegner sehen. Stell dich also in die Mitte eines offenen Raums."}
     ],
-    "Adaptation": [
-     "Steel Fiber",
-     "Umbral Fiber"
+    "helminth": {"frame": "Nokko", "ab": 2, "for": 1},
+    "statNote": "Reichweite entscheidet, wie viele Gegner das Beben trifft. Stärke erhöht den Gasschaden.",
+    "order": ["Gaseous Quake", "Resonance", "Stretch", "Overextended", "Augur Reach"]
+  },
+  "of-baruuk": {
+    "lead": "Erst besänftigen, dann zuschlagen. Ist die Zurückhaltung abgebaut, räumen Baruuks Fäuste mit Druckwellen alles weg.",
+    "good": ["Stahlpfad", "Überleben", "Nahkampf"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 1, "t": "Ausweichen, während du nicht angreifst", "d": "Traverse lässt Schüsse durch dich hindurchgehen und baut dabei Zurückhaltung ab."},
+      {"ab": 2, "t": "Gegner einschläfern", "d": "Beschwichtigung wirkt bis {range:25}. Jeder schlafende Gegner baut weiter ab."},
+      {"ab": 3, "t": "Dolche als Schutzring", "d": "Jeder Dolch senkt den Schaden an dir um 10 %, höchstens um 90 %, und entwaffnet Gegner in der Nähe."},
+      {"ab": 4, "t": "Ruhiger Sturm und zuschlagen", "d": "Die Fäuste schicken Druckwellen nach vorn. Mit {m:Reactive Storm} passt sich die Schadensart an den Gegner an."}
     ],
-    "Health Conversion": [
-     "Gladiator Aegis",
-     "Rapid Resilience"
+    "statNote": "Stärke zählt für die Fäuste und die Zahl der Dolche.",
+    "order": ["Reactive Storm", "Elusive Retribution", "Precision Intensify", "Overextended"],
+    "why": {"Precision Intensify": "Sehr viel Stärke, aber nur für die vierte Fähigkeit. Genau die spielst du hier."}
+  },
+  "of-caliban": {
+    "lead": "Ruft Sentients, die für dich kämpfen und deine Schilde füllen. Du wirbelst durch die Reihen und hältst sie zusammen.",
+    "good": ["Stahlpfad", "Verteidigung", "Beschwörer"],
+    "ease": 3,
+    "key": 3,
+    "steps": [
+      {"ab": 3, "t": "Ortholysten rufen", "d": "Kurz drücken wählt den Helfer, halten ruft ihn. Bis zu 3 Ortholysten schießen {dur:45} lang mit."},
+      {"ab": 1, "t": "Klingenwirbel in die Gruppe", "d": "Mit {m:Razor Mortar} zieht er Gegner zusammen, und die Ortholysten nehmen genau diese Gegner unter Feuer."},
+      {"ab": 2, "t": "Sentient Zorn", "d": "Hebt Gegner bis {range:22} in die Luft. Sie nehmen {dur:10} lang {str:35} mehr Schaden."},
+      {"ab": 4, "t": "Fusionsschlag gegen dicke Brocken", "d": "Schneidet Rüstung und Schilde weg. Du bist dabei unverwundbar, aber unbeweglich."}
     ],
-    "Arcane Blessing": [
-     "Arcane Grace",
-     "Arcane Guardian"
-    ]
-   },
-   "order": [
-    "Despoil",
-    "Equilibrium",
-    "Health Conversion",
-    "Augur Reach",
-    "Stretch",
-    "Vitality",
-    "Adaptation",
-    "Rejuvenation",
-    "Primed Flow",
-    "Cunning Drift"
-   ],
-   "where": {
-    "Rejuvenation": "Nightwave-Angebote, 20 Creds (wechselndes Angebot)",
-    "Adaptation": "Schiedsgericht, Rotation A und B",
-    "Health Conversion": "Cephalon Simaris, 100.000 Ansehen",
-    "Arcane Blessing": "Circulus (Lua), Rotation C, oder bei Archimedean Yonta"
-   },
-   "why": {
-    "Rejuvenation": "Heilt dauerhaft und gleicht aus, was Entweihen an Gesundheit kostet. Heilt auch deine Schatten.",
-    "Dreamer's Bond": "Gibt dauerhaft etwas Gesundheit und Energie.",
-    "Energy Siphon": "Gibt dauerhaft Energie für Schatten und Schrecken.",
-    "Corrosive Projection": "Nimmt Gegnern Rüstung, damit sie schneller fallen und mehr Leichen liegen.",
-    "Cunning Drift": "Mehr Reichweite, ohne einen normalen Slot zu belegen.",
-    "Power Drift": "Etwas Stärke für die Schatten und mehr Standfestigkeit.",
-    "Despoil": "Der Kern des Builds: Entweihen kostet Gesundheit statt Energie, deine Energie bleibt frei.",
-    "Equilibrium": "Gesundheitskugeln geben auch Energie. Davon lässt Entweihen reichlich fallen.",
-    "Primed Flow": "Großer Energievorrat, damit Schatten der Toten immer bereitsteht.",
-    "Flow": "Mehr Energievorrat für Schatten der Toten.",
-    "Stretch": "Entweihen erreicht Leichen weiter weg.",
-    "Augur Reach": "Noch mehr Reichweite, ohne Nachteil.",
-    "Overextended": "Sehr viel Reichweite, dafür schwächere Schatten.",
-    "Intensify": "Bringt der Beute nichts, macht aber die Schatten stärker.",
-    "Vitality": "Mehr Gesundheit als Puffer, weil Entweihen davon lebt.",
-    "Umbral Vitality": "Mehr Gesundheit als Puffer, weil Entweihen davon lebt.",
-    "Adaptation": "Du steckst nach ein paar Treffern bis zu 90 % weniger von derselben Schadensart ein.",
-    "Steel Fiber": "Mehr Rüstung schützt deine Gesundheit.",
-    "Umbral Fiber": "Mehr Rüstung schützt deine Gesundheit.",
-    "Gladiator Aegis": "Noch etwas Rüstung obendrauf.",
-    "Health Conversion": "Jede Gesundheitskugel gibt Rüstung, bis zu dreimal stapelbar. Der Verbrauch durch Entweihen baut die Stapel nicht ab.",
-    "Rapid Resilience": "Brand, Gift und andere Statuseffekte klingen schneller ab.",
-    "Arcane Blessing": "Jede Gesundheitskugel erhöht deine maximale Gesundheit, voll gestapelt um 1.200. Hält bis zum Tod.",
-    "Arcane Grace": "Heilt dich nach Treffern über Zeit.",
-    "Arcane Guardian": "Gibt nach Treffern zeitweise viel Rüstung.",
-    "Molt Augmented": "Mit jedem Kill mehr Stärke, das macht die Schatten kräftiger."
-   }
+    "statNote": "Stärke bestimmt Stufe und Schaden der Helfer.",
+    "order": ["Razor Mortar", "Umbral Intensify", "Blind Rage", "Summoner's Wrath"]
+  },
+  "of-chroma": {
+    "lead": "Zwei Knöpfe, dann schießen. Vex-Rüstung verstärkt deine Waffen enorm und macht Chroma sehr zäh.",
+    "good": ["Eidolons", "Profit-Taker", "Bosse"],
+    "ease": 4,
+    "key": 3,
+    "steps": [
+      {"ab": 2, "t": "Elementare Abwehr", "d": "Hitze gibt mehr Gesundheit, Kälte mehr Rüstung. Die Farbe wechselst du durch kurzes Drücken der 1."},
+      {"ab": 3, "t": "Vex-Rüstung zünden", "d": "Hält {dur:25}. Treffer auf deine Schilde geben Rüstung, Treffer auf die Gesundheit geben Waffenschaden."},
+      {"icon": "aim", "t": "Aufladen lassen und angreifen", "d": "Kills laden beides ebenfalls auf. Voll geladen treffen deine Waffen ein Vielfaches härter."},
+      {"ab": 3, "t": "Vor dem Ablaufen erneuern", "d": "Dann bleibt der aufgebaute Bonus erhalten."}
+    ],
+    "statNote": "Fast alles hängt an der Stärke. Reichweite braucht Chroma allein nicht.",
+    "order": ["Transient Fortitude", "Blind Rage", "Umbral Intensify", "Umbral Vitality", "Primed Continuity"]
+  },
+  "of-citrine": {
+    "lead": "Stärkt Waffen, Begleiter und das ganze Team. Kristalle an den Gegnern sorgen für sichere kritische Treffer.",
+    "good": ["Stahlpfad", "Gruppe unterstützen", "Waffen"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 3, "t": "Prismatisches Juwel holen", "d": "Mit {m:Prismatic Companion} hängt es an deinem Begleiter und wandert mit. Es verteilt vier Elemente an alles im Umkreis von {range:15}."},
+      {"ab": 4, "t": "Kristallisieren", "d": "Hält Gegner vor dir bis {range:30} fest. Triffst du den Kristall, hat deine Waffe 300 % kritische Chance."},
+      {"ab": 2, "t": "Bewahrende Hülle", "d": "Schützt dich und Verbündete. Jeder Kill verstärkt den Schutz, bis zu 90 %."},
+      {"ab": 1, "t": "Gespaltene Explosion für Kugeln", "d": "Getroffene Gegner lassen Gesundheits- und Energiekugeln fallen."}
+    ],
+    "statNote": "Reichweite für die Kristalle, Dauer für die Hülle.",
+    "order": ["Prismatic Companion", "Recrystalize", "Catalyzing Shields", "Archon Stretch"]
+  },
+  "of-cyte09": {
+    "lead": "Der Scharfschütze. Durch Wände sehen, unsichtbar bleiben und einen Kopfschuss nach dem anderen setzen.",
+    "good": ["Stahlpfad", "Kopfschüsse", "Solo"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 1, "t": "Antenne setzen", "d": "Zeigt Gegner und ihre Schwachstellen durch Wände. Deine Schüsse gehen durch Wände hindurch."},
+      {"ab": 3, "t": "Ausweichen und verschwinden", "d": "Du bist {dur:10} unsichtbar. Kills an Schwachstellen verlängern das um jeweils {dur:2}."},
+      {"ab": 4, "t": "Scharfschützengewehr ziehen", "d": "Neutralisieren ruft Cyte-09s eigenes Gewehr. Treffer an Schwachstellen prallen auf weitere Gegner ab."},
+      {"ab": 2, "t": "Nachschub werfen", "d": "Munitionspakete laden sofort nach und geben dem nächsten Magazin Zusatzschaden in einem Element deiner Wahl."}
+    ],
+    "statNote": "Dauer hält dich unsichtbar, Stärke erhöht den Schaden an Schwachstellen.",
+    "order": ["Archon Intensify", "Primed Continuity", "Narrow Minded", "Worthy Comradery"],
+    "why": {"Worthy Comradery": "Mehr kritische Chance auf Schwachstellen. Genau dahin zielst du ohnehin."}
+  },
+  "of-dante": {
+    "lead": "Verse lesen, Geschichte vollenden. Dante verteilt Schnittwunden an alles vor sich und gibt dem Team Überschutz.",
+    "good": ["Stahlpfad", "Überleben", "Gruppe schützen"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Licht-Vers für Schutz", "d": "Gibt dir und Verbündeten im Umkreis von {range:20} Überschutz und Heilung."},
+      {"ab": 3, "t": "Dunkel-Vers zweimal", "d": "Schneidet alles vor dir bis {range:20} auf. Zwei dunkle Seiten sind die Vorlage für Tragödie."},
+      {"ab": 4, "t": "Letzter Vers: Tragödie", "d": "Lässt die Blutungen auf einen Schlag wirken. Zwei Lichtseiten ergeben stattdessen viel Überschutz."},
+      {"ab": 1, "t": "Dazwischen Noctua", "d": "Das Buch schießt Seiten, die sich in Splitter teilen und Status verteilen."}
+    ],
+    "statNote": "Stärke erhöht Schaden und Überschutz, Reichweite vergrößert den Kegel der Verse.",
+    "order": ["Umbral Intensify", "Archon Stretch", "Primed Continuity", "Blind Rage"]
+  },
+  "of-ember-meteor": {
+    "lead": "Feuer von oben, immer wieder. Der einfachste Weg, ganze Räume leerzubrennen, und genau richtig für Überleben.",
+    "good": ["Überleben", "Verteidigung", "Fokus farmen"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Feueropfer einschalten", "d": "Je heißer die Anzeige, desto mehr Schaden wird geschluckt, bei diesem Build bis zu {str:85:90}."},
+      {"ab": 4, "t": "Inferno auf alles in Sicht", "d": "Meteore treffen jeden Gegner vor dir bis {range:25} und hinterlassen Feuerringe für {dur:15}."},
+      {"ab": 3, "t": "Flammenstoß gegen Rüstung und Hitze", "d": "Nimmt Gegnern bis {range:25} Rüstung und kühlt dich ab. Mit {m:Healing Flame} heilt jeder Treffer."},
+      {"icon": "orb", "t": "Energiekugeln mitnehmen", "d": "Dank {m:Exothermic} lassen in Inferno getötete Gegner zu 15 % eine fallen."}
+    ],
+    "statNote": "Stärke bringt Schaden. {m:Fleeting Expertise} macht Inferno billig, kostet aber Dauer.",
+    "order": ["Exothermic", "Healing Flame", "Transient Fortitude", "Fleeting Expertise", "Umbral Vitality"]
+  },
+  "of-ember-gloom": {
+    "lead": "Ember mit Zeitlupe. Düsternis bremst alles um dich herum, während die Meteore einschlagen.",
+    "good": ["Überleben", "Verteidigung", "Stahlpfad"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"helminth": true, "t": "Düsternis einschalten", "d": "Alles in der Aura wird stark verlangsamt, und dein Schaden heilt dich ein wenig."},
+      {"ab": 4, "t": "Inferno auf die Langsamen", "d": "Die Gegner bleiben im Feuer stehen. Meteore treffen alles vor dir bis {range:25}."},
+      {"ab": 3, "t": "Flammenstoß wirft sie um", "d": "Nimmt Rüstung im Umkreis von {range:25}. Umgeworfene Gegner stehen durch Düsternis nur sehr langsam wieder auf."},
+      {"icon": "place", "t": "Schilde immer wieder auffüllen", "d": "Du überlebst über die kurze Unverwundbarkeit, wenn die Schilde brechen. Jede Fähigkeit füllt sie durch {m:Brief Respite} wieder auf."}
+    ],
+    "helminth": {"frame": "Sevagoth", "ab": 3, "for": 1},
+    "statNote": "Mit mehr Stärke bremst Düsternis stärker. Reichweite vergrößert die Aura.",
+    "order": ["Catalyzing Shields", "Exothermic", "Brief Respite", "Healing Flame", "Fleeting Expertise"]
+  },
+  "of-equinox-switch": {
+    "lead": "Nachts einschläfern und aufladen, tagsüber entladen. Mehr Knöpfe als der Verstümmeln-Build, dafür mehr Kontrolle.",
+    "good": ["Überleben", "Verteidigung", "Fokus farmen"],
+    "ease": 2,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Nachtform: einschläfern", "d": "Ruhe & Rage legt ein Ziel und alle in seiner Nähe für {dur:22} schlafen."},
+      {"ab": 4, "t": "Heilen einschalten", "d": "In der Nachtform laden Kills im Umkreis von {range:18} die Schilde des Teams und sammeln Schaden."},
+      {"ab": 1, "t": "In die Tagform wechseln", "d": "Durch {m:Energy Transfer} bleibt die ganze Ladung beim Wechsel erhalten."},
+      {"ab": 4, "t": "Entladen", "d": "Verstümmeln an und wieder aus, schon trifft der gespeicherte Schaden alles im Umkreis."}
+    ],
+    "statNote": "Reichweite ist hier alles. Stärke spielt fast keine Rolle.",
+    "order": ["Energy Transfer", "Fleeting Expertise", "Stretch", "Overextended", "Augur Reach"],
+    "why": {"Overextended": "Sehr viel mehr Reichweite. Die verlorene Stärke merkt man bei diesem Build kaum.", "Fleeting Expertise": "Macht jeden Wechsel und jede Fähigkeit viel billiger."}
+  },
+  "of-excal-umbra": {
+    "lead": "Klinge ziehen, draufhauen, in Bewegung bleiben. Umbra kämpft sogar allein weiter, wenn du im Tenno unterwegs bist.",
+    "good": ["Stahlpfad", "Nahkampf", "Alle Missionen"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 4, "t": "Erhabene Klinge ziehen", "d": "Jeder Schlag schickt eine Energiewelle bis zu 70 Meter nach vorn. Die Klinge bekommt eigene Nahkampf-Mods."},
+      {"icon": "place", "t": "In Bewegung schlagen", "d": "Auch im Sprung und beim Rutschen fliegt die Welle. Rollst du, macht dich {m:Rolling Guard} 3 Sekunden unverwundbar."},
+      {"ab": 2, "t": "Radiales Heulen bei Gedränge", "d": "Betäubt Gegner bis {range:25} für {dur:15}. Sie sind dann offen für Todesstöße."},
+      {"ab": 1, "t": "Mit Schwertstoß durch die Reihe", "d": "Du bist dabei unverwundbar und springst von Gegner zu Gegner."}
+    ],
+    "statNote": "Stärke macht die Klinge härter, Dauer verlängert das Heulen.",
+    "order": ["Chromatic Blade", "Umbral Intensify", "Umbral Vitality", "Umbral Fiber", "Transient Fortitude"],
+    "why": {"Umbral Fiber": "Mehr Rüstung. Mit den beiden anderen Umbral-Mods zusammen werden alle drei stärker."}
+  },
+  "of-follie": {
+    "lead": "Zeichnet sich ihr Werkzeug selbst: Fässer, Fallen und Helfer aus Tinte, dazu Gegner, die an Ballons hängen.",
+    "good": ["Stahlpfad", "Verteidigung", "Kontrolle"],
+    "ease": 2,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Etwas zeichnen", "d": "Halten öffnet das Skizzenbuch mit 14 Motiven. Jede Zeichnung löst {a:Arcane Sculptor} aus, danach sind Fähigkeiten 12 Sekunden lang sehr billig."},
+      {"ab": 4, "t": "Pleinair auf die Gruppe", "d": "Hebt Gegner bis {range:18} an Tintenballons in die Luft und nimmt ihnen {str:50:100} Rüstung und Schilde."},
+      {"icon": "aim", "t": "Ballons zerplatzen lassen", "d": "Schieß drauf oder spring hinein. Der Gegner stürzt ab und verteilt Tinte und Korrosionsschaden."},
+      {"ab": 3, "t": "Im Selbstporträt stehen", "d": "Die Tintenlache schützt dich und wächst mit jedem Kill darin."},
+      {"ab": 1, "t": "Fluchtweg: Erzwungene Perspektive", "d": "Abtauchen, Statuseffekte loswerden und woanders wieder auftauchen."}
+    ],
+    "statNote": "Bildhauer setzt die Effizienz auf 175 %. Deshalb darf die angezeigte Effizienz hier so niedrig sein.",
+    "order": ["Archon Stretch", "Overextended", "Precision Intensify", "Catalyzing Shields"],
+    "why": {"Precision Intensify": "Sehr viel Stärke für Pleinair. Die anderen Fähigkeiten bekommen davon nichts."}
+  },
+  "of-frost": {
+    "lead": "Einfrieren, Rüstung wegsprengen, zuschlagen. Gefrorene Gegner sind für Frosts Waffen leichte Beute.",
+    "good": ["Verteidigung", "Stahlpfad", "Kontrolle"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 4, "t": "Lawine", "d": "Friert alles im Umkreis von {range:15} ein und nimmt {str:60:100} der Rüstung, für immer."},
+      {"icon": "aim", "t": "Auf die Gefrorenen schießen", "d": "{m:Biting Frost} gibt gegen sie 200 % kritische Chance dazu."},
+      {"ab": 3, "t": "Schneekugel anlegen", "d": "Mit {m:Cold Front} wandert sie mit dir. Sie hält Geschosse ab und wird mit Kills an Gefrorenen dicker."},
+      {"ab": 1, "t": "Einfrieren aufladen", "d": "Durch {m:Freeze Force} bekommen deine Waffen {dur:40} lang Kälteschaden dazu."}
+    ],
+    "statNote": "Ab 167 % Stärke entfernt Lawine die ganze Rüstung.",
+    "order": ["Biting Frost", "Icy Avalanche", "Blind Rage", "Overextended", "Cold Front"]
+  },
+  "of-gara": {
+    "lead": "Glas überall. Erst den Splittersturm anlegen, dann mit der Peitsche ganze Räume in Scherben legen.",
+    "good": ["Verteidigung", "Überleben", "Stahlpfad"],
+    "ease": 3,
+    "key": 1,
+    "steps": [
+      {"ab": 2, "t": "Splittersturm anlegen", "d": "Schluckt {str:70:90} des Schadens und hält {dur:22}. Er lässt sich auch auf Verbündete legen."},
+      {"ab": 4, "t": "Glasreif aufstellen", "d": "Der Glasring friert Gegner ein. Sie nehmen dann mehr Schaden."},
+      {"ab": 1, "t": "Glasring zerschlagen", "d": "Die Splitter treffen alles bis {range:15}. Mit {m:Shattered Storm} bekommen getroffene Gegner auch noch Splittersturm."},
+      {"ab": 3, "t": "Spektrarage als Falle", "d": "Spiegel locken Gegner an. Wer darin stirbt, lässt dank {m:Spectrosiphon} oft Energie fallen."}
+    ],
+    "statNote": "Stärke für Schutz und Schaden. Ab etwa 129 % ist der Schutz am Anschlag.",
+    "order": ["Shattered Storm", "Spectrosiphon", "Catalyzing Shields", "Archon Stretch"]
+  },
+  "of-garuda": {
+    "lead": "Schnittwunden verteilen und zusehen, wie alles ausblutet. Energie macht Garuda aus ihrer eigenen Gesundheit.",
+    "good": ["Stahlpfad", "Überleben", "Blutungen"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"helminth": true, "t": "Düsternis einschalten", "d": "Bremst Gegner und heilt dich mit jedem Treffer. Das gleicht Aderlass aus."},
+      {"ab": 4, "t": "Suchende Klauen antippen", "d": "Mit {m:Blending Talons} entsteht ein Schadensbereich um dich, und deine Klauen bauen den Kombo-Zähler schneller auf."},
+      {"ab": 3, "t": "Aderlass, wenn Energie fehlt", "d": "Opfert die halbe Gesundheit und füllt einen Teil der Energie auf."},
+      {"ab": 2, "t": "Blutaltar zum Heilen", "d": "Spieß einen Gegner auf und stell dich daneben. Das heilt im Umkreis von {range:8} sehr schnell."}
+    ],
+    "helminth": {"frame": "Sevagoth", "ab": 3, "for": 1},
+    "statNote": "Stärke für den Schnittschaden, Dauer hält die Effekte länger.",
+    "order": ["Blending Talons", "Catalyzing Shields", "Umbral Intensify", "Transient Fortitude"]
+  },
+  "of-gauss": {
+    "lead": "Schnell laufen lädt die Batterie. Danach feuern deine Waffen deutlich schneller, und Kälte und Hitze machen den Rest.",
+    "good": ["Waffen", "Schnelle Missionen", "Stahlpfad"],
+    "ease": 3,
+    "key": 3,
+    "steps": [
+      {"ab": 1, "t": "Laufen und aufladen", "d": "Mach-Rausch füllt die Batterie. Mit voller Batterie wirken alle Fähigkeiten stärker."},
+      {"ab": 4, "t": "Grenzwert zünden", "d": "Hält {dur:30}. Feuerrate, Nachladen und Angriffstempo steigen kräftig."},
+      {"ab": 3, "t": "Kälte tippen, Hitze halten", "d": "Kälte hält Gegner fest. Hitze auf dieselbe Stelle entfernt im Grenzwert ihre Rüstung."},
+      {"ab": 2, "t": "Kinetische Rüstung", "d": "Schützt je nach Batterie vor fast allem Schaden. Gift, Elektrizität und Strahlung gehen trotzdem durch."}
+    ],
+    "statNote": "Dauer und Reichweite tragen den Build, Stärke ist Nebensache.",
+    "order": ["Thermal Transfer", "Stretch", "Primed Continuity", "Archon Vitality"],
+    "why": {"Archon Vitality": "Hier nur auf Rang 0: Sie sorgt dafür, dass Hitze von Fähigkeiten doppelt wirkt."}
+  },
+  "of-grendel": {
+    "lead": "Gegner fressen, verdauen, wieder ausspucken. Klingt eklig, macht aber viel Schaden und hält Grendel am Leben.",
+    "good": ["Stahlpfad", "Tank", "Überleben"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 1, "t": "Festmahl", "d": "Schluck bis zu 5 Gegner aus {range:25} Entfernung."},
+      {"ab": 2, "t": "Nähren", "d": "Heilt dich und gibt dir und Verbündeten {dur:25} lang mehr Energie aus jeder Quelle und Virus-Schaden auf den Waffen."},
+      {"ab": 4, "t": "Würgereiz", "d": "Schieß einen Gegner aus dem Bauch auf die anderen. Im Umkreis von {range:6} verlieren sie Rüstung und bekommen Giftschaden."},
+      {"ab": 3, "t": "Auswalzen zum Weiterkommen", "d": "Als Kugel rollen heilt dich, solange noch jemand im Bauch ist."}
+    ],
+    "statNote": "Stärke für den Würgereiz. Rüstung und Gesundheit halten dich am Leben.",
+    "order": ["Gastro", "Hearty Nourishment", "Umbral Vitality", "Umbral Fiber", "Umbral Intensify"],
+    "why": {"Umbral Fiber": "Mehr Rüstung. {a:Arcane Persistence} braucht mindestens 700 Rüstung.", "Hunter Adrenaline": "Ein Teil des Schadens an deiner Gesundheit wird zu Energie. Passt, weil Grendel hier ohne Schilde spielt."}
+  },
+  "of-gyre": {
+    "lead": "Tanzt durch Blitze. Je mehr stirbt, desto länger läuft ihre kritische Chance weiter.",
+    "good": ["Stahlpfad", "Waffen", "Flächenschaden"],
+    "ease": 3,
+    "key": 3,
+    "steps": [
+      {"ab": 4, "t": "Rotorenquell zuerst", "d": "Macht dich schneller, und Blitze springen {dur:22} lang auf Gegner in der Nähe über."},
+      {"ab": 3, "t": "Kathoden-Gnade", "d": "Gibt Waffen und Fähigkeiten kritische Chance. Jeder Kill verlängert sie, bis zu 60 Sekunden."},
+      {"ab": 1, "t": "Bogensphäre in die Gruppe", "d": "Trifft alles im Feld von {range:7}. Schießt du durch sie hindurch, bekommen deine Kugeln dank {m:Conductive Sphere} Elektrizität."},
+      {"ab": 2, "t": "Spulen-Horizont zum Sammeln", "d": "Zieht Gegner aus {range:12} zusammen, danach die nächste Bogensphäre."}
+    ],
+    "statNote": "Reichweite für die Felder, Stärke für Schaden und kritische Chance.",
+    "order": ["Cathode Current", "Conductive Sphere", "Catalyzing Shields", "Archon Stretch"],
+    "why": {"Fast Deflection": "Die Schilde laden schneller nach, dadurch greift der Schutz beim Schildbruch öfter.", "Vigilante Vigor": "Noch schnelleres Nachladen der Schilde."}
+  },
+  "of-hydroid": {
+    "lead": "Der Beute-Kapitän. Tentakel halten Gegner fest, und jeder davon lässt zusätzliche Beute fallen.",
+    "good": ["Überleben", "Ressourcen farmen", "Verteidigung"],
+    "ease": 5,
+    "key": 4,
+    "steps": [
+      {"ab": 3, "t": "Raubzug", "d": "Zieht Gegnern bis {range:25} Rüstung ab und gibt dir selbst welche."},
+      {"ab": 1, "t": "Sturmfeuer auf den Weg", "d": "Der Beschuss dauert {dur:10} und verteilt Korrosion. {m:Viral Tempest} macht zusätzlich Virus."},
+      {"ab": 4, "t": "Tentakelschwarm in die Menge", "d": "20 Tentakel greifen Gegner im Umkreis von {range:15}. Wer darin stirbt, lässt mit {m:Pilfering Swarm} immer zusätzliche Beute fallen."},
+      {"icon": "aim", "t": "Gefangene erledigen", "d": "Der Bonus gilt nur für Gegner, die ein Tentakel festhält."},
+      {"ab": 2, "t": "Springflut als Notausgang", "d": "Du bist unverwundbar und wirst Statuseffekte los."}
+    ],
+    "statNote": "Reichweite und Dauer bestimmen, wie viele Gegner die Tentakel halten.",
+    "order": ["Pilfering Swarm", "Viral Tempest", "Tidal Impunity", "Catalyzing Shields"]
+  },
+  "of-inaros": {
+    "lead": "Riesige Gesundheit, keine Schilde, kaum totzukriegen. Ideal, wenn du dich auf die Waffen konzentrieren willst.",
+    "good": ["Einsteiger", "Überleben", "Tank"],
+    "ease": 5,
+    "key": 3,
+    "steps": [
+      {"ab": 3, "t": "Skarabäus-Hülle aufladen", "d": "Zu Beginn halten. Sie kostet Gesundheit und gibt dafür Rüstung und Schutz vor Statuseffekten, dauerhaft."},
+      {"ab": 1, "t": "Sand ins Gesicht", "d": "Blendet Gegner vor dir bis {range:15}. Danach sind sie offen für Todesstöße."},
+      {"ab": 4, "t": "Skarabäus-Schwarm", "d": "Lähmt Gegner bis {range:30} Entfernung und nimmt ihnen Schaden nach deiner maximalen Gesundheit."},
+      {"ab": 2, "t": "Sandsturm bei Gedränge", "d": "Wirbelt alles im Umkreis von {range:7.5} umher und heilt dich dabei."}
+    ],
+    "statNote": "Hier zählen Gesundheit und Rüstung, nicht die Fähigkeitswerte.",
+    "order": ["Umbral Vitality", "Umbral Fiber", "Adaptation", "Health Conversion"],
+    "why": {"Umbral Vitality": "Inaros lebt von seiner Gesundheit. Diese Mod bringt am meisten davon.", "Umbral Intensify": "Etwas Stärke für die Hülle. Vor allem vervollständigt sie das Umbral-Set.", "Umbral Fiber": "Mehr Rüstung, und als drittes Umbral-Teil verstärkt sie die anderen beiden."}
+  },
+  "of-lavos": {
+    "lead": "Der Alchemist braucht keine Energie, nur Geduld. Elemente mischen, dann Katalyse durch den ganzen Raum schicken.",
+    "good": ["Stahlpfad", "Tank", "Flächenschaden"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 1, "t": "Element einfüllen", "d": "Eine Taste gedrückt halten lädt ihr Element: 1 Gift, 2 Kälte, 3 Elektrizität, 4 Hitze. Zwei davon mischen sich."},
+      {"ab": 4, "t": "Katalyse", "d": "Sonden fliegen bis {range:25} weit in alle Richtungen. Je mehr Statuseffekte ein Gegner hat, desto mehr Schaden bekommt er."},
+      {"ab": 1, "t": "Schlangenbiss zum Verkürzen", "d": "Trifft er mindestens 4 Gegner, sinken dank {m:Swift Bite} alle Wartezeiten um 4 Sekunden. Er heilt dich auch."},
+      {"ab": 3, "t": "Umwandlungssonde für Kugeln", "d": "Sammelt Beute-Kugeln ein und wandelt sie in Universalkugeln um."}
+    ],
+    "statNote": "Lavos hat keine Energie, Effizienz und Energiewerte sind deshalb egal.",
+    "order": ["Swift Bite", "Valence Formation", "Archon Continuity", "Archon Vitality"],
+    "why": {"Overextended": "Katalyse reicht viel weiter. {m:Blind Rage} gleicht die verlorene Stärke aus.", "Blind Rage": "Viel Stärke ohne Nachteil: Lavos zahlt mit Wartezeit, nicht mit Energie.", "Archon Continuity": "Giftige Fähigkeiten verursachen zusätzlich Korrosion.", "Archon Vitality": "Hitze von Katalyse wirkt doppelt, dazu mehr Gesundheit.", "Mecha Pulse": "Tötest du den markierten Gegner, bekommst du für 20 Sekunden viel Rüstung.", "Mecha Empowered": "Mehr Schaden am markierten Gegner. Gehört mit {m:Mecha Pulse} zum Mecha-Set."}
+  },
+  "of-limbo": {
+    "lead": "Zieht Gegner in eine eigene Ebene und schlägt dort zu. Braucht etwas Übung, macht dann aber riesigen Schaden.",
+    "good": ["Solo", "Stahlpfad", "Waffen"],
+    "ease": 2,
+    "key": 3,
+    "steps": [
+      {"ab": 4, "t": "Kataklysmus aufspannen", "d": "Alles in der Kugel ist im Riss, du auch. Sie startet mit {range:16} und schrumpft über {dur:30}."},
+      {"ab": 3, "t": "Riftwoge auslösen", "d": "Markiert alle Gegner im Riss bis {range:25}. Mit {m:Rift Torrent} machst du pro markiertem Gegner 30 % mehr Schaden."},
+      {"helminth": true, "t": "Refraktionswoge hinterher", "d": "Blendet Gegner. Treffer und Kills lösen Funken aus, die weitere Gegner suchen."},
+      {"icon": "place", "t": "Im Riss bleiben", "d": "Dort füllt sich deine Energie von selbst, und Gegner draußen treffen dich nicht. Rollen wechselt die Ebene."}
+    ],
+    "helminth": {"frame": "Wisp", "ab": 3, "for": 2},
+    "statNote": "Reichweite für Kataklysmus und Woge, Dauer für alles andere.",
+    "order": ["Rift Torrent", "Rolling Guard", "Stretch", "Overextended"],
+    "why": {"Rift Torrent": "Mehr Schaden für jeden Gegner mit Riftwoge. In vollen Räumen wird das gewaltig."}
+  },
+  "of-loki": {
+    "lead": "Lange unsichtbar und Gegner ohne Gewehre. So einfach kann eine Mission sein.",
+    "good": ["Spionage", "Überleben", "Ruhe haben"],
+    "ease": 5,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Unsichtbar werden", "d": "Hält hier {dur:12}. Erst wenn sie abläuft, neu wirken."},
+      {"ab": 4, "t": "Alle entwaffnen", "d": "Gegner bis {range:20} verlieren ihre Waffe. {m:Irradiating Disarm} lässt sie dazu 9 Sekunden aufeinander losgehen."},
+      {"icon": "melee", "t": "Von hinten zuschlagen", "d": "Unsichtbar machst du mit Nahkampf viel mehr Schaden, und deine Arkana helfen dabei."},
+      {"ab": 1, "t": "Köder für den Notfall", "d": "Lenkt Feuer von dir ab."}
+    ],
+    "statNote": "Dauer für die Unsichtbarkeit, Reichweite für die Entwaffnung. Stärke braucht Loki nicht.",
+    "order": ["Irradiating Disarm", "Narrow Minded", "Primed Continuity", "Stretch"],
+    "why": {"Overextended": "Entwaffnet Gegner viel weiter weg. Die verlorene Stärke spürt Loki nicht.", "Quick Thinking": "Wärst du tot, zahlst du zuerst mit Energie. Loki hat davon reichlich.", "Narrow Minded": "Fast doppelte Dauer für die Unsichtbarkeit."}
+  },
+  "of-mag": {
+    "lead": "Alles in eine Blase ziehen, hineinschießen und sprengen. Schilde und Rüstung löst Mag nebenbei auf.",
+    "good": ["Stahlpfad", "Bosse", "Corpus"],
+    "ease": 3,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Magnetisieren auf einen Gegner", "d": "Die Blase zieht andere an und lenkt alle Kugeln ins Ziel. Schaden darin zählt {num:2}-fach."},
+      {"icon": "aim", "t": "Hineinschießen", "d": "Je mehr du hineinfeuerst, desto größer wird die Explosion am Ende."},
+      {"ab": 2, "t": "Selbst zünden", "d": "Nochmal auf dasselbe Ziel sprengt die Blase sofort, dank {m:Magnetized Discharge}."},
+      {"ab": 3, "t": "Polarisieren gegen Rüstung und Schilde", "d": "Die Welle zieht beides dauerhaft ab."},
+      {"ab": 1, "t": "Sog zum Sammeln", "d": "Zieht Gegner aus {range:25} zu dir."}
+    ],
+    "statNote": "Reichweite macht die Blase größer, Stärke den Schaden.",
+    "order": ["Magnetized Discharge", "Overextended", "Natural Talent", "Stretch"],
+    "why": {"Overextended": "Die Blase wird viel größer. {m:Transient Fortitude} und {m:Umbral Intensify} gleichen die Stärke wieder aus."}
+  },
+  "of-mirage": {
+    "lead": "Du und vier Spiegelbilder, die alles mitmachen. Mit Eklipse wird fast jede Waffe zur Kanone.",
+    "good": ["Waffen", "Stahlpfad", "Bosse"],
+    "ease": 3,
+    "key": 3,
+    "steps": [
+      {"ab": 1, "t": "Spiegelkabinett", "d": "Vier Doppelgänger feuern {dur:25} lang mit. Mit {m:Hall Of Malevolence} werden sie mit jedem Kill stärker."},
+      {"ab": 3, "t": "Eklipse halten", "d": "Gedrückt halten gibt dir {str:200} mehr Waffenschaden. Antippen gibt stattdessen Schutz."},
+      {"icon": "aim", "t": "Feuern", "d": "Am besten mit Waffen, die Fläche treffen, denn die Doppelgänger schießen dorthin, wohin du zielst."},
+      {"ab": 4, "t": "Prisma zum Blenden", "d": "Blendet Gegner bis {range:25}, wenn du es platzen lässt."}
+    ],
+    "statNote": "Stärke ist alles, dazu genug Dauer. Reichweite wird bewusst geopfert.",
+    "order": ["Hall Of Malevolence", "Total Eclipse", "Catalyzing Shields", "Blind Rage"],
+    "why": {"Total Eclipse": "Deine Verbündeten in 15 Metern bekommen Eklipse auch.", "Fast Deflection": "Die Schilde laden schneller nach, dadurch greift der Schutz beim Schildbruch öfter.", "Vigilante Vigor": "Noch schnelleres Nachladen der Schilde."}
+  },
+  "of-nekros-nekromancer": {
+    "lead": "Eine Armee aus Schatten fängt den Schaden ab, während Entweihen doppelte Beute bringt.",
+    "good": ["Überleben", "Ressourcen farmen", "Tank"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 3, "t": "Entweihen einschalten und anlassen", "d": "Alle Leichen bis {range:25} werden verwertet. Mit {m:Despoil} kostet das Gesundheit statt Energie."},
+      {"ab": 4, "t": "Schatten der Toten rufen", "d": "Nach ein paar Kills stehen bis zu 7 Schatten bereit. {m:Shield Of Shadows} lenkt pro Schatten 6 % deines Schadens auf sie um."},
+      {"icon": "orb", "t": "Gesundheitskugeln einsammeln", "d": "Sie gleichen Entweihen aus und füllen dank {m:Equilibrium} auch die Energie."},
+      {"ab": 4, "t": "Schatten auffrischen", "d": "Nochmal wirken, bevor sie zerfallen. Das heilt sie und ruft fehlende nach."}
+    ],
+    "statNote": "Stärke macht die Schatten zäher, Reichweite bringt mehr Beute.",
+    "order": ["Despoil", "Shield Of Shadows", "Equilibrium", "Primed Continuity"]
+  },
+  "of-nekros-reaper": {
+    "lead": "Die aktive Variante für den Stahlpfad: Angst verbreiten, Rüstung nehmen und trotzdem doppelt ernten.",
+    "good": ["Stahlpfad", "Überleben", "Kontrolle"],
+    "ease": 2,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Schrecken", "d": "Gegner bis {range:15} laufen weg und verlieren Rüstung. {m:Creeping Terrify} macht sie dabei 60 % langsamer."},
+      {"ab": 3, "t": "Entweihen einschalten", "d": "Verwertet Leichen bis {range:25} und kostet hier Energie, 10 pro Leiche."},
+      {"ab": 4, "t": "Schatten als Ablenkung", "d": "Sie ziehen Feuer auf sich."},
+      {"icon": "place", "t": "Schilde statt Gesundheit", "d": "{m:Rolling Guard} macht dich beim Rollen kurz unverwundbar. Nutze sie, wenn die Schilde weg sind."}
+    ],
+    "statNote": "Reichweite für Beute und Schrecken, Stärke für den Rüstungsabbau.",
+    "order": ["Creeping Terrify", "Stretch", "Overextended", "Rolling Guard"]
+  },
+  "of-nezha": {
+    "lead": "Gegner auf Speere heben und mit einer Statuswaffe einen davon treffen. Alle anderen bekommen es auch ab.",
+    "good": ["Stahlpfad", "Flächenschaden", "Energie"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 3, "t": "Abwehrender Halo", "d": "Leitet 90 % des Schadens auf den Ring um und macht immun gegen Statuseffekte."},
+      {"ab": 4, "t": "Heilige Speere", "d": "Spießt alles im Umkreis von {range:19} auf und hält es {dur:12} fest."},
+      {"icon": "aim", "t": "Einen Aufgespießten mit Status treffen", "d": "{m:Divine Retribution} verteilt die Statuseffekte auf alle anderen."},
+      {"ab": 4, "t": "Speere fallen lassen", "d": "Nochmal drücken schmettert alle zu Boden und zündet die gesammelten Effekte."},
+      {"ab": 2, "t": "Flammendes Chakra für Kugeln", "d": "Markierte Gegner nehmen mehr Schaden und lassen Gesundheits- und oft Energiekugeln fallen."}
+    ],
+    "helminth": {"frame": "Hildryn", "ab": 2, "for": 1},
+    "statNote": "Reichweite ist das Wichtigste. Die kurze Dauer stört nicht, weil du die Speere selbst auslöst.",
+    "order": ["Divine Retribution", "Stretch", "Overextended", "Fleeting Expertise"]
+  },
+  "of-nidus": {
+    "lead": "Startet langsam und wird mit jedem Treffer stärker. Für lange Missionen einer der besten.",
+    "good": ["Überleben", "Verteidigung", "Lange Runden"],
+    "ease": 3,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Virulenz spammen", "d": "Trifft alles in einer Linie von {range:16}. Jeder Gegner gibt Energie zurück und füllt deine Mutation."},
+      {"ab": 2, "t": "Larve zuerst, wenn viele da sind", "d": "Zieht Gegner aus {range:12} auf einen Haufen. Virulenz trifft dann alle auf einmal."},
+      {"ab": 3, "t": "Parasitäre Verbindung", "d": "An einen Gegner geknüpft, bekommt er die Hälfte deines Schadens ab. An einen Verbündeten geknüpft, werdet ihr beide stärker."},
+      {"ab": 4, "t": "Ausgehungert zum Heilen", "d": "Kostet 3 Mutationsstapel und heilt im befallenen Bereich {dur:40} lang."},
+      {"icon": "place", "t": "Stapel hochhalten", "d": "Ab 15 Stapeln rettet dich Nidus einmal vor dem Tod und verbraucht sie dabei."}
+    ],
+    "statNote": "Reichweite für Larve und Virulenz, Stärke für den Schaden.",
+    "order": ["Teeming Virulence", "Larva Burst", "Parasitic Vitality", "Stretch"],
+    "why": {"Teeming Virulence": "Triffst du 4 Gegner mit Virulenz, bekommen Primärwaffen 15 Sekunden lang 200 % mehr kritische Chance.", "Hunter Adrenaline": "Treffer auf deine Gesundheit füllen die Energie. Nidus hat keine Schilde, das passt also immer."}
+  },
+  "of-nokko": {
+    "lead": "Pilze pflanzen, dann einen Springpilz durch die Menge schicken. Jeder Aufprall trifft härter als der vorige.",
+    "good": ["Überleben", "Verteidigung", "Flächenschaden"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Lichthaube zuerst", "d": "Gibt alle 3 Sekunden Energie und Stärke im Umkreis von {range:15}."},
+      {"ab": 1, "t": "Stinkerhirn in den Weg", "d": "Schläfert Gegner im Umkreis von {range:5} ein und gibt ihnen Virus."},
+      {"ab": 4, "t": "Sporenquelle werfen", "d": "Sie springt bis zu 10-mal zu Gegnern oder Pilzen in {range:8} Nähe. Jeder Sprung macht das 1,5-fache des vorigen."},
+      {"ab": 3, "t": "Wurzelneu, wenn es brennt", "d": "Du bist {dur:10} unverwundbar und unsichtbar und heilst dich."}
+    ],
+    "statNote": "Stärke für den Schaden, Reichweite für längere Sprünge.",
+    "order": ["Umbral Intensify", "Stretch", "Overextended", "Archon Continuity"],
+    "why": {"Archon Continuity": "Sporenquelle macht Gift, also kommt noch Korrosion dazu und löst Rüstung."}
+  },
+  "of-nova": {
+    "lead": "Bremst jeden Gegner auf der Karte oder scheucht ihn herbei. Alle nehmen dabei doppelten Schaden.",
+    "good": ["Verteidigung", "Abfangen", "Gruppe"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 4, "t": "Molekulare Sättigung", "d": "Eine Welle breitet sich {dur:6} lang aus. Getroffene Gegner sind {dur:30} lang langsamer und nehmen doppelten Schaden."},
+      {"ab": 1, "t": "Nullstern als Schild", "d": "Jedes Teilchen senkt deinen Schaden um 5 %. {m:Molecular Fission} füllt sie bei Kills wieder auf."},
+      {"ab": 2, "t": "Antimaterie-Tropfen für Dickes", "d": "Hineinschießen, dann auf den Gegner lenken. Der gesammelte Schaden kommt vervielfacht heraus."},
+      {"ab": 3, "t": "Wurmloch für Wege", "d": "Bringt dich und andere bis {range:50} weit."}
+    ],
+    "statNote": "Mehr als 100 % Stärke verlangsamt Gegner stärker, bis höchstens 75 %. Dauer macht die Welle größer.",
+    "order": ["Molecular Fission", "Primed Continuity", "Narrow Minded", "Vitality"],
+    "why": {"Narrow Minded": "Viel mehr Dauer. Damit reicht auch die Welle von Molekulare Sättigung weiter."}
+  },
+  "of-nyx": {
+    "lead": "In der Blase unverwundbar und trotzdem schießen. Langsam, aber praktisch unbesiegbar.",
+    "good": ["Lange Runden", "Stahlpfad", "Solo"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Psychische Bolzen vorweg", "d": "Nehmen bis zu 6 Gegnern {str:80:100} Rüstung und Schilde und geben dir selbst welche."},
+      {"ab": 3, "t": "Chaos", "d": "Gegner bis {range:25} greifen {dur:25} lang einander an."},
+      {"ab": 4, "t": "Absorbieren anlassen", "d": "Mit {m:Assimilate} darfst du dich bewegen, schießen und Verbündete aufheben. Es kostet 6,5 Energie pro Sekunde und schützt vor allem Schaden."},
+      {"ab": 4, "t": "Ausschalten entlädt den Schaden", "d": "Was du geschluckt hast, trifft die Umgebung und stärkt kurz deine Waffen."}
+    ],
+    "statNote": "Dauer und Effizienz senken den Verbrauch der Blase. Deshalb hier so viel davon.",
+    "order": ["Assimilate", "Primed Continuity", "Streamline", "Pacifying Bolts"],
+    "why": {"Assimilate": "Der Kern des Builds: Du bleibst in der Blase beweglich und kannst weiterkämpfen.", "Streamline": "Senkt den laufenden Verbrauch der Blase."}
+  },
+  "of-oberon": {
+    "lead": "Paladin mit harter Hand. Peinigen nimmt einem Gegner alles, Abrechnung erledigt den Rest.",
+    "good": ["Stahlpfad", "Gruppe heilen", "Überleben"],
+    "ease": 3,
+    "key": 1,
+    "steps": [
+      {"ab": 3, "t": "Erneuerung anlassen", "d": "Heilt dich und Verbündete dauerhaft und gibt Rüstung."},
+      {"ab": 1, "t": "Peinigen auf den Stärksten", "d": "Entfernt Rüstung und Überschutz komplett und nimmt {str:35:75} seiner Gesundheit. Gegner daneben bekommen einen Teil ab."},
+      {"ab": 4, "t": "Abrechnung für alle anderen", "d": "Trifft im Umkreis von {range:15}. Strahlungseffekte auf den Gegnern machen sie stärker."},
+      {"ab": 2, "t": "Heiliger Boden zum Stehen", "d": "Hält Statuseffekte von dir und dem Team fern."}
+    ],
+    "statNote": "Stärke für Peinigen und Heilung, Reichweite für Abrechnung.",
+    "order": ["Umbral Intensify", "Stretch", "Overextended", "Augur Reach"]
+  },
+  "of-octavia": {
+    "lead": "Musik an, unsichtbar werden, zusehen. Der Schläger wächst mit der Gegnerstufe von allein mit.",
+    "good": ["Verteidigung", "Stahlpfad", "Überleben"],
+    "ease": 5,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Schläger hinwerfen", "d": "Er nimmt gegnerischen Beschuss auf und gibt das {num:2.5}-fache an alle im Umkreis von {range:10} zurück."},
+      {"ab": 2, "t": "Resonator dazu", "d": "Er rollt umher, lockt Gegner an und trägt den Schläger mit."},
+      {"ab": 3, "t": "Metronom an und im Takt ducken", "d": "So wirst du unsichtbar. Das hält {dur:15} und lässt sich im Takt immer wieder auffrischen."},
+      {"ab": 4, "t": "Verstärker, wenn es laut wird", "d": "Je lauter es um dich herum ist, desto mehr Schaden macht das ganze Team."}
+    ],
+    "statNote": "Dauer und Reichweite zuerst. Die gezeigten Zeiten gelten auch für die Buffs.",
+    "order": ["Primed Continuity", "Narrow Minded", "Stretch", "Overextended"],
+    "why": {"Narrow Minded": "Viel mehr Dauer. Die verlorene Reichweite holen {m:Overextended} und {m:Stretch} wieder herein."}
+  },
+  "of-revenant": {
+    "lead": "Wechselnder Balg an und nichts trifft dich mehr. Entspannter geht Stahlpfad kaum.",
+    "good": ["Einsteiger im Stahlpfad", "Überleben", "Solo"],
+    "ease": 5,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Wechselnder Balg", "d": "Jede Ladung schluckt einen Treffer und betäubt den Angreifer. Danach bist du eine Sekunde unverwundbar."},
+      {"ab": 2, "t": "Früh genug erneuern", "d": "Schau auf die Zahl am Symbol und wirke nach, bevor sie bei null ist."},
+      {"ab": 1, "t": "Lakaien machen", "d": "Solange Balg aktiv ist, ist Bezirzen kostenlos. {m:Thrall Pact} gibt pro Lakai 25 % mehr Primärschaden."},
+      {"ab": 3, "t": "Schröpfen durch die Lakaien", "d": "Du bist unverwundbar und nimmst jedem Lakaien {str:40} seiner Gesundheit."}
+    ],
+    "helminth": {"frame": "Rhino", "ab": 3, "for": 4, "opt": true},
+    "statNote": "Mehr Stärke heißt mehr Ladungen. Dauer und Reichweite sind zweitrangig.",
+    "order": ["Mesmer Shield", "Thrall Pact", "Transient Fortitude", "Umbral Intensify", "Blind Rage"],
+    "why": {"Mesmer Shield": "Gibt noch mehr Ladungen und teilt sie mit Verbündeten in der Nähe.", "Blind Rage": "Mehr Stärke heißt mehr Ladungen. Balg wirkst du selten, da stört der höhere Preis kaum."}
+  },
+  "of-rhino": {
+    "lead": "Eisenhaut an, losrennen. Je mehr Rüstung du vorher aufbaust, desto dicker wird sie.",
+    "good": ["Einsteiger", "Stahlpfad", "Waffen verstärken"],
+    "ease": 5,
+    "key": 2,
+    "steps": [
+      {"icon": "orb", "t": "Erst Rüstung sammeln", "d": "Gesundheitskugeln geben dank {m:Health Conversion} bis zu 1.350 Rüstung."},
+      {"ab": 1, "t": "Durch eine Gruppe rennen", "d": "{m:Ironclad Charge} gibt pro getroffenem Gegner 50 % Rüstung für 10 Sekunden."},
+      {"ab": 2, "t": "Jetzt Eisenhaut", "d": "Sie rechnet mit der Rüstung, die du in dem Moment hast. In den ersten 3 Sekunden wird jeder Treffer noch dazugezählt."},
+      {"ab": 3, "t": "Brüllen vor dem Kampf", "d": "Du und Verbündete bis {range:25} machen {dur:30} lang {str:50} mehr Schaden."},
+      {"ab": 2, "t": "Alte Haut absprengen", "d": "Mit {m:Iron Shrapnel} zündest du den Rest und kannst sofort neu wirken."}
+    ],
+    "statNote": "Stärke für Eisenhaut und Brüllen, Dauer für Brüllen.",
+    "order": ["Ironclad Charge", "Iron Shrapnel", "Health Conversion", "Transient Fortitude", "Blind Rage"],
+    "why": {"Health Conversion": "Bis zu 1.350 Rüstung aus Gesundheitskugeln. Damit wird die nächste Eisenhaut viel dicker.", "Iron Shrapnel": "Reicht auf Rang 0. Ohne sie kannst du eine angeschlagene Eisenhaut nicht einfach ersetzen.", "Primed Redirection": "Mehr Schilde als Reserve unter der Eisenhaut. Mit {a:Arcane Expertise} wachsen sie noch einmal."}
+  },
+  "of-saryn": {
+    "lead": "Ein Gegner krank, alle krank. Sporen springen weiter und werden dabei immer stärker.",
+    "good": ["Überleben", "Fokus farmen", "Stahlpfad"],
+    "ease": 3,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Sporen auf einen Gegner", "d": "Sie springen auf andere bis {range:16} über. Je mehr infiziert sind, desto höher steigt der Schaden."},
+      {"ab": 4, "t": "Miasma, wenn alle infiziert sind", "d": "Betäubt Gegner bis {range:20} und macht mit Sporen den vierfachen Schaden."},
+      {"ab": 3, "t": "Toxischer Hieb auf die Waffen", "d": "Deine Treffer machen {dur:45} lang Giftschaden dazu und lassen Sporen platzen."},
+      {"ab": 2, "t": "Häutung für Tempo und Schutz", "d": "Entfernt Statuseffekte, macht dich kurz schneller und lässt eine Hülle zurück, die Feuer zieht."},
+      {"icon": "place", "t": "In Bewegung bleiben", "d": "Sterben alle Infizierten, fällt der Sporenschaden wieder. Halte also immer jemanden krank."}
+    ],
+    "statNote": "Reichweite lässt die Sporen springen, Stärke macht sie tödlich.",
+    "order": ["Venom Dose", "Stretch", "Overextended", "Umbral Intensify", "Catalyzing Shields"],
+    "why": {"Venom Dose": "Sporen aufgeladen wirken gibt den Waffen des Teams 40 Sekunden lang Korrosion dazu."}
+  },
+  "of-sevagoth": {
+    "lead": "Düstere Aura, die bremst und heilt, dazu ein Schatten, der die Drecksarbeit übernimmt.",
+    "good": ["Stahlpfad", "Überleben", "Kontrolle"],
+    "ease": 3,
+    "key": 3,
+    "steps": [
+      {"ab": 3, "t": "Düsternis anlassen", "d": "Bremst Gegner bis {range:16} um {str:35:95}, und dein Schaden heilt dich."},
+      {"ab": 2, "t": "Sähen", "d": "Setzt Gegnern bis {range:16} Todessaat ein. {m:Dark Propagation} trägt sie bei jedem Tod weiter."},
+      {"ab": 1, "t": "Ernten hinterher", "d": "Der Schatten fliegt durch die Gruppe, macht sie anfälliger und zündet die Saat."},
+      {"ab": 4, "t": "Schatten selbst spielen", "d": "Ist der Todesbrunnen zu 75 % voll, kämpfst du als Schatten weiter. Dein Körper ist dabei sicher."}
+    ],
+    "statNote": "Stärke bremst mehr und schadet mehr, Reichweite vergrößert Aura und Saat.",
+    "order": ["Shadow Haze", "Dark Propagation", "Stretch", "Catalyzing Shields"],
+    "why": {"Shadow Haze": "50 % mehr kritische Chance gegen Gegner, die Ernten getroffen hat."}
+  },
+  "of-titania": {
+    "lead": "Klein wie ein Schmetterling, schnell wie ein Archwing. Fliegen, schießen, weiter.",
+    "good": ["Alle Missionen", "Schnelle Missionen", "Bosse"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 4, "t": "Klingenflügel an", "d": "Du fliegst frei durch die Mission und bist schwer zu treffen. Die Pistolen und das Schwert bekommen eigene Mods."},
+      {"ab": 1, "t": "Bezaubern zwischendurch", "d": "Entfernt Statuseffekte und löst {m:Razorwing Blitz} aus: schneller fliegen und feuern, bis zu 4-mal gestapelt."},
+      {"ab": 2, "t": "Tribut für Boni", "d": "Einmal pro Sorte reicht für 2 Minuten. Mehr Schwebeklingen gibt es obendrauf."},
+      {"ab": 3, "t": "Laterne als Köder", "d": "Lockt Gegner aus {range:20} auf einen Haufen."},
+      {"icon": "aim", "t": "Köpfe treffen", "d": "{a:Arcane Pistoleer} gibt dafür zeitweise unendliche Munition."}
+    ],
+    "statNote": "Stärke für den Waffenschaden im Flug, Dauer und Effizienz gegen den Verbrauch.",
+    "order": ["Razorwing Blitz", "Blind Rage", "Umbral Intensify", "Streamline", "Aviator"],
+    "why": {"Aerodynamic": "Weniger Schaden in der Luft, und Titania ist immer in der Luft.", "Aviator": "40 % weniger Schaden in der Luft. Für Titania also praktisch immer.", "Razorwing Blitz": "Jede Fähigkeit im Flug macht dich schneller und erhöht die Feuerrate, bis zu 4-mal gestapelt."}
+  },
+  "of-trinity": {
+    "lead": "Heilt, liefert Energie und reißt dabei Rüstung herunter. Ihre eigenen Waffen treffen dank Segen fast immer kritisch.",
+    "good": ["Bosse", "Gruppe heilen", "Waffen"],
+    "ease": 3,
+    "key": 3,
+    "steps": [
+      {"ab": 3, "t": "Link", "d": "Lenkt 75 % deines Schadens auf bis zu 3 Gegner in {range:20} Umkreis. Mit {m:Abating Link} verlieren sie {str:60:100} Rüstung."},
+      {"ab": 2, "t": "Energievampir auf einen Gegner", "d": "Gibt dir und dem Team bis {range:25} mehrmals {num:25} Energie. Überschuss füllt durch {m:Vampire Leech} die Schilde."},
+      {"ab": 4, "t": "Segen", "d": "Heilt alle und senkt ihren Schaden um {str:50:75}. Mit {m:Champion's Blessing} steigt dazu deine kritische Chance."},
+      {"ab": 1, "t": "Quell des Lebens", "d": "Macht einen Gegner zur Heilstation für {dur:20}."}
+    ],
+    "statNote": "Ab 167 % Stärke entfernt Link die ganze Rüstung.",
+    "order": ["Abating Link", "Champion's Blessing", "Vampire Leech", "Blind Rage"],
+    "why": {"Overextended": "Link und Energievampir erreichen mehr. Die Stärke holst du über {m:Blind Rage} zurück.", "Narrow Minded": "Link und Segen halten viel länger. {m:Overextended} gleicht die Reichweite wieder aus.", "Combat Discipline": "Jeder Kill heilt Verbündete und kostet dich 10 Gesundheit. Deine verletzten Mitstreiter machen {m:Champion's Blessing} stärker."}
+  },
+  "of-valkyr": {
+    "lead": "Krallen raus und nicht aufhören. In Hysterie heilt jeder Schlag, und Statuseffekte prallen ab.",
+    "good": ["Nahkampf", "Stahlpfad", "Solo"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Kriegsschrei", "d": "Mehr Angriffstempo und Rüstung für {dur:20}. Mit {m:Eternal War} verlängert ihn jeder Nahkampf-Kill."},
+      {"ab": 4, "t": "Hysterie an", "d": "Jeder Krallenschlag heilt dich um {num:100}. {m:Hysterical Assault} wirft dich auf Gegner bis 50 Meter Entfernung."},
+      {"ab": 1, "t": "Reissleine zum Sammeln", "d": "Zieht Gegner im Umkreis von {range:9} um das Ziel zusammen, oder dich an die nächste Wand."},
+      {"ab": 3, "t": "Paralyse", "d": "Bremst Gegner bis {range:10} und macht sie anfälliger für Nahkampf."}
+    ],
+    "statNote": "Stärke für Krallen und Kriegsschrei. Dauer erledigt {m:Eternal War}.",
+    "order": ["Eternal War", "Hysterical Assault", "Archon Intensify", "Gladiator Resolve"],
+    "why": {"Archon Intensify": "Stärke, und Valkyr heilt sich ständig selbst. Das gibt jedes Mal noch einmal 30 % dazu.", "Hunter Adrenaline": "Treffer auf deine Gesundheit füllen die Energie für Hysterie."}
+  },
+  "of-vauban": {
+    "lead": "Der Ingenieur: Minen auslegen, Gegner einfangen und einen Laser aus dem All bestellen.",
+    "good": ["Verteidigung", "Stahlpfad", "Abfangen"],
+    "ease": 3,
+    "key": 2,
+    "steps": [
+      {"ab": 2, "t": "Flechette-Mine werfen", "d": "Sie zieht Gegner aus {range:20} heran und feuert Nägel. Ihr Schaden wächst mit der Gegnerstufe."},
+      {"ab": 4, "t": "Bastille auf den Engpass", "d": "Hebt Gegner im Umkreis von {range:10} in die Luft und nimmt ihnen nach und nach die Rüstung."},
+      {"ab": 3, "t": "Photonschlag auf die Gefangenen", "d": "Der Laserstrahl braucht 1,5 Sekunden, trifft dafür durch alles hindurch."},
+      {"icon": "orb", "t": "Fähigkeiten kosten kaum etwas", "d": "Jede Mine löst {a:Arcane Sculptor} aus. Danach hast du 12 Sekunden lang 175 % Effizienz."}
+    ],
+    "statNote": "Die angezeigte Effizienz ist niedrig, im Kampf sind es durch Bildhauer 175 %.",
+    "order": ["Umbral Intensify", "Archon Stretch", "Overextended", "Catalyzing Shields"],
+    "why": {"Blind Rage": "Viel Stärke. Den höheren Preis hebt {a:Arcane Sculptor} wieder auf."}
+  },
+  "of-volt": {
+    "lead": "Rein in den Raum, ein Knopf, alles zuckt. Der bequeme Volt für schnelle Runden.",
+    "good": ["Fokus farmen", "Schnelle Missionen", "Verteidigung"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 2, "t": "Geschwindigkeit", "d": "Du und Verbündete laufen {dur:12} lang um {str:75} schneller."},
+      {"ab": 4, "t": "Entladen in der Mitte", "d": "Ein Puls trifft alles bis {range:20}. Gegner bleiben stehen und stecken andere mit Strom an."},
+      {"icon": "orb", "t": "Schilde und Energie kommen von selbst", "d": "{m:Capacitance} macht aus Schaden Schilde, {m:Archon Stretch} aus Elektrizität Energie."},
+      {"ab": 3, "t": "Elektrischer Schild gegen Fernkämpfer", "d": "Schüsse hindurch machen Elektrizitätsschaden und doppelten kritischen Schaden."}
+    ],
+    "statNote": "Reichweite für Entladen, Stärke für den Schaden.",
+    "order": ["Capacitance", "Archon Stretch", "Overextended", "Transient Fortitude"]
+  },
+  "of-voruna": {
+    "lead": "Die Rudelmutter geht auf alle viere und reißt Gegner einzeln. Stärke entscheidet, wie viel übrig bleibt.",
+    "good": ["Stahlpfad", "Einzelne starke Gegner", "Nahkampf"],
+    "ease": 3,
+    "key": 4,
+    "steps": [
+      {"ab": 1, "t": "Dynars Schleier", "d": "Macht dich {dur:14} unsichtbar und viel schneller. {m:Prey Of Dynar} macht den nächsten Gegner anfälliger."},
+      {"ab": 2, "t": "Rakshs Fangzähne", "d": "Verseucht ein Ziel mit fünf Statuseffekten. Stirbt es, springen sie auf andere über."},
+      {"ab": 4, "t": "Ulfruns Herkunft", "d": "Fünf Sprünge, jeder reißt ein Ziel und schadet allem in {range:10} Umkreis. Kills durch Blutungen füllen dank {m:Ulfrun's Endurance} Sprünge nach."},
+      {"ab": 3, "t": "Lycaths Jagd für Kugeln", "d": "Nahkampf-Kills geben Gesundheit, Kopfschuss-Kills geben Energie."}
+    ],
+    "statNote": "Alles auf Stärke. {m:Precision Intensify} zählt nur für die 4 und steht deshalb nicht in der Tabelle.",
+    "order": ["Ulfrun's Endurance", "Precision Intensify", "Prey Of Dynar", "Blind Rage"],
+    "why": {"Precision Intensify": "Sehr viel Stärke, aber nur für Ulfruns Herkunft. Genau darum geht es hier."}
+  },
+  "of-wisp": {
+    "lead": "Stellt Quellen auf, die alle gesünder und schneller machen. Danach blendet sie den ganzen Raum.",
+    "good": ["Gruppe stärken", "Stahlpfad", "Alle Missionen"],
+    "ease": 4,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Drei Reservoire aufstellen", "d": "Je eins für Gesundheit, Tempo und Schock. Einmal durchlaufen reicht, die Boni halten {dur:30}."},
+      {"helminth": true, "t": "Nähren wirken", "d": "Mehr Energie aus jeder Quelle und Virus-Schaden auf den Waffen."},
+      {"ab": 3, "t": "Refraktionswoge", "d": "Blendet Gegner bis {range:18} für {dur:16}. Auf ein Reservoir gezielt springst du dorthin und verdoppelst die Reichweite."},
+      {"ab": 2, "t": "Irrlicht zum Durchkommen", "d": "Macht dich {dur:4} unsichtbar. Nochmal drücken teleportiert dich zum Abbild, danach bist du 3 Sekunden unverwundbar."}
+    ],
+    "helminth": {"frame": "Grendel", "ab": 2, "for": 4},
+    "statNote": "Stärke macht die Reservoire besser. In der Luft ist Wisp ohnehin unsichtbar.",
+    "order": ["Umbral Intensify", "Archon Stretch", "Primed Continuity", "Vigorous Swap"]
+  },
+  "of-wukong": {
+    "lead": "Der Zwilling kämpft mit, und sterben musst du dreimal, bevor es zählt. Verzeiht fast jeden Fehler.",
+    "good": ["Einsteiger", "Alle Missionen", "Überleben"],
+    "ease": 5,
+    "key": 1,
+    "steps": [
+      {"ab": 1, "t": "Zwilling rufen", "d": "Er kämpft mit deinen eigenen Waffen mit. Markierst du ein Ziel, trifft er es dreifach."},
+      {"ab": 4, "t": "Stab ziehen", "d": "Ursprüngliche Wut ist deine Hauptwaffe. Mit {m:Primal Rage} steigt die kritische Chance mit jedem Kill."},
+      {"ab": 3, "t": "Trotzen, wenn es eng wird", "d": "Du bist {dur:2} unverwundbar, schlägst den gesammelten Schaden zurück und bekommst {dur:25} lang Rüstung."},
+      {"ab": 2, "t": "Wolkenläufer für Wege und Heilung", "d": "Als Wolke bist du unsichtbar, unverwundbar und heilst mit jedem Meter."}
+    ],
+    "statNote": "Stärke für Stab und Rüstung, Dauer für Trotzen.",
+    "order": ["Primal Rage", "Archon Intensify", "Transient Fortitude", "Adaptation"],
+    "why": {"Archon Intensify": "Stärke, und Wolkenläufer heilt. Danach gibt es kurz noch einmal 30 % dazu."}
+  },
+  "of-zephyr": {
+    "lead": "Tornados sammeln Gegner ein, Turbulenz lenkt Kugeln weg. Du schwebst drüber und schießt hinein.",
+    "good": ["Verteidigung", "Ausgrabung", "Überleben"],
+    "ease": 4,
+    "key": 4,
+    "steps": [
+      {"ab": 3, "t": "Turbulenz immer anlassen", "d": "Geschosse verfehlen dich {dur:20} lang, im Umkreis von {range:6} auch andere."},
+      {"ab": 4, "t": "Tornados aufstellen", "d": "Drei Stück im Umkreis von {range:25}. Gedrückt halten lässt sie an Ort und Stelle stehen."},
+      {"icon": "aim", "t": "In den Tornado schießen", "d": "Der Schaden verteilt sich auf alle Gefangenen, kritische Treffer zählen doppelt."},
+      {"ab": 2, "t": "Luftdetonation zum Sammeln", "d": "Zieht Gegner im Umkreis von {range:8} auf einen Haufen."}
+    ],
+    "statNote": "Dauer für Turbulenz und Tornado, Reichweite für das Einsammeln.",
+    "order": ["Primed Continuity", "Archon Stretch", "Streamline", "Narrow Minded"]
+  },
+  "of-ignis-wraith": {
+    "lead": "Flammenwerfer für alles, was in Gruppen kommt. Hinhalten reicht.",
+    "good": ["Überleben", "Gruppen", "Befallene"],
+    "ease": 5,
+    "steps": [
+      {"icon": "spray", "t": "Strahl auf die Mitte halten", "d": "Der Strahl geht durch alle Gegner und trifft am Ende im Umkreis von 3 Metern."},
+      {"icon": "place", "t": "Abstand nutzen", "d": "Reichweite 27 Meter, mit {m:Sinister Reach} 12 Meter mehr."},
+      {"icon": "elem", "t": "Virus und Hitze", "d": "Virus verstärkt Schaden an Gesundheit, Hitze brennt weiter und schwächt Rüstung. Das passt gegen fast alle Gegner."},
+      {"icon": "group", "t": "Status aufbauen, dann Schaden", "d": "{m:Galvanized Aptitude} macht mehr Schaden, je mehr Statuseffekte auf dem Gegner liegen."}
+    ],
+    "order": ["Vital Sense", "Critical Delay", "Malignant Force", "Galvanized Chamber"],
+    "why": {"Galvanized Chamber": "Mehr Mehrfachschuss für mehr Treffer im Strahl. Die Explosion am Ende bekommt davon nichts ab."}
+  },
+  "of-amprex": {
+    "lead": "Ein Blitz, der von Gegner zu Gegner springt. Je dichter sie stehen, desto besser.",
+    "good": ["Gruppen", "Überleben", "Verteidigung"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Einen Gegner treffen, alle zucken", "d": "Der Strahl springt auf bis zu 3 weitere Gegner in 10 Metern Umkreis."},
+      {"icon": "place", "t": "Nah genug ran", "d": "Die Reichweite endet bei 18 Metern."},
+      {"icon": "reload", "t": "Dranbleiben", "d": "Der Schaden steigt in der ersten halben Sekunde auf das Volle. Kurzes Antippen bringt wenig."}
+    ],
+    "order": ["Serration", "Split Chamber", "Point Strike", "Vital Sense", "Heavy Caliber"],
+    "why": {"Heavy Caliber": "Viel Schaden. Dass die Waffe ungenauer wird, merkt man beim Blitzstrahl kaum."}
+  },
+  "of-phantasma": {
+    "lead": "Sechs Strahlen auf einmal, die durch alle Körper gehen. Verteilt Statuseffekte wie kaum eine andere Schrotflinte.",
+    "good": ["Grineer", "Status", "Nahbereich"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Dauerfeuer in die Reihe", "d": "Alle sechs Strahlen durchschlagen Gegner beliebig oft."},
+      {"icon": "charge", "t": "Alternativfeuer aufladen", "d": "Halten verschießt eine Plasmabombe, die im Umkreis von 4,8 Metern explodiert und Suchgeschosse freigibt."},
+      {"icon": "swap", "t": "Fraktions-Mod tauschen", "d": "{m:Primed Cleanse Grineer} gilt nur für Grineer. Gegen andere die passende einsetzen."}
+    ],
+    "order": ["Galvanized Savvy", "Galvanized Hell", "Toxic Barrage", "Frigid Blast", "Scattering Inferno"]
+  },
+  "of-kuva-kohm": {
+    "lead": "Wird mit jedem Schuss gieriger. Nach kurzem Anlaufen verlassen bis zu 12 Kugeln auf einmal den Lauf.",
+    "good": ["Stahlpfad", "Bosse", "Nahbereich"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Finger am Abzug lassen", "d": "Jeder Schuss hintereinander fügt eine Kugel hinzu. Pausen setzen das zurück."},
+      {"icon": "place", "t": "Nah dran bleiben", "d": "Ab 13 Metern fällt der Schaden deutlich ab."},
+      {"icon": "elem", "t": "Bluten und Virus", "d": "{m:Hunter Munitions} macht aus kritischen Treffern Blutungen, Virus verstärkt sie."}
+    ],
+    "order": ["Hunter Munitions", "Galvanized Hell", "Galvanized Savvy", "Toxic Barrage"],
+    "why": {"Critical Deceleration": "Viel kritische Chance. Die langsamere Feuerrate gleicht {m:Shotgun Barrage} wieder aus."}
+  },
+  "of-torid": {
+    "lead": "Als normale Waffe ein Gaswerfer, im Inkarnon-Modus ein Kettenblitz, der Räume leert.",
+    "good": ["Stahlpfad", "Gruppen", "Dauerfeuer"],
+    "ease": 3,
+    "steps": [
+      {"icon": "aim", "t": "Inkarnon aufladen", "d": "Direkte Treffer mit den Granaten füllen die Anzeige am Fadenkreuz."},
+      {"icon": "swap", "t": "Umschalten mit Alternativfeuer", "d": "Dann schießt die Torid einen Strahl, der auf weitere Gegner überspringt."},
+      {"icon": "spray", "t": "Strahl auf die Gruppe halten", "d": "Am Einschlag gibt es dazu eine kleine Explosion."},
+      {"icon": "elem", "t": "Korrosion und Explosion", "d": "Korrosion löst Rüstung, Explosion trifft die Nachbarn mit."}
+    ],
+    "order": ["High Voltage", "Vital Sense", "Critical Delay", "Galvanized Chamber", "Amalgam Serration"],
+    "statNote": "Die Werte gelten für den normalen Modus. Im Inkarnon-Modus trifft die Torid deutlich härter."
+  },
+  "of-trumna-prime": {
+    "lead": "250 Schuss mit kleinen Explosionen, und wenn genug gefallen sind, kommt die große Granate.",
+    "good": ["Alle Missionen", "Gruppen", "Stahlpfad"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Mit dem Hauptfeuer töten", "d": "Jeder Schuss explodiert im Umkreis von 1,6 Metern. Kills laden die Granate auf."},
+      {"icon": "charge", "t": "Granate mit Alternativfeuer", "d": "Sie springt bis zu 7-mal und trifft jedes Mal im Umkreis von 6 Metern."},
+      {"icon": "reload", "t": "Nachladen planen", "d": "Es dauert 4 Sekunden. Mach es, wenn gerade Ruhe ist."}
+    ],
+    "order": ["Vital Sense", "Critical Delay", "Galvanized Chamber", "Malignant Force", "Amalgam Serration"]
+  },
+  "of-tenora": {
+    "lead": "Ein Maschinengewehr, das erst warm werden muss. Danach hört es nicht mehr auf.",
+    "good": ["Grineer", "Bosse", "Dauerfeuer"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Anlaufen lassen", "d": "Nach 9 Schüssen ist die volle Feuerrate da, nach 40 die volle Genauigkeit."},
+      {"icon": "charge", "t": "Alternativfeuer für Dickes", "d": "Ein starker, ganz genauer Schuss, der 10 Munition kostet."},
+      {"icon": "swap", "t": "Fraktions-Mod tauschen", "d": "{m:Primed Bane Of Grineer} gilt nur für Grineer. Gegen andere die passende einsetzen."}
+    ],
+    "order": ["Point Strike", "Vital Sense", "Hunter Munitions", "Galvanized Chamber"]
+  },
+  "of-laetum": {
+    "lead": "Zwölf Kopfschüsse, dann wird aus der Pistole ein Granatwerfer mit Dauerfeuer.",
+    "good": ["Stahlpfad", "Bosse", "Eximus"],
+    "ease": 3,
+    "steps": [
+      {"icon": "aim", "t": "12 Schwachstellen treffen", "d": "Jeder Treffer an einer Schwachstelle füllt die Anzeige. Mehrfachschuss zählt mit."},
+      {"icon": "swap", "t": "Umschalten mit Alternativfeuer", "d": "Im Inkarnon-Modus hast du bis zu 216 Schuss, die im Umkreis von 2 Metern explodieren."},
+      {"icon": "charge", "t": "Entwicklung „Verschlingende Leere“ wählen", "d": "Dieser Build ist auf sie ausgelegt. Deshalb steckt kein kritischer Mod darin."}
+    ],
+    "order": ["Hornet Strike", "Galvanized Diffusion", "Lethal Torrent", "Augur Pact"],
+    "statNote": "Die Werte gelten für den normalen Modus. Im Inkarnon-Modus trifft die Laetum viel härter.",
+    "why": {"Lethal Momentum": "Die Geschosse fliegen schneller und treffen auch auf Entfernung.", "Primed Convulsion": "Elektrizität verbindet sich mit Gift zu Korrosion und löst Rüstung."}
+  },
+  "of-epitaph-prime": {
+    "lead": "Macht selbst wenig Schaden, bereitet Gegner aber perfekt für deine Hauptwaffe vor.",
+    "good": ["Vorbereiten", "Eximus", "Stahlpfad"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Kurz antippen", "d": "Ungeladene Schüsse explodieren im Umkreis von 10 Metern und verteilen viele Statuseffekte auf einmal."},
+      {"icon": "elem", "t": "Virus, Korrosion, Magnetismus", "d": "Virus verstärkt Schaden an Gesundheit, Korrosion löst Rüstung, Magnetismus trifft Schilde und Überschutz."},
+      {"icon": "swap", "t": "Dann zur Hauptwaffe wechseln", "d": "Zwei bis drei Schüsse reichen meist, der Rest geht mit Primär- oder Nahkampfwaffe viel schneller."}
+    ],
+    "order": ["Pistol Pestilence", "Frostbite", "Caustic Fortuity", "Magnetic Might", "Amalgam Barrel Diffusion"],
+    "statNote": "Entscheidend ist hier die Statuschance, nicht der Schaden pro Sekunde. Die Werte gelten für den aufgeladenen Schuss.",
+    "why": {"Magnetic Might": "Magnetismus gegen Schilde und Überschutz.", "Sensate Shot": "Tau-Schaden als weiterer Statuseffekt. Rang 0 reicht dafür.", "Saxum Spittle": "60 % mehr Statuschance. Darum geht es bei diesem Build.", "Primed Fulmination": "Größere Explosion, also mehr Gegner auf einmal vorbereitet."}
+  },
+  "of-nukor": {
+    "lead": "Mikrowelle für unterwegs. Der Strahl steckt Gegner mit einem Statuseffekt nach dem anderen an.",
+    "good": ["Grineer", "Status", "Einsteiger"],
+    "ease": 5,
+    "steps": [
+      {"icon": "spray", "t": "Strahl draufhalten", "d": "Nach gut einer halben Sekunde ist der volle Schaden da. Die Reichweite endet bei 25 Metern."},
+      {"icon": "aim", "t": "Köpfe anvisieren", "d": "Mikrowelle bläht das getroffene Körperteil auf. Ein großer Kopf ist leichter zu treffen."},
+      {"icon": "swap", "t": "Fraktions-Mod tauschen", "d": "{m:Primed Expel Grineer} gilt nur für Grineer. Gegen andere die passende einsetzen."}
+    ],
+    "order": ["Pistol Pestilence", "Primed Heated Charge", "Frostbite", "Lethal Torrent", "Galvanized Diffusion"]
+  },
+  "of-pyrana-prime": {
+    "lead": "Zehn Kugeln pro Schuss und nach drei schnellen Kills eine zweite Pistole in der anderen Hand.",
+    "good": ["Nahbereich", "Bosse", "Stahlpfad"],
+    "ease": 4,
+    "steps": [
+      {"icon": "aim", "t": "Aus der Nähe abdrücken", "d": "Bis 18 Meter wirkt der volle Schaden."},
+      {"icon": "charge", "t": "Drei schnelle Kills", "d": "Je höchstens 2 Sekunden Abstand. Dann hast du 6 Sekunden lang zwei Pyranas mit doppeltem Magazin."},
+      {"icon": "elem", "t": "Schnitt und Virus", "d": "Virus sorgt dafür, dass die Schnittwunden viel mehr Schaden machen."}
+    ],
+    "order": ["Pistol Pestilence", "Primed Pistol Gambit", "Primed Target Cracker", "Galvanized Diffusion"],
+    "why": {"Steady Hands": "Die Pyrana verzieht stark. Damit bleibt sie auf dem Ziel."}
+  },
+  "of-akstiletto": {
+    "lead": "Zwei schnelle Pistolen, die einfach alles ordentlich können.",
+    "good": ["Alle Missionen", "Einsteiger", "Dauerfeuer"],
+    "ease": 4,
+    "steps": [
+      {"icon": "spray", "t": "Dauerfeuer auf ein Ziel", "d": "28 Schuss sind schnell weg, das Nachladen aber auch."},
+      {"icon": "elem", "t": "Virus und Hitze", "d": "Virus verstärkt Schaden an Gesundheit, Hitze schwächt Rüstung."},
+      {"icon": "group", "t": "Kills hintereinander", "d": "Galvanisierte Mods und Gnadenlos stapeln sich mit jedem Kill. In vollen Räumen wird sie immer stärker."}
+    ],
+    "order": ["Primed Pistol Gambit", "Primed Target Cracker", "Lethal Torrent", "Galvanized Diffusion"]
+  },
+  "of-cyanex": {
+    "lead": "Schießen ungefähr in die richtige Richtung genügt, die Kugeln suchen sich ihr Ziel.",
+    "good": ["Einsteiger", "Gruppen", "Alle Missionen"],
+    "ease": 5,
+    "steps": [
+      {"icon": "aim", "t": "Grob zielen", "d": "Die Geschosse lenken auf Gegner in der Nähe des Fadenkreuzes und prallen einmal ab. So triffst du auch hinter Deckung."},
+      {"icon": "charge", "t": "Alternativfeuer leert das Magazin", "d": "Alle übrigen Schüsse kommen auf einmal, schneller und mit Schnittschaden."},
+      {"icon": "elem", "t": "Hitze hochstapeln", "d": "Jeder Hitze-Effekt gibt durch {a:Cascadia Flare} 12 % Schaden dazu, bis zu 480 %."}
+    ],
+    "order": ["Pistol Pestilence", "Frostbite", "Scorch", "Galvanized Shot", "Lethal Torrent"]
+  },
+  "of-orthos-prime": {
+    "lead": "Eine lange Stange, die alles um dich herum zerschneidet. Je länger die Combo, desto böser.",
+    "good": ["Überleben", "Gruppen", "Stahlpfad"],
+    "ease": 4,
+    "steps": [
+      {"icon": "melee", "t": "Drehen und nicht aufhören", "d": "{m:Shimmering Blight} schlägt in weiten Kreisen. {m:Body Count} hält die Combo 12 Sekunden länger am Leben."},
+      {"icon": "elem", "t": "Status zuerst", "d": "Mit 180 % mehr Statuschance blutet und brennt fast jeder Getroffene. {m:Condition Overload} macht daraus noch mehr Schaden."},
+      {"icon": "group", "t": "Combo hochhalten", "d": "{m:Blood Rush} steigert mit jeder Combo-Stufe die kritische Chance."}
+    ],
+    "order": ["Blood Rush", "Virulent Scourge", "Organ Shatter", "Condition Overload", "Primed Reach"]
+  },
+  "of-gram-prime": {
+    "lead": "Langsam, schwer, vernichtend. Mit hoher Combo leuchten die Zahlen orange und rot.",
+    "good": ["Endlosmissionen", "Stahlpfad", "Bosse"],
+    "ease": 4,
+    "steps": [
+      {"icon": "melee", "t": "Combo aufbauen", "d": "{m:Quickening} gibt Tempo und lässt die Combo schneller wachsen."},
+      {"icon": "group", "t": "Bei hoher Combo bleiben", "d": "{m:Blood Rush} und {m:Weeping Wounds} werden mit jeder Stufe stärker. Ab dann räumt jeder Schwung."},
+      {"icon": "elem", "t": "Erst Status, dann Schaden", "d": "Triffst du mit Statuseffekt, wächst durch {m:Spring-Loaded Blade} sogar die Reichweite."}
+    ],
+    "order": ["Blood Rush", "Weeping Wounds", "Organ Shatter", "Condition Overload", "Primed Reach"]
+  },
+  "of-venato-prime": {
+    "lead": "Eine Sense voller Strom. Ein Treffer genügt, und die ganze Gruppe leidet mit.",
+    "good": ["Orokin", "Gruppen", "Stahlpfad"],
+    "ease": 4,
+    "steps": [
+      {"icon": "melee", "t": "In die Menge schlagen", "d": "Elektrizität kann {a:Melee Influence} auslösen, zu 20 % je Treffer."},
+      {"icon": "group", "t": "Einfluss ausnutzen", "d": "18 Sekunden lang gehen deine Statuseffekte auf alle Gegner in 20 Metern über."},
+      {"icon": "charge", "t": "Jeder 4. Treffer: schwerer Angriff", "d": "{m:Discipline's Merit} öffnet dann ein Tennokai-Fenster. Ein schwerer Angriff trifft dort besonders hart."},
+      {"icon": "swap", "t": "Fraktions-Mod tauschen", "d": "{m:Primed Smite Orokin} gilt nur für Orokin. Gegen andere die passende einsetzen."}
+    ],
+    "order": ["Shocking Touch", "Blood Rush", "Weeping Wounds", "Galvanized Steel", "Condition Overload"]
+  },
+  "of-kronen": {
+    "lead": "Schnelle Tonfas, die fast nur schneiden. Jeder Schlag eine neue Wunde.",
+    "good": ["Grineer", "Nahkampf", "Blutungen"],
+    "ease": 4,
+    "steps": [
+      {"icon": "melee", "t": "Schnell schlagen", "d": "{m:Primed Fury} gibt Tempo. Viele Treffer heißt viele Blutungen."},
+      {"icon": "elem", "t": "Virus dazu", "d": "Kälte und Gift ergeben Virus, dadurch machen die Blutungen viel mehr Schaden."},
+      {"icon": "swap", "t": "Fraktions-Mod tauschen", "d": "{m:Primed Smite Grineer} gilt nur für Grineer. Gegen andere die passende einsetzen."}
+    ],
+    "order": ["Weeping Wounds", "Virulent Scourge", "Vicious Frost", "Condition Overload", "Primed Reach"]
+  },
+  "of-dual-ichor": {
+    "lead": "Zwei giftige Äxte, die Krankheiten an den ganzen Raum verteilen.",
+    "good": ["Gruppen", "Überleben", "Stahlpfad"],
+    "ease": 4,
+    "steps": [
+      {"icon": "melee", "t": "In die Menge schlagen", "d": "Elektrizität kann {a:Melee Influence} auslösen, zu 20 % je Treffer."},
+      {"icon": "group", "t": "Einfluss ausnutzen", "d": "18 Sekunden lang gehen deine Statuseffekte auf alle Gegner in 20 Metern über."},
+      {"icon": "charge", "t": "Jeder 4. Treffer: schwerer Angriff", "d": "{m:Discipline's Merit} öffnet dann ein Tennokai-Fenster."},
+      {"icon": "swap", "t": "Fraktions-Mod tauschen", "d": "{m:Primed Smite Orokin} gilt nur für Orokin. Gegen andere die passende einsetzen."}
+    ],
+    "order": ["Shocking Touch", "Blood Rush", "Weeping Wounds", "Galvanized Steel", "Condition Overload"],
+    "why": {"Vicious Frost": "Kälte und Statuschance. Rang 0 reicht, damit die Elektrizität im Vordergrund bleibt.", "Virulent Scourge": "Gift und Statuschance. Rang 0 reicht, damit die Elektrizität im Vordergrund bleibt."}
   }
- }
+}
 }
