@@ -19,7 +19,12 @@
   "inv:6b2b9116aa74a67785758786:attacker": 1798023441546,
   "inv:6b2b9116aa74a67785758786:defender": 1798023441546,
   "inv:6b2c1c8b9b418ea2b1c4e8c4:defender": 1798130896760,
-  "foundry:/Lotus/Powersuits/Temple/Temple:2026-12-24T15:54:19.000Z": 1798130896760
+  "foundry:/Lotus/Powersuits/Temple/Temple:2026-12-24T15:54:19.000Z": 1798130896760,
+  "foundry:res|Detonite Injector:2026-12-25T02:40:39.000Z": 1798186492141,
+  "foundry:res|Fieldron:2026-12-25T02:40:44.000Z": 1798186492141,
+  "foundry:/Lotus/Powersuits/PaxDuviricus/KullervoPrime|Chassis:2026-12-25T02:41:25.000Z": 1798186492141,
+  "foundry:/Lotus/Powersuits/PaxDuviricus/KullervoPrime|Systems:2026-12-25T02:41:27.000Z": 1798186492141,
+  "foundry:res|Mutagen Mass:2026-12-25T02:41:00.000Z": 1798186492141
  },
  "welcomed": [
   "1ef20e625010f46e"
