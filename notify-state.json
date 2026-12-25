@@ -24,7 +24,11 @@
   "foundry:res|Fieldron:2026-12-25T02:40:44.000Z": 1798186492141,
   "foundry:/Lotus/Powersuits/PaxDuviricus/KullervoPrime|Chassis:2026-12-25T02:41:25.000Z": 1798186492141,
   "foundry:/Lotus/Powersuits/PaxDuviricus/KullervoPrime|Systems:2026-12-25T02:41:27.000Z": 1798186492141,
-  "foundry:res|Mutagen Mass:2026-12-25T02:41:00.000Z": 1798186492141
+  "foundry:res|Mutagen Mass:2026-12-25T02:41:00.000Z": 1798186492141,
+  "baro:2026-12-25T14:00:00.000Z": 1798232234954,
+  "foundry:/Lotus/Powersuits/ConcreteFrame/ConcreteFrame:2026-12-25T08:59:34.000Z": 1798232234954,
+  "foundry:res|Forma:2026-12-25T13:40:48.000Z": 1798232234954,
+  "foundry:/Lotus/Powersuits/BrokenFrame/XakuPrime:2026-12-25T20:22:59.000Z": 1798232234954
  },
  "welcomed": [
   "1ef20e625010f46e"
