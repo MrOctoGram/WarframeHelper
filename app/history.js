@@ -34,7 +34,7 @@ window.WFH_HISTORY = function (api) {
     }
     return {
       snap: { mr: state.profile.mr, done, progress, missing: state.items.length - done - progress, earned,
-        relics: Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0), parts: Object.values(state.parts.have || {}).reduce((a, b) => a + b, 0) },
+        relics: Object.values(state.owned.counts || {}).reduce((a, b) => a + b, 0), parts: [state.parts.have, state.parts.bp].flatMap((m) => Object.values(m || {})).reduce((a, b) => a + b, 0) },
       doneIds,
     };
   }

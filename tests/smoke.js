@@ -51,6 +51,7 @@ const [runPart, bpPart] = farm[partItem.id].parts.filter((p) => p.craft && p.par
 const runKey = `${partItem.id}|${runPart.part}`, bpKey = `${partItem.id}|${bpPart.part}`;
 for (const p of farm[partItem.id].parts) parts.have[`${partItem.id}|${p.part}`] = p.count || 1;
 delete parts.have[runKey];
+delete parts.have[bpKey]; // nur als Blaupause da: muss trotzdem als vorhanden zählen
 parts.bp[bpKey] = 1;
 parts.foundry.push({ id: runItem.id, start: now, done: later }, { id: runKey, n: 1, start: now, done: later }, { id: "res|Fieldron", n: 3, start: now, done: later });
 const owned = { updatedAt: new Date().toISOString(), counts: Object.fromEntries(relicNames.map((n, i) => [n, i + 1])) };

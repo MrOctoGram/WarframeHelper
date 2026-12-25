@@ -567,7 +567,10 @@
   // ---------- Teile: Bestand von Hand, "fast fertig", Aufräumen ----------
   const partKey = (id, part) => `${id}|${part}`;
   const partDe = (p) => p.de || PART_DE[p.part] || p.part;
-  const partCount = (id, p) => state.parts.have[partKey(id, p.part)] || 0;
+  // have = fertige Teile (und Haupt-Blaupausen), bp = Bauteil-Blaupausen, die noch gebaut werden müssen.
+  // Beide zählen getrennt, so wie das Spiel sie in eigenen Kacheln zeigt und die Inventur sie speichert.
+  const keyCount = (key) => (state.parts.have[key] || 0) + (state.parts.bp?.[key] || 0);
+  const partCount = (id, p) => keyCount(partKey(id, p.part));
   // Mit dem, was gerade in der Schmiede steckt: So viel muss nicht mehr gefarmt werden
   const partForge = (id, p) => FY().partN(partKey(id, p.part));
   const partHas = (id, p) => { const f = partForge(id, p); return partCount(id, p) + f.running + f.ready; };
@@ -645,14 +648,20 @@
       <ul class="cres">${cn.res.map((r) => `<li class="${r.ok ? "ok" : "miss"}"><b>${r.ok ? "✓ " : ""}${resLink(r.n, r.de)}</b> <span class="muted">${fmt(r.c)} nötig, hast ${fmt(r.have)}</span>${r.ok ? "" : `<div class="m">${resWhereHtml(r.n, 1)}</div>`}</li>`).join("")}</ul>
       <div class="m"><a href="#/parts?res">Bestand ändern</a></div></div>`;
   }
-  const bpCount = (id, p) => Math.min(state.parts.bp?.[partKey(id, p.part)] || 0, partCount(id, p));
+  const bpCount = (id, p) => state.parts.bp?.[partKey(id, p.part)] || 0;
   // Gebaut: im Inventar oder fertig in der Schmiede. Gestartet: zusätzlich, was dort noch läuft.
   const builtCount = (id, p) => partCount(id, p) - bpCount(id, p) + partForge(id, p).ready;
   const startedCount = (id, p) => builtCount(id, p) + partForge(id, p).running;
-  function setBp(key, n) {
+  // Gesamtzahl auf Blaupausen (bp) und fertige Teile (have) verteilen
+  function splitCount(key, total, bp) {
     state.parts.bp ||= {};
-    const c = Math.max(0, Math.min(state.parts.have[key] || 0, n | 0));
-    if (c) state.parts.bp[key] = c; else delete state.parts.bp[key];
+    if (bp) state.parts.bp[key] = bp; else delete state.parts.bp[key];
+    if (total - bp) state.parts.have[key] = total - bp; else delete state.parts.have[key];
+  }
+  // Verschiebt nur zwischen Blaupause und gebaut, die Gesamtzahl bleibt
+  function setBp(key, n) {
+    const total = keyCount(key);
+    splitCount(key, total, Math.max(0, Math.min(total, n | 0)));
     touchParts();
   }
   function bpLine(i, p) {
@@ -712,8 +721,7 @@
   let partsTimer = null;
   function setPart(key, count) {
     const c = Math.max(0, Math.min(99, count | 0));
-    if (c) state.parts.have[key] = c; else delete state.parts.have[key];
-    if (state.parts.bp?.[key] > c) { if (c) state.parts.bp[key] = c; else delete state.parts.bp[key]; }
+    splitCount(key, c, Math.min(state.parts.bp?.[key] || 0, c));
     touchParts();
   }
   function syncText(r, doc) {
@@ -907,8 +915,9 @@
   function addRewardPart(rw) {
     const st = rw.i ? itemStatusMap()[rw.i] : null;
     const part = st ? rewardPart(rw, st.item) : null;
-    if (part) { const k = partKey(st.item.id, part.part); state.parts.have[k] = (state.parts.have[k] || 0) + 1;
-      if (canBp(st.item, part) && / Blueprint$/.test(rw.n)) (state.parts.bp ||= {})[k] = (state.parts.bp[k] || 0) + 1; }
+    if (part) { const k = partKey(st.item.id, part.part);
+      const to = canBp(st.item, part) && / Blueprint$/.test(rw.n) ? (state.parts.bp ||= {}) : state.parts.have;
+      to[k] = (to[k] || 0) + 1; }
     return { st, part };
   }
 
@@ -2903,7 +2912,7 @@
       const ps = e.target.closest("button[data-pstep]");
       if (ps) {
         const key = ps.closest("[data-pkey]").dataset.pkey;
-        setPart(key, (state.parts.have[key] || 0) + Number(ps.dataset.pstep));
+        setPart(key, keyCount(key) + Number(ps.dataset.pstep));
         return;
       }
       const rs = e.target.closest("button[data-rstep]");
