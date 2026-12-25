@@ -52,7 +52,6 @@ window.WFH_FOUNDRY = function (api) {
   function takeBp(key) {
     if (!(state.parts.bp?.[key] > 0)) return false;
     take(state.parts.bp, key, 1);
-    take(state.parts.have, key, 1);
     return true;
   }
 
@@ -65,9 +64,10 @@ window.WFH_FOUNDRY = function (api) {
       const key = api.partKey(id, p.part);
       const x = find(key);
       if (x && isReady(x)) moveIn(x); // fertig, aber noch nicht als abgeholt markiert
-      take(state.parts.have, key, p.count || 1);
-      const c = state.parts.have[key] || 0;
-      if (state.parts.bp?.[key] > c) { if (c) state.parts.bp[key] = c; else delete state.parts.bp[key]; }
+      // Zuerst fertige Teile, sonst eine Blaupause, deren Bau hier nie eingetragen wurde
+      const n = p.count || 1, built = Math.min(n, state.parts.have[key] || 0);
+      take(state.parts.have, key, built);
+      if (n > built) take(state.parts.bp, key, n - built);
     }
     for (const r of b.res) take(state.parts.res, r.n, r.c);
     put({ id, ...span(b.bt || 0) });
@@ -91,7 +91,7 @@ window.WFH_FOUNDRY = function (api) {
   }
   function remove(id) {
     const x = find(id);
-    if (x?.bp) { add("have", id, 1); add("bp", id, 1); }
+    if (x?.bp) add("bp", id, 1);
     drop(id);
     api.touchParts();
   }

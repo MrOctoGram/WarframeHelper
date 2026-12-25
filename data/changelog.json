@@ -2,6 +2,15 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-blaupausen-zaehlen",
+      "date": "2026-12-25",
+      "title": "Bauteil-Blaupausen zählen jetzt richtig mit",
+      "items": [
+        "Blaupausen von Bauteilen aus der Inventur (zum Beispiel für den Necramech) gelten jetzt als vorhanden. Bisher standen sie als fehlend da, obwohl du sie schon hast.",
+        "Hast du ein Teil gebaut und zusätzlich die Blaupause, siehst du jetzt beide. Die überzählige steht unter „Aufräumen“."
+      ]
+    },
+    {
       "id": "2026-12-25-schneller-ans-ziel",
       "date": "2026-12-25",
       "title": "Schneller ans Ziel: Suche, Builds, Cockpit und Mastery",
