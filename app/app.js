@@ -29,14 +29,15 @@
     group: "Alle",
     search: "",
     onlyUnlocked: true,
-    sort: "value",
+    sort: "fast",
     shown: PAGE_SIZE,
     farm: null, // Farm-Hinweise pro Item, wird nachgeladen
     view: "plan",
     page: null, // Detailseite: { kind: "i"|"p"|"r", arg }
     relicMode: "mine",
     planOpen: {}, // Schritte im Plan: von Hand auf- oder zugeklappt
-    scroll: {}, // Scroll-Position je Bereich, damit "Zurück" an die alte Stelle springt
+    scroll: {}, // Scroll-Position je Bereich, damit ein Tab wieder an der alten Stelle aufgeht
+    visits: {}, // je Verlaufseintrag: { y, open } = Scroll-Position und aufgeklappte Abschnitte, für „Zurück“
     relics: null,
     relicQuery: "",
     owned: { counts: {}, updatedAt: "" }, // Relikt-Bestand, von Hand gepflegt
@@ -236,7 +237,34 @@
   const partShare = (i) => { const pr = i.status === "missing" && partProgress(i); return pr && pr.need ? pr.have / pr.need : 0; };
   const matchesStatus = (i) => state.status === "all" || i.status === state.status;
 
+  // Wie viel Arbeit steckt noch drin? Kleinste Zahl zuerst: baubar, dann wenige Teile, Vault und MR-Sperre nach hinten.
+  function effort(i) {
+    const lock = i.mr > state.profile.mr ? 50 : 0;
+    if (i.status === "progress") return lock + 1 - i.rank / i.cap;
+    if (i.status !== "missing") return 99;
+    const pr = partProgress(i);
+    if (!pr?.need) return lock + (state.farm?.[i.id]?.market?.credits ? 1.5 : 8);
+    if (pr.waiting) return lock;
+    const lack = buildLack(i, pr);
+    if (lack) return lock + (lack.length ? 0.6 : 0);
+    return lock + pr.missing.reduce((s, p) => s + (p.how === "vaulted" ? 4 : p.how === "unknown" ? 2 : 1), 0) + (pr.have ? 0 : 1);
+  }
+  // Filter der Mastery-Seite überleben das Neuladen
+  const MFILTER = "wfh.mastery.filter";
+  function saveMastery() { try { localStorage.setItem(MFILTER, JSON.stringify({ status: state.status, group: state.group, sort: state.sort, onlyUnlocked: state.onlyUnlocked })); } catch { /* privater Modus */ } }
+  function loadMastery() {
+    let f = null;
+    try { f = JSON.parse(localStorage.getItem(MFILTER)); } catch { /* nichts gespeichert */ }
+    if (f?.group) state.group = f.group;
+    if (typeof f?.onlyUnlocked === "boolean") state.onlyUnlocked = f.onlyUnlocked;
+    if (document.querySelector(`#status-filter [data-status="${f?.status}"]`)) state.status = f.status;
+    if (document.querySelector(`#sort option[value="${f?.sort}"]`)) state.sort = f.sort;
+    $("#sort").value = state.sort;
+    $("#only-unlocked").checked = state.onlyUnlocked;
+    document.querySelectorAll("#status-filter button").forEach((x) => x.classList.toggle("on", x.dataset.status === state.status));
+  }
   function renderList(all) {
+    saveMastery();
     const q = state.search.trim().toLowerCase();
     let list = all.filter(
       (i) =>
@@ -251,7 +279,10 @@
       parts: (a, b) => partShare(b) - partShare(a) || b.open - a.open,
       new: (a, b) => (b.released || "").localeCompare(a.released || "") || a.name.localeCompare(b.name, "de"),
     };
-    list.sort(sorters[state.sort]);
+    if (state.sort === "fast") {
+      const e = new Map(list.map((i) => [i.id, effort(i)]));
+      list.sort((a, b) => e.get(a.id) - e.get(b.id) || sorters.value(a, b));
+    } else list.sort(sorters[state.sort]);
 
     if (!list.length) {
       $("#list").innerHTML = `<div class="empty">Nichts gefunden. ${state.status === "missing" ? "Vielleicht ist hier schon alles erledigt?" : ""}</div>`;
@@ -266,12 +297,12 @@
   function itemHtml(i) {
     const pct = Math.round((i.rank / i.cap) * 100);
     const pr = i.status === "missing" ? partProgress(i) : null;
-    const ready = pr && pr.need && !pr.missing.length && !pr.waiting;
+    const lack = pr && buildLack(i, pr), ready = lack?.length === 0;
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
       i.mr > state.profile.mr ? `<span class="tag lock">ab MR ${i.mr}</span>` : "",
-      ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
+      pr?.waiting ? `<span class="tag forge">Bauteile in der Schmiede</span>` : lack?.length ? `<span class="tag parts" title="${escapeHtml(lack.join(", "))}">Alle Teile da, fehlt: ${escapeHtml(lack[0])}${lack.length > 1 ? " …" : ""}</span>` : ready ? `<span class="tag ready">Bereit zum Bauen</span>` : pr && pr.have ? `<span class="tag parts">${pr.have}/${pr.need} Teile</span>` : "",
     ].join("");
     const statusLine = i.status === "missing" ? "nicht im Besitz" : i.status === "forge" ? "in der Schmiede" : i.status === "done" ? "gemeistert" : `Rang ${i.rank}/${i.cap}`;
     return `<a class="item${i.prime ? " isprime" : ""}${i.status === "done" ? " isdone" : ""}" href="${itemHref(i.id)}">${imgHtml(i)}
@@ -826,23 +857,23 @@
 
     let list = state.items.filter((i) => partsOf(i).length && inGroup(i) && matches(i))
       .filter((i) => mode === "all" || statusMap[i.id].status === "missing")
-      .map((i) => ({ i, st: statusMap[i.id], pr: partProgress(i) }));
-    if (mode === "close") list.sort((a, b) => (!b.pr.missing.length) - (!a.pr.missing.length) || (b.pr.have > 0) - (a.pr.have > 0) || (a.pr.need - a.pr.have) - (b.pr.need - b.pr.have) || b.st.open - a.st.open);
+      .map((i) => { const pr = partProgress(i); return { i, st: statusMap[i.id], pr, lack: statusMap[i.id].status === "missing" ? buildLack(i, pr) : null }; });
+    if (mode === "close") list.sort((a, b) => (b.lack?.length === 0) - (a.lack?.length === 0) || (!b.pr.missing.length) - (!a.pr.missing.length) || (b.pr.have > 0) - (a.pr.have > 0) || (a.pr.need - a.pr.have) - (b.pr.need - b.pr.have) || b.st.open - a.st.open);
     else if (mode === "value") list.sort((a, b) => b.st.open - a.st.open);
     else list.sort((a, b) => a.i.name.localeCompare(b.i.name, "de"));
 
-    const readyL = list.filter((x) => x.st.status === "missing" && !x.pr.missing.length && !x.pr.waiting);
+    const readyL = list.filter((x) => x.lack?.length === 0), lackL = list.filter((x) => x.lack?.length);
     const close = list.filter((x) => x.st.status === "missing" && x.pr.have > 0 && x.pr.missing.length).sort((a, b) => a.pr.missing.length - b.pr.missing.length).slice(0, 3);
-    $("#parts-summary").innerHTML = readyL.length || close.length
-      ? `<div class="pickbox">${readyL.length ? `Bereit zum Bauen: ${readyL.slice(0, 4).map((x) => linkItem(x.i)).join(", ")}${readyL.length > 4 ? ` und ${readyL.length - 4} weitere` : ""}<br>` : ""}${close.length ? `Fast fertig: ${close.map((x) => `${linkItem(x.i)} <span class="muted">(fehlt: ${escapeHtml(x.pr.missing.map(partDe).join(", "))})</span>`).join(" · ")}` : ""}</div>`
+    $("#parts-summary").innerHTML = readyL.length || close.length || lackL.length
+      ? `<div class="pickbox">${readyL.length ? `Bereit zum Bauen: ${readyL.slice(0, 4).map((x) => linkItem(x.i)).join(", ")}${readyL.length > 4 ? ` und ${readyL.length - 4} weitere` : ""}<br>` : ""}${lackL.length ? `Alle Teile da, es fehlen Zutaten: ${lackL.slice(0, 4).map((x) => `${linkItem(x.i)} <span class="muted">(${escapeHtml(x.lack.slice(0, 2).join(", "))}${x.lack.length > 2 ? " …" : ""})</span>`).join(", ")}${lackL.length > 4 ? ` und ${lackL.length - 4} weitere` : ""}<br>` : ""}${close.length ? `Fast fertig: ${close.map((x) => `${linkItem(x.i)} <span class="muted">(fehlt: ${escapeHtml(x.pr.missing.map(partDe).join(", "))})</span>`).join(" · ")}` : ""}</div>`
       : `<div class="m">Trag mit + ein, welche Teile du schon hast (auch doppelte). Dann siehst du hier, was fast fertig ist. Gebaute Items erkennt die App selbst.</div>`;
 
     const shown = list.slice(0, state.partsShown || 40);
-    box.innerHTML = shown.map(({ i, st, pr }) => {
+    box.innerHTML = shown.map(({ i, st, pr, lack }) => {
       const done = st.status !== "missing";
-      const ready = !done && pr.need && !pr.missing.length && !pr.waiting;
+      const ready = lack?.length === 0;
       return `<div class="item pitem${ready ? " ready" : ""}" data-pitem="${escapeHtml(i.id)}">${imgHtml(i)}
-        <div><a class="n" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a><div class="m">${done ? (st.status === "done" ? "gemeistert, Teile nur fürs Aufräumen" : st.status === "forge" ? "in der Schmiede, Teile nur fürs Aufräumen" : "schon gebaut, Teile nur fürs Aufräumen") : pr.waiting ? "Letzte Bauteile sind in der Schmiede" : ready ? "Alle Teile da: bauen!" : `${pr.have}/${pr.need} Teile da`}</div>
+        <div><a class="n" href="${itemHref(i.id)}">${escapeHtml(i.name)}</a><div class="m">${done ? (st.status === "done" ? "gemeistert, Teile nur fürs Aufräumen" : st.status === "forge" ? "in der Schmiede, Teile nur fürs Aufräumen" : "schon gebaut, Teile nur fürs Aufräumen") : pr.waiting ? "Letzte Bauteile sind in der Schmiede" : ready ? "Alle Teile da: bauen!" : lack ? `Alle Teile da, es fehlt noch: ${escapeHtml(lack.join(", "))}` : `${pr.have}/${pr.need} Teile da`}</div>
           ${done ? "" : `<div class="bar"><i style="width:${Math.round((pr.have / pr.need) * 100)}%"></i></div>`}</div>
         <div class="pts">${done ? (st.status === "forge" ? "⚒" : "✓") : `<b>+${fmt(st.open)}</b>Mastery`}</div>
         <div class="parts">${partsOf(i).map((p) => partRow(i, p, { needed: !done })).join("")}</div>
@@ -1185,7 +1216,7 @@
     const f = state.farm?.[id];
     const done = st.status !== "missing";
     const ready = !done && pr && pr.need && !pr.missing.length && !pr.waiting;
-    const statusText = st.status === "done" ? "Gemeistert" : st.status === "forge" ? "In der Schmiede" : pr?.waiting && !done ? "Letzte Bauteile sind in der Schmiede" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
+    const statusText = st.status === "done" ? "Gemeistert" : st.status === "forge" ? "In der Schmiede" : pr?.waiting && !done ? "Letzte Bauteile sind in der Schmiede" : st.status === "progress" ? `Rang ${st.rank} von ${i.cap}` : ready && buildLack(i, pr)?.length ? `Alle Teile da, es fehlt noch: ${buildLack(i, pr).join(", ")}` : ready ? (pr.toBuild.length ? "Alle Blaupausen da: erst die Bauteile bauen" : "Alle Teile da: in der Schmiede bauen") : pr && pr.have ? `${pr.have} von ${pr.need} Teilen da` : "Noch nicht im Besitz";
     const tags = [
       `<span class="tag">${escapeHtml(i.group)}</span>`,
       i.prime ? `<span class="tag prime">Prime</span>${D().badge(D().itemVault(i))}` : "",
@@ -1201,7 +1232,7 @@
       ${st.status === "progress" ? `<div class="bar"><i style="width:${pctRank}%"></i></div>` : ""}</div>`;
 
     const pr2 = partRelics();
-    const partsHtml = parts.length ? `<h2>Teile</h2><div class="plist">${parts.map((p) => {
+    const partList = parts.length ? `<div class="plist">${parts.map((p) => {
       const c = partCount(id, p);
       const need = done ? 0 : p.count || 1;
       const ok = need && partHas(id, p) >= need;
@@ -1214,6 +1245,8 @@
           ${opts}${done ? "" : bpLine(i, p) + craftHtml(i, p)}</div>
         ${stepperHtml(partKey(id, p.part), c)}</div>`;
     }).join("")}</div>` : "";
+    // Gemeistert: Teile braucht man nur noch zum Nachschauen, dafür stehen die Builds vorn
+    const partsHtml = !partList ? "" : done ? `<details class="pfold"><summary>Teile ansehen (${parts.length})</summary>${partList}</details>` : `<h2>Teile</h2>${partList}`;
     const market = f?.market ? `<div class="note">Markt: ${f.market.credits ? `Blaupause für ${fmt(f.market.credits)} Credits` : ""}${f.market.credits && f.market.platinum ? " · " : ""}${f.market.platinum ? `fertig für ${fmt(f.market.platinum)} Platin` : ""}</div>` : "";
     const level = st.status === "progress" ? `<div class="note">Noch ${i.cap - st.rank} Ränge leveln, z. B. in einer Überleben-Mission mit Nekros oder Ember.</div>` : "";
     const fam = family(i);
@@ -1234,6 +1267,7 @@
     // Im Spiel schon gestartet: nur Restzeit eintragen, ohne Teile abzuziehen
     const forgeForm = !inFoundry && !done && !st.built && buildNeeds(i).bt ? FY().form(id) : "";
     const woher = done || !window.WFHWissen?.woher ? "" : WFHWissen.woher(W(), i);
+    if (st.status === "done") return head + `<div class="pgrid"><div class="pcol">${buildsHtml}</div><div class="pcol">${partsHtml}${famHtml}${market}${wiki}</div></div>`;
     return head + `<div class="pgrid"><div class="pcol">${level}${woher}${partsHtml}${st.status === "forge" ? "" : buildHtml(i)}${foundryBtn}${forgeForm}${builtBtn}</div><div class="pcol">${buildsHtml}${market}${famHtml}${wiki}</div></div>`;
   }
 
@@ -1802,7 +1836,7 @@
   }
   // Bereiche, Unterpunkte und Wiki-Startseite: app/nav.js
   let navApi = null;
-  const N = () => navApi ||= window.WFH_NAV({ state, esc: escapeHtml, icons: MORE_ICONS, itemHref, relicHref, modHref, missionHref, nodeTypeDe, imgHtml,
+  const N = () => navApi ||= window.WFH_NAV({ state, esc: escapeHtml, icons: MORE_ICONS, itemHref, relicHref, modHref, missionHref, nodeTypeDe, imgHtml, loadMods, partHref, partsOf, partDe, partHas, itemStatusMap,
     resNames: () => R().names(), resHref: (en) => R().href(en), wissen: () => W() });
 
   // ---------- Speichern & Geräte (#/speichern) ----------
@@ -1883,6 +1917,18 @@
     return { res: (f.res || []).filter((r) => !/Blueprint$/.test(r.n)), needs: Object.entries(needs).map(([id, c]) => ({ id, c })), bt: f.bt, bc: f.bc };
   }
   // Kann ich das bauen? parts: alle Teile da; res: true/false/null (unbekannt)
+  // Alle Teile sind da: Was fehlt dann noch zum Bauen? [] = kann losgehen, null = es fehlen noch Teile oder sie laufen.
+  // Gleiche Regel wie „Was bauen?“ und „Live“: Ein Bauteil, das starten kann, zählt als baubar.
+  function buildLack(i, pr = partProgress(i)) {
+    if (!pr?.need || pr.missing.length || pr.waiting) return null;
+    const txt = (r, have) => `${fmt(r.c - have)} ${r.de || r.n}`;
+    if (pr.toBuild.length) {
+      const cn = pr.toBuild.map((p) => craftNeeds(i, p)).filter(Boolean);
+      return !cn.length || cn.some((c) => !c.missing.length) ? [] : [...new Set(cn.flatMap((c) => c.missing.map((r) => txt(r, r.have))))];
+    }
+    const b = buildCheck(i);
+    return [...b.missingItems.map((n) => byId()[n.id]?.de || byId()[n.id]?.name || n.id), ...(b.resOk === false ? b.missingRes.map((r) => txt(r, resCount(r.n))) : [])];
+  }
   function buildCheck(i) {
     const b = buildNeeds(i);
     const missingRes = b.res.filter((r) => resCount(r.n) < r.c);
@@ -2500,7 +2546,7 @@
   window.WFHWissen?.register({ path: "tipps", title: "Alle Tipps", sub: "Mechaniken in zwei, drei Sätzen", keys: "tipp des tages", page: () => NE().tipsPage() });
   // MR-Weg, Markierungen/Notizen, Finden, Syndikate: app/extras.js
   let extrasApi = null;
-  const X = () => extrasApi ||= window.WFH_EXTRAS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partDe, buildCheck, foundryList, itemHref, imgHtml,
+  const X = () => extrasApi ||= window.WFH_EXTRAS({ state, esc: escapeHtml, fmt, render, touchParts, itemStatusMap, partProgress, partDe, buildCheck, buildLack, foundryList, itemHref, imgHtml,
     historyDays: () => H().allDays(), vaultOf: (i) => D().itemVault(i) });
   // Sternenkarte, Kalender, Relikt-Runde: app/chart.js
   let chartApi = null;
@@ -2522,7 +2568,7 @@
   const K = () => cockpitApi ||= window.WFH_COCKPIT({ state, esc: escapeHtml, fmt, gloss: glossCell, byId, foundryList, foundry: FY(), itemHref, partHref, relicHref, missionHref, nodeTypeDe,
     planData, partDe, partLeftDe, imgHtml, itemStatusMap, relicWorth, modHref, L, D, G });
   const L = () => liveApi ||= window.WFH_LIVE({ state, esc: escapeHtml, fmt, render, gloss: glossCell, linkify, itemStatusMap, partsOf, partHas, partProgress, partDe,
-    planData, buildCheck, craftNeeds, resCount, foundryList, foundry: FY(), byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
+    planData, buildCheck, buildLack, craftNeeds, resCount, foundryList, foundry: FY(), byId, relicWorth, itemHref, partHref, relicHref, missionHref, nodeTypeDe, linkItem, imgHtml,
     worldHtml, fmtWhen, modById, modCount, loadWorld, isGone, partLeftDe, modHref });
 
   // ---------- Navigation (Adresse #/bereich oder #/i/<id>, #/p/<id|teil>, #/r/<relikt>) ----------
@@ -2533,9 +2579,10 @@
     const [path, query] = h.split("?");
     const m = path.match(/^(i|p|r|b|bi|riven|m|mod|res)\/(.+)$/);
     const prev = state.page ? "page" : state.view;
+    const back = enterVisit();
     state.lastGot = null;
     if (state.modSheet) { state.modSheet = null; renderModSheet(); }
-    state.scroll[prev] = window.scrollY;
+    state.scroll[prev] = leftAt;
     if (m) { state.page = { kind: m[1], arg: m[2] }; }
     else if (path === "inventur") { state.page = { kind: "inv" }; }
     else if (path === "missionen") { state.page = { kind: "missions" }; }
@@ -2575,7 +2622,45 @@
     document.body.classList.toggle("is-cockpit", cur === "cockpit");
     if (!state.page) document.title = `${TAB_TITLES[state.view] || "Plan"} · WarframeHelper`;
     render();
-    window.scrollTo(0, state.page ? 0 : state.scroll[state.view] || 0);
+    window.scrollTo(0, back ? visit.y : state.page || query ? 0 : state.scroll[state.view] || 0);
+    focusWiki = !back && cur === "wiki";
+    if (focusWiki) enterWiki();
+  }
+  // PC: Cursor gleich ins Suchfeld der Wiki-Startseite, sobald sie gezeichnet ist (beim Start erst mit den Daten)
+  let focusWiki = false;
+  function enterWiki() { if (focusWiki && $("#wk-q")) { focusWiki = false; N().entered(); } }
+
+  // Jeder Eintrag im Browser-Verlauf merkt sich, wie weit gescrollt war und welche Abschnitte offen waren.
+  // Neue Seiten fangen oben an, „Zurück“ landet genau dort, wo man war. Rückgabe: true = Zurück oder Vor.
+  let visit = null, leftAt = 0;
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  function enterVisit() {
+    leftAt = window.scrollY;
+    if (visit) visit.y = leftAt;
+    const id = history.state?.wfh;
+    const known = id && state.visits[id];
+    if (known) { visit = known; return true; }
+    const key = id || `${Date.now()}-${Math.random()}`;
+    if (!id) history.replaceState({ ...history.state, wfh: key }, "");
+    visit = state.visits[key] = { y: 0, open: {} };
+    return false;
+  }
+  // Aufgeklapptes erkennen wir an seiner Überschrift (ohne Zahlen, die ändern sich)
+  function eachDetails(fn) {
+    const seen = {};
+    for (const d of document.querySelectorAll("main .view:not([hidden]) details")) {
+      if (d.dataset.planstep) continue; // der Plan merkt es sich dauerhaft
+      const name = `${d.className}|${(d.querySelector("summary")?.textContent || "").replace(/[\d\s.,]+/g, " ").trim()}`;
+      seen[name] = (seen[name] || 0) + 1;
+      fn(d, `${name}|${seen[name]}`);
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest?.("summary")?.parentElement;
+    if (d) setTimeout(() => eachDetails((x, k) => { if (x === d && visit) visit.open[k] = d.open; }), 0);
+  });
+  function restoreOpen() {
+    if (visit && Object.keys(visit.open).length) eachDetails((d, k) => { if (k in visit.open && d.open !== visit.open[k]) d.open = visit.open[k]; });
   }
   function setPartsMode(mode) {
     state.partsSort = mode;
@@ -2591,8 +2676,41 @@
     $("#relic-eras").hidden = mode === "pick";
   }
 
+  // Neu gezeichnet wird sofort, wenn jemand etwas angetippt hat. Kommen nur neue Daten an (Start, Weltdaten, alle 5 Minuten),
+  // wird gesammelt und einmal gezeichnet, und Getipptes in Feldern bleibt stehen.
+  const USER_EVENT = /^(click|input|change|keydown|keyup|submit|pointer|mouse|hashchange|popstate|toggle)/;
+  let bootWait = false, drawTimer = 0, drawFirst = 0;
   function render() {
     renderSource();
+    if (window.event && USER_EVENT.test(window.event.type)) return drawNow();
+    if (bootWait) return;
+    clearTimeout(drawTimer);
+    drawFirst ||= Date.now();
+    drawTimer = setTimeout(() => keepInputs(drawNow), Math.min(120, Math.max(0, drawFirst + 400 - Date.now())));
+  }
+  function drawNow() {
+    clearTimeout(drawTimer);
+    drawFirst = 0;
+    draw();
+    restoreOpen();
+    enterWiki();
+  }
+  function keepInputs(fn) {
+    const typed = [...document.querySelectorAll("main .view:not([hidden]) :is(input, textarea)[id]")]
+      .filter((x) => !/^(checkbox|radio|password)$/.test(x.type) && (x === document.activeElement || x.value !== x.defaultValue))
+      .map((x) => ({ x, id: x.id, v: x.value, on: x === document.activeElement, a: x.selectionStart, b: x.selectionEnd }));
+    const y = window.scrollY;
+    fn();
+    for (const o of typed) {
+      const n = document.getElementById(o.id);
+      if (!n || n === o.x) continue;
+      if (n.value !== o.v) n.value = o.v;
+      if (o.on) { n.focus({ preventScroll: true }); try { n.setSelectionRange(o.a, o.b); } catch { /* z. B. Zahlenfelder */ } }
+    }
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+
+  function draw() {
     if (state.page?.kind === "pc") return renderPage(); // PC-Zentrale braucht kein Profil
     if (!state.profile) return;
     $("#player").innerHTML = `${escapeHtml(state.profile.name)} <span class="mr">MR ${state.profile.mr}</span>`;
@@ -2868,24 +2986,30 @@
 
   async function init() {
     bind();
+    loadMastery();
     const res = await fetch(`data/items.json?v=${window.WFH_V}`);
     loadRemotePrices();
     state.items = (await res.json()).items;
     resetIndexes();
     route();
     const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) { state.profile = { ...JSON.parse(cached), source: "cache" }; render(); }
-    fetch(`data/farm.json?v=${window.WFH_V}`)
+    if (cached) state.profile = { ...JSON.parse(cached), source: "cache" };
+    // Erst die eigenen Daten laden, dann einmal zeichnen. Dauert es länger (Handynetz), kommt nach einer Sekunde der erste Stand.
+    bootWait = true;
+    const boot = [], bootDone = () => { if (bootWait) { bootWait = false; render(); } };
+    const load = (p) => { boot.push(p); return p; };
+    setTimeout(bootDone, 1000);
+    load(fetch(`data/farm.json?v=${window.WFH_V}`)
       .then((r) => r.json())
       .then((d) => { state.farm = d.farm; state.resWhere = d.resWhere || null; state.nodeFaction = d.nodeFaction || null; resetIndexes(); render(); })
-      .catch(() => {});
-    fetch(`data/glossary-de.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {});
-    fetch(`data/missions.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {});
-    fetch(`data/wiki-de.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {});
-    loadParts();
+      .catch(() => {}));
+    load(fetch(`data/glossary-de.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.glossary = d.terms; glossRx = null; render(); }).catch(() => {}));
+    load(fetch(`data/missions.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.missions = d; resetIndexes(); render(); }).catch(() => {}));
+    load(fetch(`data/wiki-de.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { state.wikiDe = d.pages; render(); }).catch(() => {}));
+    load(loadParts());
     loadWorld();
     setInterval(() => { if (document.visibilityState === "visible") { render(); loadWorld(); } }, 5 * 60000);
-    fetch(`data/relics.json?v=${window.WFH_V}`)
+    load(fetch(`data/relics.json?v=${window.WFH_V}`)
       .then((r) => r.json())
       .then((d) => {
         state.relics = d.relics;
@@ -2896,8 +3020,9 @@
         $("#relic-names").innerHTML = Object.keys(d.relics).sort().map((n) => `<option value="${escapeHtml(n)}">`).join("");
         render();
       })
-      .catch(() => {});
-    loadOwned();
+      .catch(() => {}));
+    load(loadOwned());
+    Promise.all(boot).then(bootDone);
     setTimeout(loadMods, 1500); // Mods für die Wiki-Suche, ohne den Start zu bremsen
     await loadProfile();
     L(); // hält die Liste für Benachrichtigungen (watch.json) aktuell

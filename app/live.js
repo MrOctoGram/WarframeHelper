@@ -243,12 +243,15 @@ window.WFH_LIVE = function (api) {
       }
       if (!score) continue;
       const pref = W.PREFERRED.test(node.t || "");
-      list.push({ k, node, score: score * (pref ? 1.25 : 1), pref, hits: [...hits.values()].sort((a, b) => b.v - a.v || b.c - a.c) });
+      list.push({ k, node, score: score * (pref ? 1.25 : 1), pref, fav: pref && !/MOBILE/.test(node.t), hits: [...hits.values()].sort((a, b) => b.v - a.v || b.c - a.c) });
     }
     list.sort((a, b) => b.score - a.score);
-    bestCache = { key, list: list.slice(0, 30) };
+    // Die beste Überleben- oder Verteidigung-Mission ist immer dabei, auch wenn andere Typen vorn liegen (Cockpit)
+    const top = list.slice(0, 30), fav = list.find((x) => x.fav);
+    bestCache = { key, list: top, fav };
     return bestCache.list.slice(0, n);
   }
+  const bestFavorite = () => { bestMissions(1); return bestCache?.fav || null; };
   function bestHtml(n = 5) {
     const list = bestMissions(n);
     if (!list.length) return "";
@@ -435,5 +438,5 @@ window.WFH_LIVE = function (api) {
     if (c) setPref(c.dataset.lvpref, c.checked);
   });
 
-  return { page, pushPage, sideCard, maybeSave, buildNow, bestMissions, liveEvents, pushState, arbys: () => arbys, loadArbys: () => { if (!arbys) loadArbys(); } };
+  return { page, pushPage, sideCard, maybeSave, buildNow, bestMissions, bestFavorite, liveEvents, pushState, arbys: () => arbys, loadArbys: () => { if (!arbys) loadArbys(); } };
 };

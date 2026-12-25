@@ -83,7 +83,7 @@
     .observe(document.body, { childList: true, subtree: true });
 
   // ---------- Tastenkürzel (PC) ----------
-  // 1–6 wechselt den Bereich, C öffnet/schließt das Cockpit, / springt in die Suche (sonst ins Wiki), Esc schließt.
+  // 1–6 wechselt den Bereich, C öffnet/schließt das Cockpit, / oder Strg+K öffnet die Suche, Esc schließt.
   const KEYS = ["wiki", "builds", "cockpit", "heute", "mastery", "mehr"];
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -95,9 +95,8 @@
     if (/^[1-6]$/.test(e.key)) { location.hash = "#/" + KEYS[Number(e.key) - 1]; e.preventDefault(); return; }
     if (e.key === "c" || e.key === "C") { location.hash = location.hash.startsWith("#/cockpit") ? window.WFHNav?.last() || "#/wiki" : "#/cockpit"; e.preventDefault(); return; }
     if (e.key === "/") {
-      const s = $$(".view:not([hidden]) input[type=search], #page-view:not([hidden]) input[type=search]").find((x) => x.offsetParent);
       e.preventDefault();
-      if (s) { s.focus(); s.select(); } else window.WFHNav?.focusSearch();
+      window.WFHNav?.find();
     }
   });
 

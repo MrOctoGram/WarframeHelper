@@ -372,13 +372,15 @@ window.WFHBuilds = (() => {
         ${c.forma ? `<span class="tag">${c.forma} Forma</span>` : ""}</div></div></a>`;
   }
 
-  function starterCards(filterItem, which) {
+  // fits: Suche in der Sammlung, zeigt dann auch Top-Builds für Sachen, die Tom noch nicht hat
+  function starterCards(filterItem, which, fits) {
     const taken = new Set(Object.values(builds()).map((b) => b.from));
     const pool = which === "top" ? tops || [] : which === "own" ? STARTERS : allStarters();
     return pool.filter((s) => !taken.has("start:" + s.key)).map((s) => {
       const it = findItem(s.item);
       if (!it || (filterItem && baseName(filterItem.name) !== baseName(it.name))) return "";
-      if (!filterItem && s.votes && !ownsBase(it)) return ""; // in der Sammlung nur Top-Builds für Sachen, die Tom hat
+      if (fits && !fits(it.name, s.name, it.group)) return "";
+      if (!filterItem && !fits && s.votes && !ownsBase(it)) return ""; // in der Sammlung nur Top-Builds für Sachen, die Tom hat
       const src = s.votes ? `<span class="tag ok">Overframe · ${s.votes} 👍</span>` : "";
       const modTag = (n) => { const m = modIdx()?.byName[n]; return m ? `<a class="tag" href="#/mod/${encodeURIComponent(m.id)}" data-modtip="${esc(m.id)}">${esc(m.de)}</a>` : `<span class="tag">${esc(n)}</span>`; };
       return `<div class="item bcard starter">${A.imgHtml(it)}<div><div class="n"><a href="${A.itemHref(it.id)}">${esc(it.name)}</a>: ${esc(s.name)}</div>
@@ -420,34 +422,41 @@ window.WFHBuilds = (() => {
   }
 
   // Sammlung (#/builds)
+  // Ein Feld für alles: filtert eigene Builds, Vorschläge und Top-Builds und bietet passende Items zum Neu-Anlegen an.
   let listQuery = "";
+  const buildable = (i) => layout(i).n || layout(i).arcs;
+  function newRows(q, max) {
+    return WFHSuche.pick(S().items.filter(buildable), q, (i) => [i.name, i.de], max)
+      .map(({ x: i }) => `<button type="button" class="wk-tile bnewitem" data-bnew="${esc(i.id)}">${A.imgHtml(i)}<span><b>Neuer Build für ${esc(i.name)}</b><small>${esc(i.group)}</small></span></button>`).join("");
+  }
+  function listHtml() {
+    const raw = listQuery.trim(), q = raw.length > 1 ? WFHSuche.query(raw) : null;
+    const fits = q && ((...names) => WFHSuche.score(q, ...names) > 0);
+    const all = Object.entries(builds()).sort((a, b) => (b[1].up || "").localeCompare(a[1].up || ""));
+    const list = all.filter(([, b]) => !fits || fits(b.name, itemOf(b)?.name, b.note));
+    const mine = list.length ? `<h2>Meine Builds · ${list.length}</h2><div class="list blist">${list.map(([id, b]) => cardHtml(id, b)).join("")}</div>`
+      : !q ? `<h2>Meine Builds</h2><div class="empty">Noch keine eigenen Builds. Tipp oben einen Frame oder eine Waffe ein oder übernimm einen Vorschlag.</div>` : "";
+    const starters = modIdx() ? starterCards(null, "own", fits) : "";
+    const topCards = modIdx() ? starterCards(null, "top", fits) : "";
+    const topN = (topCards.match(/class="item bcard starter"/g) || []).length;
+    const tops = !topN ? "" : q ? `<h2>Top-Builds von Overframe · ${topN}</h2><div class="list blist">${topCards}</div>`
+      : `<details class="btops"><summary><h2>Top-Builds von Overframe · ${topN}</h2><span class="m">Die beliebtesten Builds für deine Frames und Waffen, Texte auf Deutsch. Übernehmen legt eine eigene Kopie an.</span></summary><div class="list blist">${topCards}</div></details>`;
+    const found = mine + (starters ? `<h2>Vorschläge zum Übernehmen</h2><div class="list blist">${starters}</div>` : "") + tops;
+    if (!q) return found;
+    const fresh = newRows(q, 3);
+    return (found || (fresh ? "" : `<div class="empty">Kein Build und kein Item passt zu „${esc(raw)}“.</div>`)) + (fresh ? `<h2>Neu anlegen</h2><div class="wk-list">${fresh}</div>` : "");
+  }
   function renderList() {
     const box = document.getElementById("builds-list");
     if (!box) return;
     A.loadMods(); loadArcanes(); loadTops();
-    const all = Object.entries(builds()).sort((a, b) => (b[1].up || "").localeCompare(a[1].up || ""));
-    const q = listQuery.trim().toLowerCase();
-    const list = all.filter(([, b]) => !q || [b.name, itemOf(b)?.name, b.note].some((s) => s && s.toLowerCase().includes(q)));
-    const starters = modIdx() ? starterCards(null, "own") : "";
-    const topCards = modIdx() ? starterCards(null, "top") : "";
-    const topN = (topCards.match(/class="item bcard starter"/g) || []).length;
-    document.getElementById("builds-summary").innerHTML = `<div class="hero"><div class="kicker">Arsenal</div><div class="ptitle">Build-Sammlung</div>
-      <div class="m">Deine Mod-Setups pro Frame und Waffe. Tipp auf einen Slot zum Ändern. Fehlende Mods und Kapazität rechnet der Helper mit.</div></div>
-      <div class="bnew">
-        <input id="b-item" list="b-items" type="search" placeholder="Neuer Build für … (z. B. Nekros, Ignis Wraith)" autocomplete="off">
-        <datalist id="b-items">${S().items.filter((i) => layout(i).n || layout(i).arcs).map((i) => `<option value="${esc(i.name)}">`).join("")}</datalist>
-        <button class="btn" id="b-create" type="button">Anlegen</button>
-      </div>
+    // Kopf nur einmal bauen, damit Eingaben und Cursor stehen bleiben
+    if (!document.getElementById("b-q")) document.getElementById("builds-summary").innerHTML = `<h1 class="ptitle">Builds</h1>
+      <input id="b-q" class="bsearch" type="search" placeholder="Build suchen oder neu anlegen" aria-label="Builds suchen oder neu anlegen" autocomplete="off" value="${esc(listQuery)}">
       <details class="bimport"><summary>Build-Code oder Link einfügen</summary>
         <div class="bnew"><input id="b-code" type="text" placeholder="WFH1.… oder Link" autocomplete="off"><button class="btn" id="b-import" type="button">Ansehen</button></div>
         <div class="m" id="b-import-err"></div></details>`;
-    box.innerHTML = (starters ? `<h2>Vorschläge zum Übernehmen</h2><div class="list blist">${starters}</div>` : "") +
-      (topN ? `<details class="btops"><summary><h2>Top-Builds von Overframe · ${topN}</h2><span class="m">Die beliebtesten Builds für deine Frames und Waffen, Texte auf Deutsch. Übernehmen legt eine eigene Kopie an.</span></summary><div class="list blist">${topCards}</div></details>` : "") +
-      `<h2>Meine Builds${all.length ? ` · ${all.length}` : ""}</h2>` +
-      (all.length > 4 ? `<input id="b-search" type="search" class="bsearch" placeholder="Builds durchsuchen" value="${esc(listQuery)}" autocomplete="off">` : "") +
-      (list.length ? `<div class="list blist">${list.map(([id, b]) => cardHtml(id, b)).join("")}</div>`
-        : `<div class="empty">${all.length ? "Kein Build passt zur Suche." : "Noch keine eigenen Builds. Übernimm einen Vorschlag oder leg oben einen an. Auf jeder Item-Seite gibt es außerdem den Link zu den Top-Builds auf Overframe."}</div>`) +
-      `<div class="m" id="b-sync">${(S().partsSync || "")}</div>`;
+    box.innerHTML = `<div id="b-out">${listHtml()}</div><div class="m" id="b-sync">${(S().partsSync || "")}</div>`;
   }
 
   // Fähigkeiten eines Frames mit offiziellen deutschen Namen
@@ -472,11 +481,12 @@ window.WFHBuilds = (() => {
     const mine = Object.entries(builds()).filter(([, b]) => b.item === item.id);
     loadTops();
     const st = modIdx() ? starterCards(item) : "";
-    return `<h2>Builds</h2><div class="bitem">${abilitiesHtml(item)}
-      <a class="ofbtn" href="${overframeUrl(item)}" target="_blank" rel="noopener"><span>Top-Builds auf Overframe</span><small>overframe.gg ↗</small></a>
+    return `<h2>Builds</h2><div class="bitem">
       ${mine.length ? `<div class="linkrow">${mine.map(([id, b]) => { const c = calc(b); const { miss } = missing(b); return `<a class="pill" href="${buildHref(id)}">${esc(b.name)}<small>${hasInventory() && miss.length ? `${miss.length} fehlen` : `${c.used}/${c.cap}`}</small></a>`; }).join("")}</div>` : ""}
       ${st ? `<div class="list blist">${st}</div>` : ""}
       <button class="mini" data-bnew="${esc(item.id)}">+ Eigenen Build anlegen</button>
+      ${abilitiesHtml(item)}
+      <a class="ofbtn" href="${overframeUrl(item)}" target="_blank" rel="noopener"><span>Top-Builds auf Overframe</span><small>overframe.gg ↗</small></a>
       <div class="m">Guter Build auf Overframe gefunden? Leg einen Build an, füg den Link ein und trag die Mods ein, dann hast du ihn hier dauerhaft, auch am Handy.</div></div>`;
   }
 
@@ -694,12 +704,11 @@ window.WFHBuilds = (() => {
       .replace(/\{m:([^}]+)\}/g, (_, n) => { const m = idx.byName[unesc(n)]; return m ? modLink(m) : n; })
       .replace(/\{a:([^}]+)\}/g, (_, n) => esc(arcanes.find((a) => a.n === unesc(n))?.de || n));
 
-    // Kopf: Frame, Kurzprofil, Fähigkeiten-Leiste
+    // Kopf: flach halten, damit die Mods ohne Scrollen zu sehen sind
     const nMods = Object.keys(G.final.mods).length, nHave = nMods - G.swaps.length;
     const facts = [
       ["Bedienung", `<span class="bg-ease" role="img" aria-label="${g.ease} von 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < g.ease ? "on" : ""}"></i>`).join("")}</span> ${EASE[g.ease]}`],
-      ["Forma für den Endausbau", G.final.forma ? `höchstens ${G.final.forma}${G.final.umbra ? `, davon ${G.final.umbra} Umbra` : ""}` : "keine"],
-      ...(hel ? [["Helminth", `${abilIcon(hel)}${esc(hel.de)} von ${esc(g.helminth.frame)}, am besten statt ${esc(ab[g.helminth.for - 1]?.de || "")}${g.helminth.opt ? " (muss nicht sein)" : ""}`]] : []),
+      ["Forma", G.final.forma ? `höchstens ${G.final.forma}${G.final.umbra ? `, davon ${G.final.umbra} Umbra` : ""}` : "keine"],
       ...(inv ? [["Deine Mods", `${nHave} von ${nMods} da`]] : []),
     ];
     const hero = `<section class="bg-hero${isF ? "" : " weapon"}">
@@ -711,12 +720,12 @@ window.WFHBuilds = (() => {
         <div class="tags">${g.good.map((x) => `<span class="tag ok">${esc(x)}</span>`).join("")}</div>
         <dl class="bg-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
       </div>
-      ${ab.length ? `<div class="bg-abils" role="group" aria-label="Fähigkeiten">${ab.map((a, i) => `<button type="button" class="bg-ab${a === sel ? " on" : ""}" data-bgabil="${i}" aria-pressed="${a === sel}">
-          <span class="bg-abi">${abilIcon(a)}<kbd>${i + 1}</kbd></span><span class="bg-abn">${esc(a.de)}</span></button>`).join("")}</div>
-        <div class="bg-abd"><b>${esc(sel.de)}</b><span class="m">${sel.c ? `${sel.c} Energie${g.perCorpse === sel.en ? " pro Leiche" : ""}` : ""}</span><p>${esc(sel.d)}</p></div>` : ""}
     </section>`;
 
-    const steps = `<section class="bg-box"><h2>${isF ? "So spielst du den Build" : "So benutzt du die Waffe"}</h2><ol class="bg-steps">${g.steps.map((x) => {
+    const abils = !ab.length ? "" : `<div class="bg-abils" role="group" aria-label="Fähigkeiten">${ab.map((a, i) => `<button type="button" class="bg-ab${a === sel ? " on" : ""}" data-bgabil="${i}" aria-pressed="${a === sel}">
+          <span class="bg-abi">${abilIcon(a)}<kbd>${i + 1}</kbd></span><span class="bg-abn">${esc(a.de)}</span></button>`).join("")}</div>
+        <div class="bg-abd"><b>${esc(sel.de)}</b><span class="m">${sel.c ? `${sel.c} Energie${g.perCorpse === sel.en ? " pro Leiche" : ""}` : ""}</span><p>${esc(sel.d)}</p></div>`;
+    const steps = `<section class="bg-box"><h2>${isF ? "So spielst du den Build" : "So benutzt du die Waffe"}</h2>${abils}<ol class="bg-steps">${g.steps.map((x) => {
       const a = x.helminth ? hel : x.ab ? ab[x.ab - 1] : null;
       return `<li><span class="bg-si">${a ? abilIcon(a) : STEP_SVG[x.icon] || ""}</span><div><b>${txt(x.t)}</b><p>${txt(x.d)}</p></div></li>`; }).join("")}</ol></section>`;
 
@@ -755,8 +764,9 @@ window.WFHBuilds = (() => {
     const seg = own || !inv ? "" : `<div class="seg bg-seg"><button type="button" data-bgstage="now" class="${stage === "now" ? "on" : ""}" aria-pressed="${stage === "now"}">Mit deinen Mods</button><button type="button" data-bgstage="final" class="${stage === "final" ? "on" : ""}" aria-pressed="${stage === "final"}">Endausbau</button></div>`;
     const formaTxt = own ? `${c.free < 0 ? `${-c.free} Kapazität zu viel. <button class="mini" data-bpolsug="${esc(id)}">Polaritäten vorschlagen</button>` : `${c.free} frei`}`
       : `${b.forma ? `Dafür ${b.forma} Forma einbauen` : "Passt ohne Forma"}, ${isF ? "Orokin-Reaktor" : "Orokin-Katalysator"} vorausgesetzt.${b.forma ? " Forma, die schon drin sind, sieht der Helper nicht, dann brauchst du weniger." : ""}`;
-    const gear = `<section class="bg-box"><h2>Ausrüstung</h2>${seg}${capBar(c)}<div class="m">${formaTxt}</div>
+    const gear = `<section class="bg-box bg-gear"><h2>Ausrüstung</h2>${seg}${capBar(c)}<div class="m">${formaTxt}</div>
       ${arsenalHtml(b, c, !own)}
+      ${hel ? `<p class="bg-hel">${abilIcon(hel)}<span><b>Helminth:</b> ${esc(hel.de)} von ${esc(g.helminth.frame)}, am besten statt ${esc(ab[g.helminth.for - 1]?.de || "")}${g.helminth.opt ? " (muss nicht sein)" : ""}</span></p>` : ""}
       ${own ? `<div class="m bhelp">Tipp auf einen Slot: Mod wählen, Rang ändern. Tipp auf den kleinen Kreis oben links: Slot-Polarität setzen.</div>`
         : `<div class="bactions"><button class="btn" data-bstart="${esc(s.key)}" data-bstage="${stage}">${stage === "now" ? "Diesen Stand übernehmen" : "Endausbau übernehmen"}</button></div>`}</section>`;
 
@@ -777,17 +787,17 @@ window.WFHBuilds = (() => {
     const goal = (x) => `<li>${A.imgHtml(x.want, "bg-wi")}<div><b>${x.want.k && x.want.p !== undefined ? modLink(x.want) : esc(x.want.de)}</b>${x.alt ? ` <span class="m">statt ${esc(x.alt.de)}</span>` : ""}${src(x.want)}</div></li>`;
     const ranks = Object.values(G.final.mods).filter((x) => A.modCount(x.id) && !A.modMaxed(x.id) && ownRank(x.id) < x.r).map((x) => idx.byId[x.id]);
     const last = [...todo.slice(2).map(goal), ...G.arcMiss.map(goal)];
-    const levels = !inv ? "" : `<section class="bg-box"><h2>Ausbaustufen</h2><ol class="bg-lv">
+    const levels = !inv ? "" : `<section class="bg-box bg-stufen"><h2>Ausbaustufen</h2><ol class="bg-lv">
       <li class="done"><h3>Geht sofort mit deinen Mods</h3><p>${G.swaps.length ? `${nHave} von ${nMods} Mods hast du, ${G.swaps.filter((x) => x.alt).length} ersetzt der Helper durch welche aus deinem Bestand.` : "Du hast alle Mods für den Endausbau."}</p></li>
       ${todo.length ? `<li><h3>Nächster Schritt</h3><ul>${todo.slice(0, 2).map(goal).join("")}</ul></li>` : ""}
       <li><h3>Endausbau</h3>${last.length ? `<ul>${last.join("")}</ul>` : ""}
         ${ranks.length ? `<p>Voll aufwerten: ${ranks.map(modLink).join(", ")}.</p>` : ""}${G.final.forma ? `<p>${G.final.forma} Forma einbauen, damit alles auf vollem Rang passt.</p>` : ""}</li></ol></section>`;
 
-    const tools = own ? `<div class="bactions"><button class="btn" data-bshare="${esc(id)}">Teilen</button><button class="mini" data-btext="${esc(id)}">Als Text kopieren</button><button class="mini" data-bdup="${esc(id)}">Kopie</button><button class="mini danger" data-bdel="${esc(id)}">Löschen</button></div>
+    const tools = own ? `<div class="bactions bg-tools"><button class="btn" data-bshare="${esc(id)}">Teilen</button><button class="mini" data-btext="${esc(id)}">Als Text kopieren</button><button class="mini" data-bdup="${esc(id)}">Kopie</button><button class="mini danger" data-bdel="${esc(id)}">Löschen</button></div>
       <label class="bfield"><span>Notiz</span><textarea id="b-note" rows="3">${esc(own.note)}</textarea></label>
       <label class="bfield"><span>Overframe-Link (optional)</span><input id="b-url" type="url" inputmode="url" placeholder="https://overframe.gg/build/…" value="${esc(own.url)}"></label>
       <label class="check"><input type="checkbox" id="b-reactor" ${(own.cap ?? 60) === 60 ? "checked" : ""}> ${isF ? "Orokin-Reaktor" : "Orokin-Katalysator"} eingebaut (doppelte Kapazität)</label><div class="m" id="b-sync">${S().partsSync || ""}</div>` : "";
-    return `<div class="bguide">${hero}<div class="pgrid"><div class="pcol">${steps}${gear}</div><div class="pcol">${stats}${levels}${tools}</div></div>${why}</div>`;
+    return `<div class="bguide">${hero}<div class="pgrid"><div class="pcol">${gear}${levels}</div><div class="pcol">${steps}${stats}${tools}</div></div>${why}</div>`;
   }
 
   // Geteilter Build (#/bi/<code>)
@@ -922,7 +932,6 @@ window.WFHBuilds = (() => {
       const st = t.closest("[data-bstart]"); if (st) return takeStarter(st.dataset.bstart, st.dataset.bstage);
       const nw = t.closest("[data-bnew]");
       if (nw) { const it = A.byId()[nw.dataset.bnew]; location.hash = buildHref(createBuild(nw.dataset.bnew, { name: `Mein ${baseName(it?.name || "")}-Build` })); return; }
-      if (t.id === "b-create") return createFromInput();
       if (t.id === "b-import") {
         const v = document.getElementById("b-code").value;
         try { await decode(v); const m = v.match(/#\/bi\/([^\s]+)/); location.hash = "#/bi/" + (m ? m[1] : v.trim()); }
@@ -967,7 +976,7 @@ window.WFHBuilds = (() => {
     });
     document.addEventListener("input", (e) => {
       if (e.target.id === "bpick-q" && pick) { pick.q = e.target.value; renderPick(); }
-      if (e.target.id === "b-search") { listQuery = e.target.value; const pos = e.target.selectionStart; renderList(); const q = document.getElementById("b-search"); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
+      if (e.target.id === "b-q") { listQuery = e.target.value; document.getElementById("b-out").innerHTML = listHtml(); }
     });
     document.addEventListener("change", (e) => {
       const id = S().page?.kind === "b" ? S().page.arg : null;
@@ -983,22 +992,31 @@ window.WFHBuilds = (() => {
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && pick) closePick();
-      if (e.key === "Enter" && e.target.id === "b-item") createFromInput();
+      if (e.key === "Enter" && e.target.id === "b-q" && listQuery.trim()) {
+        const first = document.querySelector("#b-out a.bcard, #b-out .bcard .btn, #b-out .bnewitem");
+        if (first) { e.preventDefault(); first.click(); }
+      }
       if (e.key === "Enter" && e.target.id === "b-code") document.getElementById("b-import")?.click();
     });
     window.addEventListener("hashchange", closePick);
   }
-  function createFromInput() {
-    const v = document.getElementById("b-item")?.value.trim().toLowerCase();
-    if (!v) return;
-    const it = S().items.find((i) => i.name.toLowerCase() === v) || S().items.find((i) => i.name.toLowerCase().startsWith(v));
-    if (!it) { toast("Item nicht gefunden"); return; }
-    location.hash = buildHref(createBuild(it.id, { name: `Mein ${baseName(it.name)}-Build` }));
+  // Für die Suche über alles: eigene Builds, Anleitungen und Vorschläge
+  function search() {
+    loadTops();
+    const own = Object.entries(builds()).map(([id, b]) => ({ h: buildHref(id), t: b.name, item: itemOf(b)?.name || "", s: `Dein Build · ${itemOf(b)?.name || "?"}`, keys: "" }));
+    const taken = new Set(Object.values(builds()).map((b) => b.from));
+    const more = allStarters().filter((s) => !taken.has("start:" + s.key)).map((s) => {
+      const it = findItem(s.item);
+      if (!it) return null;
+      const guide = !!guides?.[s.key];
+      return { h: guide ? buildHref("start:" + s.key) : A.itemHref(it.id), t: `${it.name}: ${s.name}`, item: it.name, s: guide ? "Build mit Anleitung" : s.votes ? "Top-Build von Overframe" : "Vorschlag", keys: "", g: guide };
+    }).filter(Boolean).sort((a, b) => b.g - a.g);
+    return [...own, ...more];
   }
 
   function init(api) { A = api; bind(); }
   return {
-    init, renderList, itemSection, loadArcanes, usingMod, statsHtml, loadoutHtml, loadout,
+    init, renderList, itemSection, search, loadArcanes, usingMod, statsHtml, loadoutHtml, loadout,
     page: (kind, arg) => (kind === "bi" ? previewPage(arg) : page(arg)),
     // Für Tests
     _encode: encode, _decode: decode, _calc: calc, _guide: (key) => { const s = allStarters().find((x) => x.key === key), it = findItem(s.item); return guideBuilds(s, guides[key], it); },

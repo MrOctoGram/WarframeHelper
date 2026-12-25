@@ -105,3 +105,10 @@ kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border-radius: 5
 .pcpick.need { border-color: var(--teal, #3fc1b0); }
 .pcpick:disabled { opacity: .5; cursor: default; }
 .pcpick.dim { opacity: .5; cursor: default; }
+
+/* Nächste Rotation hervorheben */
+.pcrot { padding: 6px; border: 1px solid transparent; border-radius: 4px 10px 4px 10px; }
+.pcrot.next { border-color: var(--gold); background: rgba(217,180,106,.08); }
+.pcrot.later { opacity: .5; }
+.pcrot.later:hover { opacity: 1; }
+.pcnow { margin-left: 8px; padding: 1px 7px; border-radius: 4px; background: var(--gold); color: #1a1408; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; }

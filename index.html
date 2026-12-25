@@ -13,25 +13,25 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app/icon-180.png">
-  <link rel="stylesheet" href="app/style.css?v=76">
-  <link rel="stylesheet" href="app/cards.css?v=76">
-  <link rel="stylesheet" href="app/builds.css?v=76">
-  <link rel="stylesheet" href="app/changelog.css?v=76">
-  <link rel="stylesheet" href="app/goals.css?v=76">
-  <link rel="stylesheet" href="app/riven.css?v=76">
-  <link rel="stylesheet" href="app/pc.css?v=76">
-  <link rel="stylesheet" href="app/polish.css?v=76">
-  <link rel="stylesheet" href="app/cockpit.css?v=76">
-  <link rel="stylesheet" href="app/live.css?v=76">
-  <link rel="stylesheet" href="app/history.css?v=76">
-  <link rel="stylesheet" href="app/neues.css?v=76">
-  <link rel="stylesheet" href="app/extras.css?v=76">
-  <link rel="stylesheet" href="app/tables.css?v=76">
-  <link rel="stylesheet" href="app/wissen.css?v=76">
-  <link rel="stylesheet" href="app/wissen-bausteine.css?v=76">
-  <link rel="stylesheet" href="app/lore.css?v=76">
-  <link rel="stylesheet" href="app/guide.css?v=76">
-  <link rel="stylesheet" href="app/nav.css?v=76">
+  <link rel="stylesheet" href="app/style.css?v=77">
+  <link rel="stylesheet" href="app/cards.css?v=77">
+  <link rel="stylesheet" href="app/builds.css?v=77">
+  <link rel="stylesheet" href="app/changelog.css?v=77">
+  <link rel="stylesheet" href="app/goals.css?v=77">
+  <link rel="stylesheet" href="app/riven.css?v=77">
+  <link rel="stylesheet" href="app/pc.css?v=77">
+  <link rel="stylesheet" href="app/polish.css?v=77">
+  <link rel="stylesheet" href="app/cockpit.css?v=77">
+  <link rel="stylesheet" href="app/live.css?v=77">
+  <link rel="stylesheet" href="app/history.css?v=77">
+  <link rel="stylesheet" href="app/neues.css?v=77">
+  <link rel="stylesheet" href="app/extras.css?v=77">
+  <link rel="stylesheet" href="app/tables.css?v=77">
+  <link rel="stylesheet" href="app/wissen.css?v=77">
+  <link rel="stylesheet" href="app/wissen-bausteine.css?v=77">
+  <link rel="stylesheet" href="app/lore.css?v=77">
+  <link rel="stylesheet" href="app/guide.css?v=77">
+  <link rel="stylesheet" href="app/nav.css?v=77">
 </head>
 <body>
   <aside class="side">
@@ -41,6 +41,7 @@
       <div id="player" class="player">Lade …</div>
       <div id="source" class="source"></div>
     </div>
+    <button type="button" class="findbtn" data-find aria-label="Alles durchsuchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Suchen …</span><kbd>/</kbd></button>
     <button id="refresh" class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren">↻</button>
   </header>
 
@@ -79,6 +80,7 @@
         <div class="fxhead"><b>Filter</b><button class="mini" type="button" data-fxclose>Fertig</button></div>
         <label class="check"><input type="checkbox" id="only-unlocked" checked> MR-gesperrte ausblenden</label>
         <select id="sort" aria-label="Sortierung">
+          <option value="fast">Am schnellsten fertig</option>
           <option value="value">Meiste Mastery</option>
           <option value="parts">Meiste Teile da</option>
           <option value="name">Name</option>
@@ -230,44 +232,45 @@
     Profil: offizieller Warframe-Profil-Endpunkt · Builds-Links: overframe.gg · Inoffizielles Fan-Tool
   </footer>
 
-  <script src="app/store.js?v=76"></script>
-  <script src="app/rotation.js?v=76"></script>
-  <script src="app/elements.js?v=76"></script>
-  <script src="app/meta.js?v=76"></script>
-  <script src="app/daily.js?v=76"></script>
-  <script src="app/goals.js?v=76"></script>
-  <script src="app/buildstats.js?v=76"></script>
-  <script src="app/builds.js?v=76"></script>
-  <script src="app/riven.js?v=76"></script>
-  <script src="app/pc.js?v=76"></script>
-  <script src="app/focus.js?v=76"></script>
-  <script src="app/cycles.js?v=76"></script>
-  <script src="app/ui.js?v=76"></script>
-  <script src="app/worldwatch.js?v=76"></script>
-  <script src="app/live.js?v=76"></script>
-  <script src="app/history.js?v=76"></script>
-  <script src="app/neues.js?v=76"></script>
-  <script src="app/extras.js?v=76"></script>
-  <script src="app/chart.js?v=76"></script>
-  <script src="app/forge.js?v=76"></script>
-  <script src="app/cockpit.js?v=76"></script>
-  <script src="app/resources.js?v=76"></script>
-  <script src="app/foundry.js?v=76"></script>
-  <script src="app/mechanik.js?v=76"></script>
-  <script src="app/wissen.js?v=76"></script>
-  <script src="app/themen-farmen.js?v=76"></script>
-  <script src="app/themen-syndikate.js?v=76"></script>
-  <script src="app/themen-natur.js?v=76"></script>
-  <script src="app/wochen.js?v=76"></script>
-  <script src="app/wissen-bausteine.js?v=76"></script>
-  <script src="app/wissen-lich.js?v=76"></script>
-  <script src="app/wissen-endgame.js?v=76"></script>
-  <script src="app/wissen-welten.js?v=76"></script>
-  <script src="app/themen-gegner.js?v=76"></script>
-  <script src="app/themen-arkana.js?v=76"></script>
-  <script src="app/lore.js?v=76"></script>
-  <script src="app/nav.js?v=76"></script>
-  <script src="app/app.js?v=76"></script>
-  <script src="app/changelog.js?v=76"></script>
+  <script src="app/store.js?v=77"></script>
+  <script src="app/rotation.js?v=77"></script>
+  <script src="app/elements.js?v=77"></script>
+  <script src="app/meta.js?v=77"></script>
+  <script src="app/daily.js?v=77"></script>
+  <script src="app/goals.js?v=77"></script>
+  <script src="app/buildstats.js?v=77"></script>
+  <script src="app/builds.js?v=77"></script>
+  <script src="app/riven.js?v=77"></script>
+  <script src="app/pc.js?v=77"></script>
+  <script src="app/focus.js?v=77"></script>
+  <script src="app/cycles.js?v=77"></script>
+  <script src="app/ui.js?v=77"></script>
+  <script src="app/worldwatch.js?v=77"></script>
+  <script src="app/live.js?v=77"></script>
+  <script src="app/history.js?v=77"></script>
+  <script src="app/neues.js?v=77"></script>
+  <script src="app/extras.js?v=77"></script>
+  <script src="app/chart.js?v=77"></script>
+  <script src="app/forge.js?v=77"></script>
+  <script src="app/cockpit.js?v=77"></script>
+  <script src="app/resources.js?v=77"></script>
+  <script src="app/foundry.js?v=77"></script>
+  <script src="app/mechanik.js?v=77"></script>
+  <script src="app/wissen.js?v=77"></script>
+  <script src="app/themen-farmen.js?v=77"></script>
+  <script src="app/themen-syndikate.js?v=77"></script>
+  <script src="app/themen-natur.js?v=77"></script>
+  <script src="app/wochen.js?v=77"></script>
+  <script src="app/wissen-bausteine.js?v=77"></script>
+  <script src="app/wissen-lich.js?v=77"></script>
+  <script src="app/wissen-endgame.js?v=77"></script>
+  <script src="app/wissen-welten.js?v=77"></script>
+  <script src="app/themen-gegner.js?v=77"></script>
+  <script src="app/themen-arkana.js?v=77"></script>
+  <script src="app/lore.js?v=77"></script>
+  <script src="app/suche.js?v=77"></script>
+  <script src="app/nav.js?v=77"></script>
+  <script src="app/app.js?v=77"></script>
+  <script src="app/changelog.js?v=77"></script>
 </body>
 </html>

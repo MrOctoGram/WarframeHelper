@@ -191,3 +191,8 @@ body.noscroll { overflow: hidden; }
 .bcard .tags a.tag { color: inherit; text-decoration: none; }
 .bcard .tags a.tag:hover { border-color: var(--gold, #d9b46a); color: var(--gold, #d9b46a); }
 .bcard .n a { color: inherit; }
+
+/* Sammlung: ein Feld zum Suchen und Neu-Anlegen */
+.bsearch { width: 100%; font-size: 17px; padding: 14px 16px; margin-top: 10px; border-color: rgba(217,180,106,.4); }
+.bnewitem { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.bnewitem img { width: 40px; height: 40px; object-fit: contain; flex: none; }

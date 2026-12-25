@@ -66,21 +66,22 @@ window.WFH_COCKPIT = function (api) {
     if (d.level[0] && out.length < 4) { const c = d.level[0]; out.push({ t: `${c.i.name} leveln`, s: `Rang ${c.st.rank} · +${fmt(c.st.open)} Mastery offen`, h: api.itemHref(c.i.id), img: c.i }); }
     return out.slice(0, 5);
   }
-  function stepsHtml() {
-    const s = steps();
+  // skip = so viele Schritte stehen schon groß unter „Jetzt dran“
+  function stepsHtml(skip = 0, max = 5) {
+    const s = steps().slice(skip, max);
     if (!s.length) return `<div class="m">Gerade nichts Dringendes. Schau in „Plan“ für die ganze Liste.</div>`;
-    return `<ol class="ck-steps">${s.map((x, i) => `<li><span class="ck-dia">${i + 1}</span><a href="${x.h}">${x.img ? api.imgHtml(x.img, "ck-img") : `<span class="ck-img ck-noimg" aria-hidden="true"></span>`}<span><b>${esc(x.t)}</b><span class="m">${esc(x.s)}</span></span></a></li>`).join("")}</ol>`;
+    return `<ol class="ck-steps">${s.map((x, i) => `<li><span class="ck-dia">${i + 1 + skip}</span><a href="${x.h}">${x.img ? api.imgHtml(x.img, "ck-img") : `<span class="ck-img ck-noimg" aria-hidden="true"></span>`}<span><b>${esc(x.t)}</b><span class="m">${esc(x.s)}</span></span></a></li>`).join("")}</ol>`;
   }
 
   // Void-Risse, in denen deine lohnenden Relikte passen
-  function fissures() {
+  function fissures(max = 4) {
     const w = state.world;
     if (!w?.fissures || !state.relics) return "";
     const statusMap = api.itemStatusMap();
     const eras = new Set(Object.entries(state.owned.counts || {}).filter(([n, c]) => c && state.relics[n] && api.relicWorth(state.relics[n], statusMap).needed.length).map(([n]) => n.split(" ")[0]));
     const pref = /Survival|Defense|Überleben|Verteidigung/i;
     const list = w.fissures.filter((f) => new Date(f.expiry) > Date.now() && !f.isHard && (eras.has(f.tier) || (f.tier === "Omnia" && [...eras].some((e) => e !== "Requiem"))))
-      .sort((a, b) => pref.test(b.missionType) - pref.test(a.missionType) || new Date(b.expiry) - new Date(a.expiry)).slice(0, 4);
+      .sort((a, b) => pref.test(b.missionType) - pref.test(a.missionType) || new Date(b.expiry) - new Date(a.expiry)).slice(0, max);
     if (!list.length) return "";
     return card("Void-Risse für deine Relikte", list.map((f) => `<div class="ck-row${pref.test(f.missionType) ? " pref" : ""}"><span><b>${esc(f.tier === "Omnia" ? "Alle" : f.tier)}</b> · ${esc(api.gloss(f.missionType))} · ${esc(api.gloss(f.node))}</span><span class="m">noch ${esc(dur(new Date(f.expiry) - Date.now()))}</span></div>`).join(""));
   }
@@ -89,13 +90,15 @@ window.WFH_COCKPIT = function (api) {
   const TAG = (h) => (h.v >= 3 ? ["fehlt dir", "ready"] : h.v === 1 ? ["Relikt", "ck-t"] : ["Mod", ""]);
   const hitLink = (h) => (h.h ? `<a href="${h.h}">${esc(h.t)}</a>` : esc(h.t));
   function bestMissionCard() {
-    const all = L().bestMissions(10);
-    const b = all[0];
+    // Groß steht Toms Lieblingstyp (Überleben, Verteidigung), andere Typen darunter
+    const best = L().bestMissions(10);
+    const b = L().bestFavorite() || best[0];
     if (!b) return "";
+    const more1 = best.filter((x) => x !== b).slice(0, 6);
     const typ = api.nodeTypeDe(b.node) || "";
     const sub = [typ && !b.node.n.includes(`(${typ})`) ? typ : "", b.pref ? "dein Lieblingstyp" : ""].filter(Boolean).join(" · ");
     const drop = (h) => { const [t, cls] = TAG(h); return `<div class="ck-drop"><span><b>${hitLink(h)}</b><span class="m">${h.rot ? `Rotation ${h.rot} · ` : ""}${String(h.c).replace(".", ",")} %${h.why ? ` · ${esc(h.why)}` : ""}</span></span><span class="tag ${cls}">${t}</span></div>`; };
-    const more = all.slice(1).map((x) => {
+    const more = more1.map((x) => {
       const t = api.nodeTypeDe(x.node) || "";
       const shown = x.hits.slice(0, 4);
       return `<div class="ck-mrow${x.pref ? " pref" : ""}"><a class="ck-mname" href="${api.missionHref(x.k)}"><b>${esc(x.node.n)}</b><span class="m">${esc([t && !x.node.n.includes(`(${t})`) ? t : "", x.pref ? "Lieblingstyp" : ""].filter(Boolean).join(" · "))}</span></a>
@@ -104,7 +107,7 @@ window.WFH_COCKPIT = function (api) {
     return card("Gute Mission für dich jetzt", `<a class="ck-mid" href="${api.missionHref(b.k)}">${esc(b.node.n)}</a>
       ${sub ? `<div class="m">${esc(sub)}</div>` : ""}
       <div class="ck-drops">${b.hits.slice(0, 5).map(drop).join("")}${b.hits.length > 5 ? `<a class="m ck-all" href="${api.missionHref(b.k)}">und ${b.hits.length - 5} weitere auf der Missionsseite</a>` : ""}</div>
-      ${more ? `<div class="ck-more"><div class="m">Auch gut gerade</div>${more}</div>` : ""}
+      ${more ? `<div class="ck-more"><div class="m">Andere gute Missionen</div>${more}</div>` : ""}
       <a class="m ck-all" href="#/live">Alle Vorschläge unter „Live für dich“</a>`, "", "t");
   }
   function nowCard() {
@@ -133,6 +136,7 @@ window.WFH_COCKPIT = function (api) {
     const hint = done ? `Eingetragen: <b>${esc(done)}</b>` : "Tipp an, was du genommen hast. Das Spiel schreibt deine Wahl nicht ins Protokoll, so landet das Teil in deinem Bestand.";
     return top + card(`Alle ${items.length === 4 ? "vier " : ""}Optionen`, `<div class="ck-opts">${opts}</div><div class="m ck-hint">${hint}</div>`, "", "t");
   }
+  // Oben links steht, was gerade zählt. Die Mission wird alle 2 Sekunden erneuert, alles darunter (low) nur beim Wechsel.
   function left() {
     const st = pcSt();
     const m = mode(st);
@@ -140,11 +144,17 @@ window.WFH_COCKPIT = function (api) {
     if (m === "mission") return (pc().missionHtml ? pc().missionHtml(true) : "");
     return nowCard() + bestMissionCard();
   }
-
+  // In der Mission und bei der Relikt-Wahl ist links Platz: dort Plan und Risse, die Mitte gehört der Beute
+  const busy = (m) => m === "mission" || m === "relic";
+  const low = () => {
+    const m = mode(pcSt());
+    return busy(m) ? card("Dein Plan für diese Welle", stepsHtml(0, 3)) + (m === "mission" ? fissures(2) : "") : "";
+  };
   function middle() {
-    const st = pcSt();
-    const loot = mode(st) === "mission" && pc().lootHtml ? pc().lootHtml() : "";
-    return `${loot}${card("Dein Plan für diese Welle", stepsHtml())}${G().card()}${fissures()}`;
+    const m = mode(pcSt());
+    if (m === "mission") return (pc().lootHtml ? pc().lootHtml() : "") + G().card();
+    if (m === "relic") return G().card() + fissures();
+    return `${steps().length > 1 ? card("Danach", stepsHtml(1)) : ""}${G().card()}${fissures()}`;
   }
 
   // ---------- Kopf und Fuß ----------
@@ -183,11 +193,11 @@ window.WFH_COCKPIT = function (api) {
     return `<div class="ck">
       <header class="ck-top"><a class="ck-brand" href="${back()}" title="Zurück (Esc)">Warframe<b>Helper</b></a>
         <span class="ck-who">${esc(state.profile.name)}<span class="mr">MR ${state.profile.mr}</span></span><span class="ck-sp"></span>
-        <span class="ck-chips" id="ck-chips">${chips()}</span><span class="ck-clock" id="ck-clock">${clock()}</span>
+        <button type="button" class="findbtn" data-find aria-label="Alles durchsuchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Suchen …</span><kbd>/</kbd></button><span class="ck-chips" id="ck-chips">${chips()}</span><span class="ck-clock" id="ck-clock">${clock()}</span>
         ${pc()?.isPc ? `<a class="ck-x ck-gear" href="#/pc" title="PC-Programm: Einblendungen, Tasten" aria-label="PC-Programm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></a>` : ""}
         <a class="ck-x" href="${back()}" title="Cockpit schließen (Esc)" aria-label="Cockpit schließen">×</a></header>
       <div class="ck-cols">
-        <div class="ck-col" id="ck-left">${left()}</div>
+        <div class="ck-col"><div class="ck-in" id="ck-left">${left()}</div><div class="ck-in" id="ck-low">${low()}</div></div>
         <div class="ck-col" id="ck-mid">${middle()}</div>
         <div class="ck-col">${window.WFHCycles?.card(state.world) || ""}${card("Schmiede", foundry())}${card(esc(dm.head), dm.html, "ck-today")}</div>
       </div>
@@ -195,17 +205,28 @@ window.WFH_COCKPIT = function (api) {
   }
 
   // ---------- Live: nur die wechselnden Teile neu zeichnen ----------
-  let lastSig = "";
+  let lastSig = "", lastLeft = "";
   function refresh() {
     if (!on()) return;
     const st = pcSt();
     const m = mode(st);
     const sig = JSON.stringify([m, st?.mission?.name, st?.mission?.wave, st?.mission?.relicRuns, st?.lastRewards?.at, st?.session?.count, st?.game?.running]);
     const l = document.getElementById("ck-left");
-    if (l && (sig !== lastSig || m === "mission")) { const y = l.scrollTop; l.innerHTML = left(); if (sig === lastSig) l.scrollTop = y; lastSig = sig; }
-    const mid = document.getElementById("ck-mid");
-    const midKey = m + (st?.mission?.name || "");
-    if (mid && (mid.dataset.m !== midKey || (m === "mission" && !mid.querySelector(".pcrots")))) { const y = mid.scrollTop; mid.innerHTML = middle(); mid.scrollTop = y; mid.dataset.m = midKey; }
+    if (l && (sig !== lastSig || m === "mission")) {
+      const html = left();
+      if (html !== lastLeft || !l.firstChild) l.innerHTML = lastLeft = html;
+      lastSig = sig;
+    }
+    const mid = document.getElementById("ck-mid"), lo = document.getElementById("ck-low");
+    // Beute neu zeichnen, wenn die nächste Rotation wechselt
+    const n = state.missions?.nodes?.[st?.mission?.node];
+    const midKey = [m, st?.mission?.name || "", m === "mission" && n ? WFHRot.next(st.mission, n) : ""].join("|");
+    if (mid && (mid.dataset.m !== midKey || (m === "mission" && !mid.querySelector(".pcrots")))) {
+      const y = mid.scrollTop;
+      mid.innerHTML = middle(); mid.scrollTop = y;
+      if (lo && mid.dataset.m?.split("|")[0] !== m) lo.innerHTML = low();
+      mid.dataset.m = midKey;
+    }
     const c = document.getElementById("ck-chips"); if (c) c.innerHTML = chips();
     const f = document.getElementById("ck-foot"); if (f && sig !== f.dataset.sig) { f.innerHTML = foot(); f.dataset.sig = sig; }
   }

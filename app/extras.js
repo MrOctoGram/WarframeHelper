@@ -100,7 +100,7 @@ window.WFH_EXTRAS = function (api) {
     { k: "schmiede", t: "In der Schmiede", f: (x) => x.st.status === "forge" || x.pr?.building.length > 0 },
     { k: "inarbeit", t: "In Arbeit", f: (x) => x.st.status === "progress" },
     { k: "gemeistert", t: "Gemeistert", f: (x) => x.st.status === "done" },
-    { k: "baubar", t: "Baubar", f: (x) => x.pr && x.pr.need && !x.pr.missing.length && !x.pr.waiting && x.st.status === "missing" },
+    { k: "baubar", t: "Baubar", f: (x) => x.st.status === "missing" && api.buildLack(x.i, x.pr)?.length === 0 },
     { k: "fast", t: "Nur 1 Teil fehlt", f: (x) => x.pr && x.pr.missing.length === 1 && x.pr.have > 0 },
     { k: "prime", t: "Prime", f: (x) => x.i.prime },
     { k: "vault", t: "Im Vault", f: (x) => x.i.vaulted },

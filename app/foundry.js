@@ -131,11 +131,24 @@ window.WFH_FOUNDRY = function (api) {
     return x ? ` <span class="tag forge">⚒ ${(x.n || 1) > 1 ? `${x.n}× ` : ""}${when(x)}</span>` : "";
   }
   const nameHtml = (x) => { const f = info(x); return `<a href="${f.href}">${esc(f.name)}</a>`; };
+  const row = (x) => {
+    const ready = isReady(x);
+    return `<div class="pline frow"><div>${nameHtml(x)} <span class="tag ${ready ? "ready" : "forge"}">${ready ? (info(x).kind === "res" ? "fertig, abholen" : "fertig, zählt als gebaut") : when(x)}</span></div>
+        <div class="invbtns">${ready ? `<button class="mini" data-collect="${esc(x.id)}">Abgeholt</button>` : `<button class="mini" data-remind="${esc(x.id)}">Erinnern</button>`}</div></div>`;
+  };
+  function clock(iso) {
+    const d = new Date(iso), t = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const day = (x) => x.toDateString(), next = new Date();
+    if (day(d) === day(next)) return `um ${t}`;
+    next.setDate(next.getDate() + 1);
+    return day(d) === day(next) ? `morgen um ${t}` : `${d.toLocaleDateString("de-DE", { weekday: "long" })} um ${t}`;
+  }
+  // Fertiges steht direkt da, Laufendes als eine Zeile zum Aufklappen
   function html() {
-    return list().slice().sort((a, b) => new Date(a.done) - new Date(b.done)).map((x) => {
-      const ready = isReady(x);
-      return `<div class="pline frow"><div>${nameHtml(x)} <span class="tag ${ready ? "ready" : "forge"}">${ready ? (info(x).kind === "res" ? "fertig, abholen" : "fertig, zählt als gebaut") : when(x)}</span></div>
-        <div class="invbtns">${ready ? `<button class="mini" data-collect="${esc(x.id)}">Abgeholt</button>` : `<button class="mini" data-remind="${esc(x.id)}">Erinnern</button>`}</div></div>`; }).join("");
+    const l = list().slice().sort((a, b) => new Date(a.done) - new Date(b.done));
+    const done = l.filter(isReady), run = l.filter((x) => !isReady(x));
+    return done.map(row).join("") + (run.length > 2
+      ? `<details class="fsum"><summary><b>${run.length} in Arbeit</b>, nächste fertig ${clock(run[0].done)}</summary>${run.map(row).join("")}</details>` : run.map(row).join(""));
   }
   function remind(id) {
     const x = find(id);

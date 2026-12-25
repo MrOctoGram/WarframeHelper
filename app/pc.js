@@ -90,10 +90,11 @@
       if (missions === null) { missions = false; fetch(`data/missions.json?v=${window.WFH_V}`).then((r) => r.json()).then((d) => { missions = d; paint(); }).catch(() => {}); }
       return "";
     }
-    const key = m.node + "|" + Math.floor(Date.now() / 60000);
-    if (key === lootKey) return lootOut;
     const n = missions.nodes[m.node];
     if (!n) return "";
+    const nx = WFHRot.next(m, n);
+    const key = [m.node, nx, Math.floor(Date.now() / 60000)].join("|");
+    if (key === lootKey) return lootOut;
     const decks = n.d.map((i) => missions.decks[i]);
     const relicKeys = [...new Set(decks.flat(2).filter((e) => e[3]).map((e) => e[0]))];
     let brief = {};
@@ -104,7 +105,10 @@
       const sub = b ? (b.needs.length ? `<span class="need">fehlt dir: ${esc(b.needs.join(", "))}</span>` : b.top ? `bestes: ${esc(b.top)}` : "") : "";
       return `<li${b && b.needs.length ? ' class="hot"' : ""}><b>${esc(e[0])}</b>${e[2] > 1 ? ` ×${e[2]}` : ""} <span class="muted">${String(e[1]).replace(".", ",")} %${b ? ` · hast ${b.count}` : ""}</span>${sub ? `<div class="m">${sub}</div>` : ""}</li>`;
     };
-    const cols = decks.map((rots, di) => rots.map((r, i) => `<div class="pcrot"><h4>${n.dn?.[di] === "Caches" ? `${i + 1}. Versteck` : rotName(i, rots.length)}</h4>${r.length ? `<ul>${r.map(cell).join("")}</ul>` : `<div class="m">Keine Belohnung</div>`}</div>`).join("")).join("");
+    const cols = decks.map((rots, di) => rots.map((r, i) => {
+      const caches = n.dn?.[di] === "Caches", turn = nx != null && rots.length === 3 && !caches;
+      return `<div class="pcrot${turn ? (i === nx ? " next" : " later") : ""}"><h4>${caches ? `${i + 1}. Versteck` : rotName(i, rots.length)}${turn && i === nx ? `<span class="pcnow">als Nächstes</span>` : ""}</h4>${r.length ? `<ul>${r.map(cell).join("")}</ul>` : `<div class="m">Keine Belohnung</div>`}</div>`;
+    }).join("")).join("");
     lootKey = key;
     lootOut = `<section class="pccard"><div class="pccard-h"><h2>Belohnungen dieser Mission</h2></div>
       <div class="m">${esc(WFHRot.info(n) || "Rotation je nach Missionstyp")}. Türkis = Relikt mit Teilen, die dir fehlen.${m.tier ? " Im Riss gibt es zusätzlich nach jeder Runde die Relikt-Belohnung." : ""}</div>
