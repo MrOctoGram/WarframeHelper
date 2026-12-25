@@ -141,5 +141,11 @@ window.WFH_FORGE = function (api) {
     const d = data();
     return d.now.length ? `${d.now.length} jetzt startbar` : d.prep.some((x) => (x.r.bt || 0) >= 3600) ? `${d.prep.filter((x) => (x.r.bt || 0) >= 3600).length} zum Vorbereiten` : "";
   }
+  // Sprung zu einem Abschnitt der Seite, ohne die Adresse zu ändern (die gehört der Navigation)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('.fg-stats a[href^="#fg-"]');
+    if (a) { e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView(); }
+  });
+
   return { page, summary };
 };

@@ -32,17 +32,18 @@ window.WFH_NEUES = function (api) {
     const h = Math.floor((Date.parse(iso) - Date.now()) / 36e5);
     return h >= 48 ? `noch ${Math.floor(h / 24)} Tage` : h >= 1 ? `noch ${h} Std.` : "gleich vorbei";
   }
-  function deadlineRow(f) {
+  // short: eine Zeile für „Heute“, der Titel führt zur Ankündigung
+  function deadlineRow(f, short) {
     const soon = Date.parse(f.von) > Date.now(), done = isSeen(f.id);
     return `<div class="nw-dl${done ? " done" : ""}">
       <button class="dchk" data-newsdone="${esc(f.id)}" aria-pressed="${done}" aria-label="${done ? "Nicht erledigt" : "Erledigt"}: ${esc(f.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/><path class="ck" d="M7.5 12.2l3 3 6-6.4"/></svg></button>
-      <div class="nw-dlb"><b>${esc(f.t)}</b><div class="m">${esc(f.s)} <a href="${esc(f.url)}" target="_blank" rel="noopener">Ankündigung</a></div></div>
+      <div class="nw-dlb">${short ? `<a href="${esc(f.url)}" target="_blank" rel="noopener"><b>${esc(f.t)}</b></a></div>` : `<b>${esc(f.t)}</b><div class="m">${esc(f.s)} <a href="${esc(f.url)}" target="_blank" rel="noopener">Ankündigung</a></div></div>`}
       <div class="nw-end${soon ? " later" : ""}"><b>${soon ? `ab ${when(f.von)}` : left(f.until)}</b><small>bis ${when(f.until)}</small></div></div>`;
   }
   // Auf Heute: nur, was schon läuft und noch nicht abgehakt ist
   function todayDeadlines() {
     const l = deadlines().filter((f) => Date.parse(f.von) <= Date.now() && !isSeen(f.id));
-    return l.length ? `<section class="side-card nw-dls"><h2>Nur noch kurz im Spiel</h2>${l.map(deadlineRow).join("")}</section>` : "";
+    return l.length ? `<section class="side-card nw-dls"><h2>Nur noch kurz im Spiel</h2>${l.map((f) => deadlineRow(f, true)).join("")}</section>` : "";
   }
 
   // ---------- Neuerungen ----------
@@ -101,7 +102,7 @@ window.WFH_NEUES = function (api) {
     const dls = deadlines();
     const count = (k) => k === "alle" ? all.length : all.filter((t) => t.k === k).length;
     return hero(`Was neu ist, was es dir bringt und was dir davon fehlt.${all.length ? ` <b>${known} von ${all.length}</b> kennst du schon.` : ""}`)
-      + (dls.length ? `<section class="lv-sec nw-dls"><h2>Nur noch kurz im Spiel</h2>${dls.map(deadlineRow).join("")}</section>` : "")
+      + (dls.length ? `<section class="lv-sec nw-dls"><h2>Nur noch kurz im Spiel</h2>${dls.map((f) => deadlineRow(f)).join("")}</section>` : "")
       + (first.length ? `<section class="lv-sec hi-start"><h2>Damit anfangen</h2><ol class="hi-steps">${first.map((t) => `<li><button class="nw-jump" data-newsjump="${esc(t.id)}">${esc(t.t)}</button><div class="m">${esc(t.s)}</div></li>`).join("")}</ol></section>` : "")
       + (all.length ? `<div class="chips nw-chips">${KINDS.filter(([k]) => count(k)).map(([k, l]) => `<button class="chip${kind === k ? " on" : ""}" data-newskind="${k}" aria-pressed="${kind === k}">${l}<small>${count(k)}</small></button>`).join("")}</div>`
         : `<div class="note">Seit diesem Datum gab es kein großes Update, das hier steht.</div>`)

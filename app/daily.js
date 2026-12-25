@@ -187,9 +187,10 @@ window.WFH_DAILY = (api) => {
     }).join("");
     return `<div class="today${editing ? " editing" : ""}"><div class="hero"><div class="kicker">Täglich und wöchentlich</div><h1 class="ptitle">Heute im Spiel</h1>
       <div class="m sub">Abhaken, was erledigt ist. Die Liste setzt sich zum Reset von selbst zurück. Zeiten in deiner Ortszeit.</div></div>
-      ${api.deadlines?.() || ""}${api.tipCard?.() || ""}
       <div class="dgrid">${card("Täglich", t.daily, cd, nextDay(), "heute")}${card("Wöchentlich", t.weekly, cw, nextWeek(), "Woche")}</div>
+      ${api.deadlines?.() || ""}
       ${darvo ? `<section class="side-card">${darvo}</section>` : ""}
+      ${api.tipCard?.() || ""}
       <section class="dedit${editing ? " on" : ""}">
         <button class="mini" data-dedit>${editing ? "Fertig" : "Liste anpassen"}</button>
         ${editing ? `<form class="dadd" data-dadd><input name="t" placeholder="Eigene Aufgabe, z. B. Eidolon-Jagd" maxlength="80" required>

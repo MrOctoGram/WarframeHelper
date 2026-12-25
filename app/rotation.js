@@ -15,6 +15,16 @@ window.WFHRot = (() => {
     MT_MOBILE_DEFENSE: "Eine Belohnung am Ende",
   };
   const info = (n) => (/Gespiegelte/.test(n.tn || "") ? aabc(2, "Wellen") : INFO[n.t]) || "";
+  // Welche Rotation kommt als Nächstes? m = laufende Mission vom PC-Programm, n = Knoten. 0 = A, 1 = B, 2 = C, null = unbekannt
+  function next(m, n = {}) {
+    const t = n.t || m.typeId, aabcAt = (done) => [0, 0, 1, 2][done % 4];
+    if (t === "MT_DEFENSE") {
+      if (m.wave) return aabcAt(Math.floor((m.wave - 1) / (/Gespiegelte/.test(n.tn || "") ? 2 : 3)));
+      return m.tier ? aabcAt(m.relicRuns || 0) : null; // Wellen kennt nur der Host, im Riss zählen die geöffneten Relikte
+    }
+    if (t === "MT_SURVIVAL" && m.elapsed != null) return aabcAt(Math.floor(m.elapsed / 300));
+    return null;
+  }
   // Name der k-ten Belohnungstabelle eines Knotens (Verstecke haben eigene Rotationen: 1., 2., 3. gefundenes Versteck)
   const deckName = (n, k) => ({ Caches: "Versteckte Caches (1., 2., 3. gefundenes Versteck)", Extra: "Zusätzliche Belohnung" }[n.dn?.[k]] || (n.d.length > 1 ? "Missions-Belohnung" : ""));
   // Chance je Veredelung im Relikt (gleich für alle Lith/Meso/Neo/Axi-Relikte)
@@ -22,5 +32,5 @@ window.WFHRot = (() => {
     { n: "Intakt", cost: 0, Common: 25.33, Uncommon: 11, Rare: 2 }, { n: "Außergewöhnlich", cost: 25, Common: 23.33, Uncommon: 13, Rare: 4 },
     { n: "Makellos", cost: 50, Common: 20, Uncommon: 17, Rare: 6 }, { n: "Strahlend", cost: 100, Common: 16.67, Uncommon: 20, Rare: 10 },
   ];
-  return { info, deckName, REFINE };
+  return { info, next, deckName, REFINE };
 })();

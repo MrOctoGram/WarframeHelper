@@ -14,7 +14,7 @@
 .bg-hero::before, .bg-hero::after { content: ""; position: absolute; width: 26px; height: 1px; background: var(--gold); opacity: .6; }
 .bg-hero::before { top: 8.5px; right: -4px; transform: rotate(45deg); }
 .bg-hero::after { bottom: 8.5px; left: -4px; transform: rotate(45deg); }
-.bg-frame { position: absolute; z-index: -1; top: 0; right: -14px; width: 56%; height: 270px; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.bg-frame { position: absolute; z-index: -1; top: 0; right: -14px; width: 56%; height: 210px; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
 .bg-frame img { width: 100%; height: 100%; object-fit: contain; object-position: right top; background: none; border-radius: 0; opacity: .5; }
 .bg-info { max-width: 620px; display: grid; gap: 8px; align-content: start; }
 .bg-item { font-family: var(--display); font-size: 15px; color: var(--teal); justify-self: start; }
@@ -93,7 +93,7 @@
 .bg-wi.arc { object-fit: contain; }
 
 @media (min-width: 820px) {
-  .bg-hero { padding: 28px 30px 20px; min-height: 420px; grid-template-rows: 1fr auto auto; }
+  .bg-hero { padding: 18px 26px; }
   .bg-info { max-width: 54%; align-content: center; }
   .bg-frame { width: 46%; height: 100%; right: 0; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 92%); mask-image: linear-gradient(180deg, #000 60%, transparent 92%); }
   .bg-frame img { opacity: 1; object-position: center top; }
@@ -107,7 +107,30 @@
 .bg-facts .abico { width: 24px; height: 24px; vertical-align: -6px; margin-right: 6px; }
 .bg-els { margin: 4px 0 8px; }
 @media (min-width: 820px) {
-  .bg-hero.weapon { min-height: 300px; }
   .bg-hero.weapon .bg-frame { height: 100%; }
-  .bg-hero.weapon .bg-frame img { object-position: center; padding: 24px; }
+  .bg-hero.weapon .bg-frame img { object-position: center; padding: 12px; }
+}
+
+/* Kopf flach, Mods gleich darunter (UX-Audit 25.12.2026) */
+.bg-hero { gap: 10px; }
+.bg-info { gap: 6px; }
+.bg-info h1, .bg-info .bname { font-size: clamp(23px, 5.6vw, 32px); }
+.bguide .pgrid .bg-box:first-child { margin-top: 18px; }
+.bg-abils { border-top: 0; padding-top: 0; }
+.bg-abd { margin: 10px 0 18px; min-height: 0; }
+.bg-hel { display: flex; align-items: center; gap: 10px; margin-top: 12px !important; font-size: 14px; }
+.bg-hel .abico { flex: none; width: 30px; height: 30px; }
+@media (max-width: 819px) {
+  .bg-hero { padding: 14px 14px 12px; }
+  .bg-lead { font-size: 14.5px; }
+  .bg-facts { gap: 4px 18px; font-size: 14px; }
+}
+@media (min-width: 820px) { .bg-info { max-width: 66%; } .bg-frame { width: 34%; } .bg-lead { max-width: 70ch; } }
+/* Einspaltig: Mods, Spielweise, Werte, dann erst Ausbaustufen und Bearbeiten */
+@media (max-width: 1099px) {
+  .bguide .pgrid { display: flex; flex-direction: column; gap: 0; }
+  .bguide .pcol { display: contents; }
+  .bguide .bg-gear { order: -1; }
+  .bguide .bg-stufen { order: 1; }
+  .bguide .bg-tools, .bguide .bg-tools ~ * { order: 2; }
 }

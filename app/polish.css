@@ -213,3 +213,14 @@ html.calm .icon-btn.spin { animation: spin .9s linear infinite !important; }
 html.calm body { background-attachment: scroll; }
 html.calm .relic-head { background: rgb(7, 11, 18); }
 .motion-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* Arkanas in Gruppen zum Aufklappen */
+.arkgroup > summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; }
+.arkgroup > summary::-webkit-details-marker { display: none; }
+.arkgroup > summary h2 { flex: 1; margin: 0; }
+.arkgroup > summary h2::before { content: "›"; display: inline-block; width: 18px; color: var(--gold); }
+.arkgroup[open] > summary h2::before { transform: rotate(90deg); }
+.arkgroup[open] > .arkgrid { margin-bottom: 16px; }
+@media (min-width: 1100px) and (max-height: 860px) { .hud-ring small { font-size: 9px; letter-spacing: .02em; } }
+/* Galvanisierte Mods: Zierleiste ragt über die Karte, darf die Seite aber nicht verbreitern */
+#mods-list { overflow-x: clip; overflow-clip-margin: 14px; }

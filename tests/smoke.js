@@ -166,7 +166,11 @@ function serve() {
     const label = (it, p) => `${it.name} ${p.de || p.part}`;
     must(/In der Schmiede/.test(await view(`#/i/${encodeURIComponent(runItem.id)}`)), "laufendes Item");
     must(/muss nicht mehr gefarmt werden/.test(await view(`#/p/${encodeURIComponent(runKey)}`)), "laufendes Bauteil");
-    must((await view("#/plan")).includes(label(partItem, runPart)), "Bauteil steht nicht im Plan unter Schmiede");
+    // Mehrere laufende Bauten stehen als eine Zeile da, aufgeklappt mit Namen
+    await view("#/plan");
+    const sum = page.locator("#plan .fsum:not([open]) > summary:visible");
+    if (await sum.count()) await sum.first().click();
+    must((await page.locator("#plan").innerText()).includes(label(partItem, runPart)), "Bauteil steht nicht im Plan unter Schmiede");
     must(/3 in der Schmiede/.test(await view("#/bauen")), "Ressource");
     await view(`#/i/${encodeURIComponent(partItem.id)}`);
     await page.locator(`[data-startpart="${bpKey}"]:visible`).first().click();
@@ -198,6 +202,44 @@ function serve() {
     await page.waitForTimeout(300);
     must((await page.evaluate(() => decodeURIComponent(location.hash))) === `#/i/${items[0].id}`, "Enter öffnet den ersten Treffer nicht");
     if (errors.length) failures.push(`${vp.name} Navigation: ${errors.join(" | ")}`);
+    // Suche verzeiht: Builds, Teile, Tippfehler; Suchfenster auf jeder Seite
+    errors = [];
+    const hitsFor = async (q) => { await page.fill("#wk-q", q); return page.locator("#wk-hits").innerText(); };
+    await view("#/wiki");
+    must(/^builds/i.test(await hitsFor("nekros build")), "Suche: „nekros build“ zeigt keine Builds");
+    must(/Ignis Wraith/.test(await hitsFor("ingis")), "Suche: Tippfehler");
+    must(/Ember Prime Systeme/.test(await hitsFor("ember  prime systeme")), "Suche: Bauteil");
+    must(/Stählerne Pfad/.test(await hitsFor("steel path")), "Suche: englischer Begriff");
+    must(/Orbis-Mütter/.test(await hitsFor("profit taker")), "Suche: Profit-Taker");
+    await view("#/mastery");
+    await page.locator("[data-find]:visible").first().click();
+    await page.fill("#gs-q", items[0].name);
+    await page.press("#gs-q", "Enter");
+    await page.waitForTimeout(300);
+    must((await page.evaluate(() => decodeURIComponent(location.hash))) === `#/i/${items[0].id}` && !(await page.locator(".gs:visible").count()), "Suchfenster öffnet den Treffer nicht");
+    // Zurück landet an der alten Stelle, neue Seiten fangen oben an
+    await view("#/gegner");
+    await page.evaluate(() => window.scrollTo(0, 500));
+    const y0 = await page.evaluate(() => scrollY);
+    await view("#/mr");
+    must((await page.evaluate(() => scrollY)) === 0, "neue Seite fängt nicht oben an");
+    await page.goBack();
+    await page.waitForTimeout(400);
+    must(y0 > 0 && Math.abs((await page.evaluate(() => scrollY)) - y0) < 5, "Zurück verliert die Stelle");
+    // Builds: ein Feld sucht und legt an, Eingabe übersteht neue Daten
+    await view("#/builds");
+    await page.fill("#b-q", "ignis");
+    must(/Neuer Build für Ignis/.test(await page.locator("#b-out").innerText()), "Builds: Neu anlegen");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await page.waitForTimeout(600);
+    must((await page.inputValue("#b-q")) === "ignis", "Builds: Eingabe verschwindet");
+    await page.fill("#b-q", "");
+    // Mastery merkt sich den Filter, „Was bauen?“ springt, ohne die Seite zu wechseln
+    await view("#/mastery");
+    await page.locator('[data-status="done"]').click();
+    must((await page.evaluate(() => JSON.parse(localStorage.getItem("wfh.mastery.filter")).status)) === "done", "Mastery-Filter nicht gespeichert");
+    await page.locator('[data-status="missing"]').click();
+    if (errors.length) failures.push(`${vp.name} Suche und Zurück: ${errors.join(" | ")}`);
     // Build-Anleitung: umschalten, übernehmen, danach bearbeitbar
     errors = [];
     must(/So spielst du den Build/i.test(await view("#/b/start%3Anekros-desecrate")), "Build-Anleitung fehlt");

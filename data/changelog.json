@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-25-schneller-ans-ziel",
+      "date": "2026-12-25",
+      "title": "Schneller ans Ziel: Suche, Builds, Cockpit und Mastery",
+      "items": [
+        "Suche: Sie findet jetzt auch Builds und einzelne Teile, verzeiht Tippfehler und kennt englische Namen. Sie ist auf jeder Seite da: am PC mit der Taste / (Pfeiltasten und Enter wählen aus), am Handy über die Lupe oben.",
+        "„Zurück“ bringt dich genau an die Stelle, an der du warst. Was du gerade tippst, bleibt beim Aktualisieren stehen.",
+        "Builds: Deine eigenen stehen oben. Ein Feld durchsucht alles und legt auch neue Builds an. In der Anleitung stehen die Mods direkt oben.",
+        "Cockpit: In der Mission nutzt es den Platz besser und hebt die nächste Rotation hervor. Als gute Mission steht zuerst Überleben oder Verteidigung.",
+        "Heute zeigt zuerst deine Aufgaben. Die Schmiede ist eine Zeile zum Aufklappen.",
+        "Mastery sortiert nach „Am schnellsten fertig“ und merkt sich deine Filter. Fehlen zum Bauen nur noch Ressourcen, steht dabei, welche."
+      ]
+    },
+    {
       "id": "2026-12-25-sammeln-syndikate",
       "date": "2026-12-25",
       "title": "Neu im Wiki: Fische, Bergbau, Tiere, Syndikate und Farm-Leitfäden",

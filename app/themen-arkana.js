@@ -113,7 +113,10 @@
         <small>${esc(wayLine(api, a, x))}</small>${n || u ? `<span class="tags">${n ? `<span class="tag ok">hast ${fmt(n)}</span>` : ""}${u ? `<span class="tag">in ${u} Top-Build${u > 1 ? "s" : ""}</span>` : ""}</span>` : ""}</span></a>`;
     };
     const groups = (kind ? [kind] : KINDS).map((k) => [k, l.filter((a) => a.k === k).sort((a, b) => top(b) - top(a) || a.de.localeCompare(b.de, "de"))]).filter(([, g]) => g.length);
-    return groups.map(([k, g]) => `<h2>${esc(k)} <span class="muted">${g.length}</span></h2><div class="arkgrid">${g.map(card).join("")}</div>`).join("") || `<div class="empty">Kein Arkanum passt.</div>`;
+    // Ohne Suche und Filter nur die Gruppen, sonst ist die Liste am Handy über 30 Bildschirme lang
+    const open = q || kind || mine;
+    return groups.map(([k, g]) => open ? `<h2>${esc(k)} <span class="muted">${g.length}</span></h2><div class="arkgrid">${g.map(card).join("")}</div>`
+      : `<details class="arkgroup"><summary><h2>${esc(k)} <span class="muted">${g.length}</span></h2></summary><div class="arkgrid">${g.map(card).join("")}</div></details>`).join("") || `<div class="empty">Kein Arkanum passt.</div>`;
   }
   function overview(api) {
     const d = data(api), { esc, fmt } = api;

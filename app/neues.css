@@ -45,3 +45,8 @@
 /* Karten sehr unterschiedlich hoch: Spalten statt Raster, damit keine Löcher bleiben */
 .nw-up .nw-grid { display: block; columns: 330px; column-gap: 10px; }
 .nw-up .nw-card { break-inside: avoid; margin-bottom: 10px; }
+
+/* Heute: Fristen als kurze Zeilen */
+.today .nw-dl { padding: 4px 0; align-items: center; }
+.today .nw-dlb a { color: var(--text); }
+.today .nw-dls { margin-top: 14px; }
