@@ -30,7 +30,9 @@
   "foundry:res|Forma:2026-12-25T13:40:48.000Z": 1798232234954,
   "foundry:/Lotus/Powersuits/BrokenFrame/XakuPrime:2026-12-25T20:22:59.000Z": 1798232234954,
   "alert:6b2469a9692ba6ef0f03a08a": 1798311036206,
-  "foundry:/Lotus/Powersuits/PaxDuviricus/KullervoPrime:2026-12-26T14:41:19.000Z": 1798311036206
+  "foundry:/Lotus/Powersuits/PaxDuviricus/KullervoPrime:2026-12-26T14:41:19.000Z": 1798311036206,
+  "inv:6b33c5163d41ca8223b5422f:attacker": 1798571580812,
+  "inv:6b33c5163d41ca8223b5422f:defender": 1798571580812
  },
  "welcomed": [
   "1ef20e625010f46e"
