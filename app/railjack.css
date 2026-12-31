@@ -1,0 +1,41 @@
+/* Railjack-Setup (app/railjack.js), baut auf guide.css auf */
+.rj-hero .bg-frame img { object-fit: cover; padding: 0; }
+@media (min-width: 820px) { .bg-hero.rj-hero .bg-frame { width: 44%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); }
+  .bg-hero.rj-hero .bg-frame img { padding: 0; object-position: 60% 60%; } .rj-hero .bg-info { max-width: 56%; min-height: 190px; } }
+.rjack .bg-box { scroll-margin-top: 70px; }
+.rjack .bg-box > h3 { margin: 16px 0 6px; font-size: 16px; }
+
+.rj-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+@media (min-width: 1100px) { .rj-todo { grid-template-columns: repeat(3, 1fr); } }
+.rj-todo li > * { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 3px; padding: 11px 13px; text-align: left; font: inherit; font-size: 14.5px; color: #c5ccd6; background: var(--panel); border: 1px solid var(--line); }
+.rj-todo button { cursor: pointer; }
+.rj-todo button:hover, .rj-todo button:focus-visible { border-color: var(--gold); }
+.rj-th { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text); font-size: 16px; }
+.rj-todo small { color: var(--muted); font-size: 13px; }
+
+.rjack a.bslot { color: inherit; text-decoration: none; }
+.rj-sub { margin: 16px 0 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); font-weight: 600; }
+@container (min-width: 540px) { .bgrid.rj-battle { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.rj-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 12px; }
+.rj-list li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; }
+.rj-img { width: 84px; height: 84px; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(95, 211, 208, .16), transparent 70%), #0d1420; box-shadow: inset 0 0 0 1px var(--line-2); }
+.rj-img img { width: 74px; height: 74px; object-fit: contain; background: none; border-radius: 0; }
+.rj-list p { color: #c5ccd6; font-size: 14.5px; margin-top: 2px; }
+
+.rj-ships { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.rjack figure { margin: 0; }
+.rjack figcaption { font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+.rj-ships figcaption b { display: block; color: var(--text); font-size: 15px; }
+.rj-ships figure { padding: 8px 10px 12px; background: radial-gradient(circle at 50% 40%, rgba(95, 211, 208, .13), transparent 70%), #0d1420; border: 1px solid var(--line-2); }
+.rj-ship { position: relative; max-width: 256px; margin: 0 auto; }
+.rj-ship img { display: block; width: 100%; height: auto; background: none; border-radius: 0; }
+.rj-ship i { position: absolute; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--gold-2); border-radius: 50%; box-shadow: 0 0 0 3px rgba(5, 8, 12, .6), 0 0 18px rgba(243, 215, 154, .45); }
+.rj-ship i::before, .rj-ship i::after { content: ""; position: absolute; background: var(--gold-2); }
+.rj-ship i::before { left: 50%; top: -9px; bottom: -9px; width: 2px; margin-left: -1px; -webkit-mask-image: linear-gradient(#000 26%, transparent 26% 74%, #000 74%); mask-image: linear-gradient(#000 26%, transparent 26% 74%, #000 74%); }
+.rj-ship i::after { top: 50%; left: -9px; right: -9px; height: 2px; margin-top: -1px; -webkit-mask-image: linear-gradient(90deg, #000 26%, transparent 26% 74%, #000 74%); mask-image: linear-gradient(90deg, #000 26%, transparent 26% 74%, #000 74%); }
+.rj-forge { margin-top: 18px !important; }
+.rj-forge img { display: block; width: 100%; height: auto; border-radius: 0; border: 1px solid var(--line-2); }
+.rj-later { margin-top: 14px !important; }
+@media (max-width: 819px) { .bg-hero.weapon.rj-hero .bg-frame { height: 100%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 85%); mask-image: linear-gradient(90deg, transparent, #000 85%); } }
+@media (max-width: 819px) { .rj-hero .bg-frame img { width: 100%; height: 100%; } }

@@ -2,6 +2,16 @@
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
     {
+      "id": "2026-12-31-railjack-setup",
+      "date": "2026-12-31",
+      "title": "Neu im Wiki: Railjack-Setup",
+      "items": [
+        "Unter Wiki, Ausrüstung findest du jetzt das Railjack-Setup. Ganz oben steht, was du im Spiel änderst und was so bleiben kann: Mods, Geschütze, Schiffsteile, Crew und Intrinsics.",
+        "Dazu Schritt für Schritt, wie du Crewschiffe von außen zerstörst, mit Bildern der Stellen, auf die du zielst.",
+        "Korrigiert: Railjack-Mods zeigten auf vollem Rang zu hohe Werte, zum Beispiel Günstige Artillerie 90 % statt 60 %."
+      ]
+    },
+    {
       "id": "2026-12-25-blaupausen-zaehlen",
       "date": "2026-12-25",
       "title": "Bauteil-Blaupausen zählen jetzt richtig mit",
