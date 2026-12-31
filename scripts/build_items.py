@@ -807,6 +807,8 @@ def build_mods(raw, de):
         seen.add(uid)
         d = de.get(uid) or {}
         stats = d.get("levelStats") or x.get("levelStats") or []
+        # Railjack-Mods haben in den Daten drei Ränge mehr, als man im Spiel erreicht (Rest der alten Avionik)
+        stats = stats[:(x.get("fusionLimit") or 0) + 1] if kind == "Railjack" else stats
         top = [mod_text(t) for t in (stats[-1]["stats"] if stats else [])]
         low = [mod_text(t) for t in (stats[0]["stats"] if len(stats) > 1 else [])]
         compat = (x.get("compatName") or "").title() if (x.get("compatName") or "").isupper() else (x.get("compatName") or "")
