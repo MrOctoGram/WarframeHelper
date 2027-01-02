@@ -4,6 +4,7 @@
 // Jetzt merkt sich die App den zuletzt geladenen Stand ("Basis"), berechnet daraus nur die eigenen Änderungen
 // und spielt sie auf den neuesten Stand vom Server auf (Drei-Wege-Zusammenführung).
 // Wege zum Server, in dieser Reihenfolge:
+//   0. Im Tom-Hub: der Hub selbst, ohne Schlüssel (scripts/hub_abgleich.js gleicht ihn mit dem Branch data ab)
 //   1. PC-Programm ab 0.6.0 (Brücke mit getData/putData, Token liegt im PC-Programm)
 //   2. Eigener GitHub-Schlüssel in diesem Browser (z. B. iPhone), direkt über api.github.com
 //   3. Alte Chrome-Erweiterung / altes PC-Programm (ganze Datei speichern, vorher frisch zusammengeführt)
@@ -104,6 +105,40 @@ window.WFH_V = (document.currentScript && new URL(document.currentScript.src, lo
     },
   };
 
+  // Im Tom-Hub: Anmeldung und Speicher kommen vom Hub. Nur für Tom, andere bekommen 403 und speichern auf dem Gerät.
+  const inHub = () => window.HubSpeicher?.app === "warframe";
+  const HUB_KEY = "wfh.hub.v1";
+  async function hubRuf(was, body) {
+    let res;
+    try { res = await fetch(`/api/warframe/${was}`, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch { throw new Error("Gerade offline, wird später gespeichert"); }
+    if (res.type === "opaqueredirect") throw new Error("Anmeldung abgelaufen. Öffne den Hub neu");
+    return res;
+  }
+  const hub = {
+    name: "hub",
+    label: "über den Tom-Hub",
+    async get(file) {
+      const res = await hubRuf(file, {});
+      if (!res.ok) throw new Error(`Der Hub antwortet mit ${res.status}`);
+      return res.json();
+    },
+    async put(file, data, sha) {
+      const res = await hubRuf(file, { data, sha });
+      return res.ok ? { ok: true } : { ok: false, conflict: res.status === 409, error: res.status === 413 ? "Daten zu groß" : `Der Hub antwortet mit ${res.status}` };
+    },
+  };
+  let hubDarf = null;
+  async function hubOk() {
+    if (!inHub()) return false;
+    if (hubDarf !== null) return hubDarf;
+    try {
+      const res = await hubRuf("darf", {});
+      if (res.ok || res.status === 403) { hubDarf = res.ok; try { localStorage.setItem(HUB_KEY, res.ok ? "1" : "0"); } catch {} return hubDarf; }
+    } catch {}
+    // Ohne Netz gilt die letzte Auskunft, damit nichts am Hub vorbei gespeichert wird
+    try { return localStorage.getItem(HUB_KEY) === "1"; } catch { return false; }
+  }
+
   // Nachricht an PC-Programm/Erweiterung mit Antwort
   function ask(msg, replyType, ms = 20000) {
     const requestId = String(Math.random());
@@ -155,6 +190,7 @@ window.WFH_V = (document.currentScript && new URL(document.currentScript.src, lo
   };
 
   async function transport() {
+    if (await hubOk()) return hub;
     if (pcCaps()) return pc;
     if (getToken()) return direct;
     if (legacyHooks && (await legacyHooks.available())) return legacy;
@@ -176,12 +212,13 @@ window.WFH_V = (document.currentScript && new URL(document.currentScript.src, lo
       // Lädt den Serverstand und spielt ungespeicherte eigene Änderungen darauf. Liefert {data, pending}.
       async load() {
         const local = read(key);
-        let remote = null;
+        let remote = null, t = null;
         try {
-          const t = await transport();
+          t = await transport();
           if (t && t !== legacy) remote = (await t.get(file)).data;
         } catch {}
-        if (!remote) {
+        // Der Branch data hinkt dem Hub hinterher und darf dort nie Grundlage werden
+        if (!remote && t !== hub) {
           try { const res = await fetch(`${RAW}${file}?t=${Date.now()}`, { cache: "no-store" }); if (res.ok) remote = await res.json(); } catch {}
         }
         // Basis und Rückgabe nie dasselbe Objekt: sonst ändern Klicks in der App heimlich die Basis mit
@@ -265,6 +302,7 @@ window.WFH_V = (document.currentScript && new URL(document.currentScript.src, lo
     diff, apply, merge3, createDoc, transport, docs,
     init(hooks) { legacyHooks = hooks; },
     hasToken: () => !!getToken(),
+    inHub,
     pcReady: pcCaps,
     testToken, setToken,
   };

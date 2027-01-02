@@ -1836,7 +1836,7 @@
         ["#/sell", "Verkaufen statt horten", "Doppelte Teile und Mods"],
       ]],
       ["Einstellungen", [
-        ["#/speichern", "Speichern & Geräte", WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
+        ["#/speichern", "Speichern & Geräte", WFHStore.inHub() || WFHStore.hasToken() || WFHStore.pcReady() ? "Speichert für alle Geräte" : "iPhone einrichten"],
         ["#/benachrichtigungen", "Benachrichtigungen", L().pushState().on ? "An auf diesem Gerät" : "Aufs Handy, auch wenn die App zu ist"],
         ...(window.WFHPcView?.isPc ? [["#/pc", "PC-Programm", "Einblendungen, Tasten, Protokoll"]] : []),
         ["#news", "Neuigkeiten", "Was ist neu in der App", news ? `${news} neu` : ""],
@@ -1853,13 +1853,15 @@
   async function refreshSyncInfo() {
     const t = await WFHStore.transport();
     syncInfo.via = t ? t.label : null;
+    syncInfo.hub = t?.name === "hub";
     if (state.page?.kind === "sync") renderPage();
   }
   function syncPage() {
     const pend = [partsDoc.pending(state.parts) && "Teile/Mods/Ziele", ownedDoc.pending(state.owned) && "Relikte"].filter(Boolean);
     const docLine = (d, label) => `<li><b>${label}</b>: ${d.lastOk ? `zuletzt gespeichert ${fmtTime(d.lastOk)}` : d.status === "error" ? `Fehler: ${escapeHtml(d.error || "")}` : "in dieser Sitzung noch nichts gespeichert"}</li>`;
     const oldPc = PC_APP && !WFHStore.pcReady();
-    const tokenBox = PC_APP ? "" : `<section class="note syncbox"><h2>${WFHStore.hasToken() ? "GitHub-Schlüssel ist eingerichtet" : "Am Handy speichern einrichten"}</h2>
+    const tokenBox = PC_APP || WFHStore.inHub() ? "" : `<section class="note syncbox"><h2>${WFHStore.hasToken() ? "GitHub-Schlüssel ist eingerichtet" : "Am Handy speichern einrichten"}</h2>
+      ${WFHStore.hasToken() ? "" : `<p><b>Am einfachsten:</b> Öffne Warframe im <a href="https://tom-hub.tom-c80.workers.dev/warframe/">Tom-Hub</a>, dort speichert die App ohne Schlüssel. Nur ohne Hub brauchst du diesen Weg:</p>`}
       ${WFHStore.hasToken() ? `<p>Dieses Gerät speichert direkt auf GitHub. Der Schlüssel liegt nur in diesem Browser.</p><button class="btn" data-sync="forget">Schlüssel von diesem Gerät entfernen</button>` : `
       <p>Damit Häkchen und Zahlen vom Handy auch am PC ankommen, braucht dieses Gerät einen eigenen GitHub-Schlüssel (einmalig, ca. 2 Minuten):</p>
       <ol><li>Auf GitHub <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">neuen Schlüssel anlegen ›</a> (Fine-grained token).</li>
@@ -1871,7 +1873,7 @@
       <p class="m">Der Schlüssel bleibt nur in diesem Browser und darf nur dieses eine Repo ändern. Gib ihn nicht weiter.</p>`}</section>`;
     return `<h1>Speichern &amp; Geräte</h1>
       <section class="note syncbox"><h2>So speichert dieses Gerät</h2>
-        <p>${syncInfo.via ? `Deine Änderungen gehen ${escapeHtml(syncInfo.via)} auf GitHub und sind dann auf allen Geräten.` : "Nur auf diesem Gerät. Andere Geräte sehen deine Änderungen nicht."}</p>
+        <p>${syncInfo.hub ? "Dein Stand liegt im Tom-Hub. Handy und iPad brauchen keinen Schlüssel, du musst nur im Hub angemeldet sein. Mit PC-Programm und Benachrichtigungen gleicht er sich etwa alle 10 Minuten ab." : syncInfo.via ? `Deine Änderungen gehen ${escapeHtml(syncInfo.via)} auf GitHub und sind dann auf allen Geräten.` : "Nur auf diesem Gerät. Andere Geräte sehen deine Änderungen nicht."}</p>
         ${oldPc ? `<p class="syncwarn">Dein PC-Programm ist älter als 0.6.0 und speichert noch die ganze Datei. Bitte aktualisieren (Rechtsklick auf das Symbol → Update herunterladen).</p>` : ""}
         <ul>${docLine(partsDoc, "Teile, Mods, Ziele, Builds")}${docLine(ownedDoc, "Relikte")}</ul>
         <p>${pend.length ? `Noch nicht gespeichert: ${pend.join(", ")}.` : "Alles gespeichert."}</p>

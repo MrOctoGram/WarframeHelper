@@ -334,7 +334,7 @@ window.WFH_LIVE = function (api) {
     if (pushBusy) return;
     pushBusy = true; pushMsg = "Einen Moment …"; api.render();
     try {
-      if (!(await WFHStore.transport())) throw new Error("Dieses Gerät kann noch nicht speichern. Richte zuerst unter „Speichern & Geräte“ deinen GitHub-Schlüssel ein.");
+      if (!(await WFHStore.transport())) throw new Error("Dieses Gerät kann noch nicht speichern. Öffne die App im Tom-Hub oder richte unter „Speichern & Geräte“ einen GitHub-Schlüssel ein.");
       const perm = await Notification.requestPermission();
       if (perm !== "granted") throw new Error("Benachrichtigungen wurden nicht erlaubt. Du kannst sie in den Einstellungen des Handys für „WF Helper“ wieder einschalten.");
       const reg = await navigator.serviceWorker.ready;

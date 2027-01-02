@@ -18,6 +18,8 @@ jobs:
           node-version: "22"
       - name: Zusammenführen (app/store.js)
         run: node --test tests/store.test.js
+      - name: Abgleich mit dem Tom-Hub (scripts/hub_abgleich.js)
+        run: node --test tests/hub.test.js
       - name: Was ist für dich (app/worldwatch.js)
         run: node --test tests/worldwatch.test.js
       - name: Build-Werte (app/buildstats.js)

@@ -1,6 +1,7 @@
 {
   "_hinweis": "Neueste Einträge oben. Jede Änderung an der App bekommt hier einen Eintrag mit neuer, eindeutiger id. Kurz und für Laien formulieren.",
   "entries": [
+    {"id": "2027-01-02-hub", "date": "2027-01-02", "title": "Im Tom-Hub speichern, ohne Schlüssel", "items": ["Öffnest du Warframe im Tom-Hub, speichern Handy und iPad für alle Geräte. Einen GitHub-Schlüssel brauchst du dort nicht mehr.", "PC-Programm, Erweiterung und Benachrichtigungen laufen weiter wie gewohnt. Der Hub gleicht sich etwa alle 10 Minuten mit ihnen ab."]},
     {
       "id": "2026-12-31-railjack-setup",
       "date": "2026-12-31",

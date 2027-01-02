@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  id-token: write   # Ausweis für den Abgleich mit dem Tom-Hub
 concurrency:
   group: notify
   cancel-in-progress: false
@@ -24,6 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Mit dem Tom-Hub abgleichen
+        continue-on-error: true   # Benachrichtigungen laufen auch, wenn der Hub nicht antwortet
+        run: node scripts/hub_abgleich.js data-branch
       - run: npm install --no-save --no-package-lock --no-audit --no-fund web-push@3.6.7
       - run: node scripts/notify.js data-branch
         env:
