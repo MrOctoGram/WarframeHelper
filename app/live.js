@@ -350,7 +350,7 @@ window.WFH_LIVE = function (api) {
       if (!r.ok) throw new Error(r.error || "Speichern hat nicht geklappt.");
       localStorage.setItem(SUB_KEY, JSON.stringify({ id, at: new Date().toISOString() }));
       maybeSave(true);
-      pushMsg = "Fertig. In den nächsten 10 Minuten kommt eine Test-Nachricht, danach nur noch, wenn etwas für dich dabei ist.";
+      pushMsg = "Fertig. Beim nächsten Durchgang kommt eine Test-Nachricht (das kann ein paar Stunden dauern), danach nur noch, wenn etwas für dich dabei ist.";
     } catch (e) {
       pushMsg = String(e.message || e);
     } finally { pushBusy = false; api.render(); }
@@ -392,7 +392,7 @@ window.WFH_LIVE = function (api) {
     let setup;
     if (!supported()) setup = isIos() ? `<div class="note"><b>So geht es am iPhone:</b><ol><li>Diese Seite in Safari öffnen.</li><li>Teilen → <b>Zum Home-Bildschirm</b>.</li><li>Die App vom Home-Bildschirm öffnen und hier auf „Einschalten“ tippen.</li></ol>Benachrichtigungen gibt es am iPhone nur für Apps auf dem Home-Bildschirm (ab iOS 16.4).</div>` : `<div class="note">Dieser Browser kann keine Push-Nachrichten. Am PC geht es mit Chrome oder Edge, am iPhone über die App auf dem Home-Bildschirm.</div>`;
     else if (isIos() && !standalone()) setup = `<div class="note"><b>Fast:</b> Öffne die App vom Home-Bildschirm aus (Teilen → Zum Home-Bildschirm). Nur dort erlaubt das iPhone Benachrichtigungen.</div>`;
-    else setup = st.on ? `<div class="lv-pushon"><b>An auf diesem Gerät</b><div class="m">Der Dienst schaut alle 10 Minuten nach. Nachts zwischen 23 und 8 Uhr bleibt es still, wichtige Sachen kommen danach.</div>
+    else setup = st.on ? `<div class="lv-pushon"><b>An auf diesem Gerät</b><div class="m">Der Dienst schaut regelmäßig nach. Nachts zwischen 23 und 8 Uhr bleibt es still, wichtige Sachen kommen danach.</div>
         <div class="linkrow"><button class="mini" data-lv="test">Beispiel zeigen</button><button class="mini" data-lv="off">Auf diesem Gerät ausschalten</button></div></div>`
       : `<button class="btn wide" data-lv="on"${pushBusy ? " disabled" : ""}>Benachrichtigungen einschalten</button>`;
     const subs = watch && Array.isArray(watch.subsInfo) ? watch.subsInfo : null;

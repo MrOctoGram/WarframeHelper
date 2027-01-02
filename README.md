@@ -41,7 +41,7 @@ Persönliche Warframe-Hilfsapp: Mastery-Fortschritt aus dem eigenen Profil, Farm
 - **Schmiede** (`app/foundry.js`): Zwischenzustand „in der Schmiede“ (Status `forge`). `owned-parts.json` → `foundry` kennt ganze Items (`<Item>`), Bauteile (`<Item>|<Teil>`) und Ressourcen (`res|<engl. Name>`), jeweils mit `n`, `start`, `done`. Was dort steht, steht nicht zusätzlich in `have`/`bp`/`res`.
 
 ## Speichern und Offline
-- **Im Tom-Hub** speichern Handy und iPad ohne GitHub-Schlüssel. `scripts/hub_abgleich.js` führt den Stand dort etwa alle 10 Minuten mit dem Branch `data` zusammen (im Lauf `notify.yml`).
+- **Im Tom-Hub** speichern Handy und iPad ohne GitHub-Schlüssel. `scripts/hub_abgleich.js` führt den Stand dort regelmäßig mit dem Branch `data` zusammen (im Lauf `notify.yml`).
 - **Speichern & Geräte** (`#/speichern`): Eigene Daten werden zusammengeführt statt überschrieben (`app/store.js`). Am iPhone einmalig einen eigenen GitHub-Schlüssel (nur dieses Repo, Contents read/write) eintragen.
 - **Offline:** `sw.js` hält App, Spieldaten und Item-Bilder vor. Spieldaten hängen an der App-Version (`?v=` in `index.html`, in JS `window.WFH_V`), damit neuer Code nie alte Daten bekommt.
 

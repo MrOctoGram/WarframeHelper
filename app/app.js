@@ -1873,7 +1873,7 @@
       <p class="m">Der Schlüssel bleibt nur in diesem Browser und darf nur dieses eine Repo ändern. Gib ihn nicht weiter.</p>`}</section>`;
     return `<h1>Speichern &amp; Geräte</h1>
       <section class="note syncbox"><h2>So speichert dieses Gerät</h2>
-        <p>${syncInfo.hub ? "Dein Stand liegt im Tom-Hub. Handy und iPad brauchen keinen Schlüssel, du musst nur im Hub angemeldet sein. Mit PC-Programm und Benachrichtigungen gleicht er sich etwa alle 10 Minuten ab." : syncInfo.via ? `Deine Änderungen gehen ${escapeHtml(syncInfo.via)} auf GitHub und sind dann auf allen Geräten.` : "Nur auf diesem Gerät. Andere Geräte sehen deine Änderungen nicht."}</p>
+        <p>${syncInfo.hub ? "Dein Stand liegt im Tom-Hub. Handy und iPad brauchen keinen Schlüssel, du musst nur im Hub angemeldet sein. Mit PC-Programm und Benachrichtigungen gleicht er sich von selbst ab, je nach Auslastung bei GitHub nach Minuten oder ein paar Stunden." : syncInfo.via ? `Deine Änderungen gehen ${escapeHtml(syncInfo.via)} auf GitHub und sind dann auf allen Geräten.` : "Nur auf diesem Gerät. Andere Geräte sehen deine Änderungen nicht."}</p>
         ${oldPc ? `<p class="syncwarn">Dein PC-Programm ist älter als 0.6.0 und speichert noch die ganze Datei. Bitte aktualisieren (Rechtsklick auf das Symbol → Update herunterladen).</p>` : ""}
         <ul>${docLine(partsDoc, "Teile, Mods, Ziele, Builds")}${docLine(ownedDoc, "Relikte")}</ul>
         <p>${pend.length ? `Noch nicht gespeichert: ${pend.join(", ")}.` : "Alles gespeichert."}</p>
